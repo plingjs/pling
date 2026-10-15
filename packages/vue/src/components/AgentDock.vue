@@ -30,13 +30,8 @@ import {
   type SessionEvent,
 } from "@pageelf/agent";
 import { usePageelf } from "../directive";
+import { readViteEnv } from "../env";
 import AgentChat from "./AgentChat.vue";
-
-/** Vite 的 `import.meta.env`：没有它（webpack / Node）就是空对象，配置全走显式传的那份 */
-function viteEnv(): Record<string, unknown> {
-  const meta = import.meta as unknown as { env?: Record<string, unknown> };
-  return meta.env ?? {};
-}
 
 const props = withDefaults(
   defineProps<{
@@ -98,7 +93,7 @@ const transcript = ref<InstanceType<typeof AgentChat> | null>(null);
 const runtime: AgentRuntime = createAgentRuntime({
   ...setup,
   config: resolveAgentConfig({
-    env: viteEnv(),
+    env: readViteEnv(),
     config: { ...(setup.config ?? {}), ...(props.config ?? {}) },
   }),
   ...(props.llm ?? setup.llm ? { llm: props.llm ?? setup.llm } : {}),

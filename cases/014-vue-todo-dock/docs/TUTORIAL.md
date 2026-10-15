@@ -155,6 +155,31 @@ const runtime = createAgentRuntime({ registry: pageelf.registry, config });
 
 ---
 
+### 6. 排错：`.env.local` 明明填了，面板却说「没有配置模型地址」
+
+框架是**自己**去读 `.env.local` 的（`packages/vue/src/env.ts` 的 `readViteEnv()`），而 Vite 是按
+**编译后的源码文本**匹配 `import.meta.env` 才决定要不要注入：
+
+- dev：往每个模块头部拼一行 `import.meta.env = { ...VITE_* }`；
+- build：把它静态替换成字面量。
+
+所以这个表达式只能写成 `import.meta.env`，不能先存进变量：
+
+```ts
+// ✅ 编译后还是 import.meta.env —— Vite 认得出
+const env = (import.meta as unknown as { env?: Record<string, unknown> }).env;
+
+// ❌ 编译后变成 const meta = import.meta; meta.env —— 注入不发生，配置静默变空
+const meta = import.meta as unknown as { env?: Record<string, unknown> };
+```
+
+排查顺序：
+
+1. `.env.local` 在**案例根目录**（不是 `demo/` 里），键名以 `VITE_` 开头；
+2. 改完 `.env.local` 要**重启** dev server（Vite 不热更 env 文件）；
+3. 还不行就绕开 env：`createPageelf({ agent: { config: { baseUrl, model } } })` 或组件上 `:config`；
+4. 这条约束有测试守着（`packages/vue/test/env.test.ts` 用 tsc 编译一遍 `env.ts` 看产物），改坏了会红。
+
 ## API 参考
 
 ### `<AgentDock />`

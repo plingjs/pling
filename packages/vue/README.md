@@ -36,6 +36,9 @@ import { AgentDock } from "@pageelf/vue";
 
 它会自己去拿：页面能力（`usePageelf()`）、模型配置（应用级 `createPageelf({ agent })` 或
 `.env.local` 的 `VITE_AGENT_*`）、会话与事件流、确认闸门、上下文水位、悬浮按钮与抽屉。
+读 `.env.local` 的是 `src/env.ts` 的 `readViteEnv()`：那个表达式必须保持 `import.meta.env` 的**字面写法**
+（Vite 按编译后的源码文本决定要不要注入 env），别重构成 `const meta = import.meta; meta.env` ——
+`test/env.test.ts` 守着这条约束。
 三档用法随需要停在哪一档都行：
 
 1. 零配置：`<AgentDock />` + `.env.local`；
