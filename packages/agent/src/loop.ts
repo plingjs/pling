@@ -141,9 +141,12 @@ export function createAgentLoop(options: LoopOptions): AgentLoop {
 
   interface CallState {
     errors: number;
-    loopDetected: boolean;
     budgetNotified: boolean;
-    signatures: Map<string, number>;
+    /** 当前这一批（一次模型响应）里已经执行过的签名：批内完全重复不再执行 */
+    batch: Set<string>;
+    /** 上一次执行的签名 + 连续次数：跨轮只统计「中间没做别的事」的连续重复 */
+    lastSignature: string | null;
+    streak: number;
   }
 
   async function performCall(
@@ -177,21 +180,36 @@ export function createAgentLoop(options: LoopOptions): AgentLoop {
       }
     }
 
-    // ── 死循环：一旦判定，本轮剩余调用不再执行（但仍逐条回填，见调用处）──
-    if (state.loopDetected) {
-      const message = `本轮已判定死循环，跳过执行: ${call.name}`;
-      emit({ type: "notice", text: message });
-      state.errors += 1;
+    // ── 防失控：只拦「原地打转」，不拦「天生要重复的流程」──
+    //
+    // 这里踩过坑：原来按「同一个名字+参数在这次 run 里出现过几次」判死循环，
+    // 于是「填一条 → 提交」重复三次就被误伤（`composer_submit{}` 的参数永远是空对象），
+    // 而且一判就把本轮剩下的调用**全部**跳过，任务停在半路（浏览器实测）。
+    //
+    // 现在的语义分两种：
+    //   ① 批内重复：模型在**同一次响应**里把同一个调用发了多遍 —— 它看不到第一条的结果，
+    //      重复基本是幻觉/笔误；对 kind: danger 的动作更是「连点确认」的事故来源。
+    //      只执行第一条，其余跳过（不真执行，也不计错 —— 它本来就不会产生第二次副作用）。
+    //   ② 跨轮连续重复：中间做了别的事就重新计数。「填内容 → 提交 → 填内容 → 提交」
+    //      天生要重复提交；只有连着三次同样的调用、中间什么都没做，才算原地打转。
+    const signature = `${call.name}|${call.arguments}`;
+
+    if (state.batch.has(signature)) {
+      const message =
+        `同一个动作在同一批里重复调用，已跳过：${call.name}（参数完全相同）。` +
+        `真想再做一次，请等看到这次结果后再单独调用；要批量做多件事，请每次换不同的参数。`;
       return { error: { code: "LOOP_DETECTED", message } };
     }
+    state.batch.add(signature);
 
-    const signature = `${call.name}|${call.arguments}`;
-    const seen = (state.signatures.get(signature) ?? 0) + 1;
-    state.signatures.set(signature, seen);
+    const streak = signature === state.lastSignature ? state.streak + 1 : 1;
+    state.lastSignature = signature;
+    state.streak = streak;
 
-    if (seen >= loopThreshold) {
-      state.loopDetected = true;
-      const message = `检测到重复调用（第 ${seen} 次）：${call.name}。请换一种做法，或直接给出最终回答。`;
+    if (streak >= loopThreshold) {
+      const message =
+        `连续 ${streak} 次用完全相同的参数调用 ${call.name}，中间没有做别的事，判定为原地打转。` +
+        `请换一种做法，或直接给出最终回答。`;
       emit({ type: "notice", text: message });
       state.errors += 1;
       return { error: { code: "LOOP_DETECTED", message } };
@@ -252,9 +270,10 @@ export function createAgentLoop(options: LoopOptions): AgentLoop {
 
       const state: CallState = {
         errors: 0,
-        loopDetected: false,
         budgetNotified: false,
-        signatures: new Map<string, number>(),
+        batch: new Set<string>(),
+        lastSignature: null,
+        streak: 0,
       };
       let nudges = 0;
 
@@ -327,7 +346,7 @@ export function createAgentLoop(options: LoopOptions): AgentLoop {
         // 一次响应里的多个调用必须**逐条**回填 role="tool"，少一条配对就断，服务端会 400
         history.append({ role: "assistant", content: result.content ?? "", toolCalls });
 
-        state.loopDetected = false;
+        state.batch.clear();
         for (const call of toolCalls) {
           if (stopped()) {
             emit({ type: "cancelled" });

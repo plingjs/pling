@@ -40,7 +40,7 @@ AgentSession（对外契约：send / cancel / reset / status / events）
 
 | lesson13 | pageelf | 备注 |
 | --- | --- | --- |
-| `agent.js` 循环 | `loop.ts` | 多步编排、死循环检测、错误预算、空回复催答 |
+| `agent.js` 循环 | `loop.ts` | 多步编排、原地打转检测、错误预算、空回复催答 |
 | `permissions.js` + `approval_flow.js` | `approval.ts` + `approval-queue.ts` | 三态确认、超时=拒绝、danger 不给「始终允许」 |
 | `context_manager_v2.js` | `history.ts` | 三层上下文（system/summary/recent）+ 水位线压缩 + 结果截断 |
 | `token_counter.js` | `tokens.ts` | CJK 感知估算 |

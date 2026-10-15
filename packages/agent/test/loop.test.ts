@@ -131,26 +131,88 @@ describe("循环：错误要可行动（模型靠它自救）", () => {
   });
 });
 
-describe("循环：防失控", () => {
-  it("同一调用重复到阈值 → LOOP_DETECTED，同轮剩余调用跳过但照样回填", async () => {
+describe("循环：防失控（只拦「原地打转」，不拦「天生要重复的流程」）", () => {
+  it("真实翻车现场：填内容 → 提交，连着来四条都该落进去", async () => {
+    // 浏览器实测翻车：让助手连加 4 条待办，`composer_submit{}` 的参数每次都是空对象，
+    // 旧的「同名同参累计 3 次」把它判成死循环，还把当轮剩下的调用全跳过 —— 第 3、4 条没进页面。
+    const ran: string[] = [];
+    const { loop } = setup(
+      [
+        { calls: [{ tool: "composer_text", args: { text: "学习计划" } }, { tool: "composer_submit" }] },
+        { calls: [{ tool: "composer_text", args: { text: "第 1 周" } }, { tool: "composer_submit" }] },
+        // 这一批多打了一次提交（模型看不到上一条结果）→ 批内重复只执行第一条
+        {
+          calls: [
+            { tool: "composer_text", args: { text: "第 2 周" } },
+            { tool: "composer_submit" },
+            { tool: "composer_submit" },
+          ],
+        },
+        { calls: [{ tool: "composer_text", args: { text: "第 3 周" } }, { tool: "composer_submit" }] },
+        { content: "四条都加好了" },
+      ],
+      [
+        { id: "composer_text", primitive: "type", onRun: (args) => void ran.push(`text:${String(args.text)}`) },
+        { id: "composer_submit", onRun: () => void ran.push("submit") },
+      ],
+    );
+
+    const answer = await loop.run("制定一个四周学习计划");
+
+    expect(answer).toBe("四条都加好了");
+    expect(ran).toEqual([
+      "text:学习计划",
+      "submit",
+      "text:第 1 周",
+      "submit",
+      "text:第 2 周",
+      "submit",
+      "text:第 3 周",
+      "submit",
+    ]);
+    // 只有那条批内重复被拦，其余一次都没被误伤
+    const blocked = toolMessages(loop).filter((message) => message.content.includes("LOOP_DETECTED"));
+    expect(blocked).toHaveLength(1);
+    expect(blocked[0]!.content).toContain("同一批");
+  });
+
+  it("连着三轮只做同一件事、中间什么都没做 → 第 3 次拦下", async () => {
+    const ran: string[] = [];
     const { loop, events } = setup(
       [
-        { calls: [{ tool: "a" }, { tool: "b" }, { tool: "c" }] },
         { calls: [{ tool: "a" }] },
-        { calls: [{ tool: "a" }, { tool: "b" }] },
+        { calls: [{ tool: "a" }] },
+        { calls: [{ tool: "a" }] },
         { content: "我停下" },
       ],
-      [{ id: "a" }, { id: "b" }, { id: "c" }],
+      [{ id: "a", onRun: () => void ran.push("a") }],
     );
 
     const answer = await loop.run("卡住了吧");
 
     expect(answer).toBe("我停下");
-    expect(toolMessages(loop)).toHaveLength(6); // 3 + 1 + 2，一条都不能少
+    expect(ran).toEqual(["a", "a"]); // 前两次照跑，第三次才是打转
+    expect(toolMessages(loop)).toHaveLength(3); // 一条都不能少（配对不能断）
     const detected = toolMessages(loop).filter((message) => message.content.includes("LOOP_DETECTED"));
-    expect(detected.length).toBeGreaterThanOrEqual(2);
-    expect(detected.some((message) => message.content.includes("跳过执行"))).toBe(true); // 同轮的兄弟调用
-    expect(ofType(events, "notice").some((event) => event.text.includes("死循环"))).toBe(true);
+    expect(detected).toHaveLength(1);
+    expect(detected[0]!.content).toContain("原地打转");
+    expect(ofType(events, "notice").some((event) => event.text.includes("原地打转"))).toBe(true);
+  });
+
+  it("同一批里重复：只执行第一条，其余跳过但照样回填", async () => {
+    const ran: string[] = [];
+    const { loop } = setup(
+      [{ calls: [{ tool: "a" }, { tool: "a" }, { tool: "a" }] }, { content: "好" }],
+      [{ id: "a", onRun: () => void ran.push("a") }],
+    );
+
+    await loop.run("连点三次");
+
+    expect(ran).toEqual(["a"]);
+    expect(toolMessages(loop)).toHaveLength(3);
+    expect(
+      toolMessages(loop).filter((message) => message.content.includes("LOOP_DETECTED")),
+    ).toHaveLength(2);
   });
 
   it("错误预算耗尽 → 催模型直接回答（且只催一次）", async () => {
