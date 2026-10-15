@@ -22,6 +22,9 @@ scripts/    仓库守卫脚本           边界检查：框架不碰业务、业
 | `@pageelf/agent` | 会话循环（含**纯聊天模式**：不绑页面）/ 上下文组装 / 模型协议（id↔name）/ 确认闸门 / 钩子 / 观测 / 评测 / 脚本模型 / 真模型适配器（OpenAI 兼容 `/chat/completions`） | `packages/agent/README.md` |
 | `@pageelf/vue` | `createPageelf` / `v-tool` / `v-scope` / `useAgentState` / 目标解析 / 可见性裁剪 / `AgentPanel` / `AgentChat` | `packages/vue/README.md` |
 
+设计文档（`docs/`）：`VISION.md`（方向）· `ARCHITECTURE.md`（分层）· `AGENT-01.md`（agent 层）·
+`STATE-01.md`（状态暴露）· **`PERCEPTION-01.md`（感知/行为能力清单 + S1–S6 路线，进行中）**。
+
 框架的能力是各版案例沉淀下来的，逐版论证见 `archive/`：
 
 | 能力 | 来自哪一版 |
