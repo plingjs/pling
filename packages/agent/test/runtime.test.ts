@@ -46,7 +46,7 @@ describe("会话接线：一份配置 → 一条能用的会话", () => {
     await runtime.session.send("能干什么");
 
     expect(llm.received[0]![0]!.content).toContain(DEFAULT_SYSTEM_PROMPT);
-    expect(llm.received[0]![0]!.content).toContain("add_todo（click / write）新增一条待办");
+    expect(llm.received[0]![0]!.content).toContain("add_todo（click / write / 需确认）新增一条待办");
     expect(llm.toolsSeen[0]!.map((tool) => tool.function.name)).toEqual(["add_todo"]);
   });
 
@@ -61,7 +61,7 @@ describe("会话接线：一份配置 → 一条能用的会话", () => {
     expect(system).toContain("你是这个 Todo 应用里的助手。");
   });
 
-  it("默认闸门是关的：写动作直接执行，不弹确认", async () => {
+  it("默认提供确认通道：danger 动作停下来等确认，批了才执行", async () => {
     const ran: string[] = [];
     const registry = makeRegistry([{ id: "remove@t1", kind: "danger", onRun: () => void ran.push("removed") }]);
     const events = collectEvents();
@@ -70,6 +70,29 @@ describe("会话接线：一份配置 → 一条能用的会话", () => {
       registry,
       llm: createReplayLlm([{ calls: [{ tool: "remove@t1" }] }, { content: "删了" }]),
       onEvent: events.onEvent,
+    });
+
+    const running = runtime.session.send("删掉第一条");
+    while (!runtime.approvals.current()) await new Promise((resolve) => setTimeout(resolve, 0));
+
+    // 不批之前什么都没做
+    expect(ran).toEqual([]);
+    expect(runtime.approvals.current()!.request.approval).toBe("ask-always");
+    runtime.approvals.reply(true);
+    await running;
+
+    expect(ran).toEqual(["removed"]);
+    expect(runtime.approvals.current()).toBeNull();
+  });
+
+  it("应用级把闸门关掉：写动作直接执行（由应用自己负责）", async () => {
+    const ran: string[] = [];
+    const registry = makeRegistry([{ id: "remove@t1", kind: "danger", onRun: () => void ran.push("removed") }]);
+    const runtime = createAgentRuntime({
+      config: config(),
+      registry,
+      gate: () => false,
+      llm: createReplayLlm([{ calls: [{ tool: "remove@t1" }] }, { content: "删了" }]),
     });
 
     await runtime.session.send("删掉第一条");

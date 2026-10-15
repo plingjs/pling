@@ -12,7 +12,7 @@
 | `registry.getSchemas()` | 同一套 OpenAI function-calling schema |
 | `execute()` 流水线（查找→解析→权限→校验→执行→结构化错误） | 同构的前端流水线（§6） |
 | `Kind = read / write / danger` | 原语 / 绑定的风险等级 |
-| `PermissionManager` 三态确认（一次 / 始终 / 拒绝） | 页面内确认弹窗 |
+| `PermissionManager` 三态确认（一次 / 始终 / 拒绝） | 页面内确认弹窗（策略由动作声明决定，面板不放开关） |
 | `ApprovalFlow`（pending + 超时 fail-safe） | 浏览器内挂起审批 |
 | `TieredContextManager`（token 预算 + 压缩） | 页面能力面 + 状态的 token 预算 |
 | `memory / skills / hooks / telemetry / evaluate` | 平移 |
@@ -54,6 +54,9 @@ Qwen Code（`packages/core/src/tools/*` + `permissions/`、`confirmation-bus`、
 
 > kind 规则：绑定必须声明 `read / write / danger`；省略时默认 **write**（fail-closed）。
 > `read` 必须由开发者主动声明（如 Tab 切换、滚动），否则会走确认。
+>
+> 014 起再加一个**显式覆盖** `confirm`：`false` = 担保不问、`true` = 要问、`"always"` = 每次都问。
+> `kind` + `confirm` 解析成一个 `approval`（`resolveApproval`），policy 只认它 —— 「要不要问」只有一个真相。
 
 State Exposure（读，与 Action 并列）：
 
@@ -167,7 +170,7 @@ const addTodo = toolkit.tool(
 execute(actionId, args)
   ├─ 1. 解析 actionId → Binding（不存在: ACTION_NOT_FOUND）
   ├─ 2. 解析参数 JSON（模型输出，容错）
-  ├─ 3. Policy 决策（read 放行 / write 确认 / danger 强制确认；fail-closed）
+  ├─ 3. Policy 决策（approval: none 放行 / ask 确认 / ask-always 每次确认；fail-closed）
   ├─ 4. 参数校验（基于原语 + 绑定的 schema）
   ├─ 5. 元素可用性检查（仍挂载 / 未 disabled / 可见）→ 否则 ACTION_UNAVAILABLE
   ├─ 6. 通过适配器执行原语（真实 DOM 操作）

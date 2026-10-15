@@ -29,13 +29,16 @@ describe("页面上下文组装", () => {
     expect(DEFAULT_SYSTEM_PROMPT).toContain("不要因此说「做不到」");
   });
 
-  it("列出动作时带上原语 / 风险 / 保真度 / 区域", () => {
+  it("列出动作时带上原语 / 风险 / 确认 / 保真度 / 区域", () => {
     const registry = makeRegistry([
       { id: "remove@row:t3", kind: "danger", fidelity: "low", scope: "rows", description: "删除第 3 行" },
     ]);
     registry.setAutoScopes(["rows"]); // 作用域不活跃的动作本来就不该出现在上下文里
     const context = renderPageContext(registry.snapshot());
-    expect(context).toContain("- remove@row:t3（click / danger / 保真度:low / 区域:rows）删除第 3 行");
+    // 确认策略也写进去：否则模型解释不清「为什么停在这儿没动静」
+    expect(context).toContain(
+      "- remove@row:t3（click / danger / 每次都要确认 / 保真度:low / 区域:rows）删除第 3 行",
+    );
   });
 
   it("动作超过上限时明说「还有 N 个没列出」，并给出便宜的收敛手段", () => {

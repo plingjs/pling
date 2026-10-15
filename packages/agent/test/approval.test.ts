@@ -5,6 +5,7 @@ import { createTimedApproval, parseApprovalReply } from "../src/approval";
 const request = (kind: ConfirmRequest["kind"]): ConfirmRequest => ({
   id: "delete_order",
   kind,
+  approval: kind === "read" ? "none" : kind === "danger" ? "ask-always" : "ask",
   description: "删除订单",
   args: {},
 });

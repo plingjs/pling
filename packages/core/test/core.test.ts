@@ -3,7 +3,7 @@ import type { Llm, LlmMessage } from "../src/llm";
 import { createPolicy } from "../src/policy";
 import { createRegistry } from "../src/registry";
 import { createRuntime } from "../src/runtime";
-import type { Binding } from "../src/types";
+import { resolveApproval, type Binding } from "../src/types";
 
 function makeBinding(overrides: Partial<Binding> = {}): Binding {
   return {
@@ -212,5 +212,96 @@ describe("core tool-calling 循环", () => {
 
     expect(answer).toBe("四条都加好了");
     expect(ran).toEqual(["text:A", "submit", "text:B", "submit", "text:C", "submit", "text:D", "submit"]);
+  });
+});
+
+describe("确认策略：声明说了算，kind 只做兜底", () => {
+  /** 每轮的批次脚本：跑完给一句结论 */
+  const scripted = (beats: readonly string[][]): Llm => {
+    let turn = 0;
+    return async () => {
+      turn += 1;
+      const batch = beats[turn - 1];
+      if (!batch) return { content: "完成" };
+      return { toolCalls: batch.map((name, index) => ({ id: `c${turn}_${index}`, name, arguments: "{}" })) };
+    };
+  };
+
+  const beat = (id: string, extra: Partial<Binding["descriptor"]>, ran: string[]): Binding =>
+    makeBinding({
+      descriptor: { id, primitive: "click", description: id, ...extra },
+      run: async () => void ran.push(id),
+    });
+
+  it("resolveApproval 的真值表：confirm 是覆盖，kind 是兜底", () => {
+    expect(resolveApproval("read")).toBe("none");
+    expect(resolveApproval("write")).toBe("ask");
+    expect(resolveApproval("danger")).toBe("ask-always");
+    // danger 只能更严不能更松：true 也照样每次都问
+    expect(resolveApproval("danger", true)).toBe("ask-always");
+    expect(resolveApproval("danger", "always")).toBe("ask-always");
+    // 显式担保不问（开发者自己负责）
+    expect(resolveApproval("danger", false)).toBe("none");
+    expect(resolveApproval("write", false)).toBe("none");
+    // 读操作也能要求确认
+    expect(resolveApproval("read", true)).toBe("ask");
+    expect(resolveApproval("read", "always")).toBe("ask-always");
+  });
+
+  it("默认按 kind：read 不问 / write 问一次就记住 / danger 每次都问", async () => {
+    const registry = createRegistry();
+    const ran: string[] = [];
+    registry.bind(beat("look", { primitive: "scroll", kind: "read" }, ran));
+    registry.bind(beat("save", { kind: "write" }, ran));
+    registry.bind(beat("wipe", { kind: "danger" }, ran));
+
+    const asked: string[] = [];
+    // 面板上 write 会显示「总是允许」、danger 只显示「本次」——这里照真实交互作答
+    const policy = createPolicy(async (request) => {
+      asked.push(request.id);
+      return request.approval === "ask" ? "always" : true;
+    });
+    const runtime = createRuntime({ registry, policy, llm: scripted([["look"], ["save"], ["save"], ["wipe"], ["wipe"]]) });
+
+    await runtime.run("都来一遍");
+
+    expect(ran).toEqual(["look", "save", "save", "wipe", "wipe"]);
+    expect(asked).toEqual(["save", "wipe", "wipe"]);
+  });
+
+  it("confirm 覆盖 kind：false 担保不问 / true 让读操作也问 / always 每次问", async () => {
+    const registry = createRegistry();
+    const ran: string[] = [];
+    registry.bind(beat("export", { primitive: "scroll", kind: "read", confirm: true }, ran));
+    registry.bind(beat("toggle", { kind: "write", confirm: false }, ran));
+    registry.bind(beat("transfer", { kind: "write", confirm: "always" }, ran));
+
+    const asked: string[] = [];
+    const policy = createPolicy(async (request) => {
+      asked.push(request.id);
+      return request.approval === "ask" ? "always" : true;
+    });
+    const runtime = createRuntime({
+      registry,
+      policy,
+      llm: scripted([["export"], ["toggle"], ["transfer"], ["transfer"]]),
+    });
+
+    await runtime.run("都来一遍");
+
+    expect(ran).toEqual(["export", "toggle", "transfer", "transfer"]);
+    expect(asked).toEqual(["export", "transfer", "transfer"]);
+  });
+
+  it("无确认通道：只有 approval=none 的动作能跑（fail-closed）", async () => {
+    const registry = createRegistry();
+    const ran: string[] = [];
+    registry.bind(beat("toggle", { kind: "write", confirm: false }, ran));
+    registry.bind(beat("save", { kind: "write" }, ran));
+
+    const runtime = createRuntime({ registry, policy: createPolicy(null), llm: scripted([["toggle", "save"]]) });
+    await runtime.run("都来一遍");
+
+    expect(ran).toEqual(["toggle"]);
   });
 });

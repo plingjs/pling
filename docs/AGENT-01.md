@@ -41,7 +41,7 @@ AgentSession（对外契约：send / cancel / reset / status / events）
 | lesson13 | pageelf | 备注 |
 | --- | --- | --- |
 | `agent.js` 循环 | `loop.ts` | 多步编排、原地打转检测、错误预算、空回复催答 |
-| `permissions.js` + `approval_flow.js` | `approval.ts` + `approval-queue.ts` | 三态确认、超时=拒绝、danger 不给「始终允许」 |
+| `permissions.js` + `approval_flow.js` | `approval.ts` + `approval-queue.ts` | 三态确认、超时=拒绝、`ask-always` 不给「始终允许」 |
 | `context_manager_v2.js` | `history.ts` | 三层上下文（system/summary/recent）+ 水位线压缩 + 结果截断 |
 | `token_counter.js` | `tokens.ts` | CJK 感知估算 |
 | `validation.js` | （沿用 core 的 `validateArgs`） | 本期只做必填校验，宽容转换留 M2 |

@@ -35,7 +35,8 @@ import { AgentDock } from "@pageelf/vue";
 ```
 
 它会自己去拿：页面能力（`usePageelf()`）、模型配置（应用级 `createPageelf({ agent })` 或
-`.env.local` 的 `VITE_AGENT_*`）、会话与事件流、确认闸门、上下文水位、悬浮按钮与抽屉。
+`.env.local` 的 `VITE_AGENT_*`）、会话与事件流、确认面板、上下文水位、悬浮按钮与抽屉。
+**确认策略在动作声明里**（`v-tool` 的 `kind` / `confirm`），面板上不放开关。
 读 `.env.local` 的是 `src/env.ts` 的 `readViteEnv()`：那个表达式必须保持 `import.meta.env` 的**字面写法**
 （Vite 按编译后的源码文本决定要不要注入 env），别重构成 `const meta = import.meta; meta.env` ——
 `test/env.test.ts` 守着这条约束。
@@ -44,6 +45,9 @@ import { AgentDock } from "@pageelf/vue";
 1. 零配置：`<AgentDock />` + `.env.local`；
 2. 显式：`createPageelf({ agent: { config, llm, gate } })` 或组件上 `:config` / `:gate`；
 3. 自己来：`<AgentChat>`（纯展示）+ `createAgentRuntime()`（`@pageelf/agent`）。
+
+`gate` 只是**确认通道**的开关（返回 `false` 时所有动作直接执行，危险动作也不问），
+默认开着；「要不要问」是动作声明的事。要接自己的审批流就传 `policy`。
 
 ## 元素级声明：`v-tool`
 
@@ -61,6 +65,29 @@ import { AgentDock } from "@pageelf/vue";
 
 说明（`desc`）是模型唯一能看懂的东西：漏写会在注册期告警（模型不会去用一个看不懂的动作）。
 可见性 / 作用域裁剪只影响「此刻暴不暴露」，**未写 `v-tool` 的元素永远不兜底**。
+
+### 确认策略：`kind` 兜底，`confirm` 覆盖
+
+两个字段解析成一个 `approval`（`resolveApproval`），policy 只认它：
+
+| 声明 | `approval` | 说明 |
+| --- | --- | --- |
+| 不写（默认） | 由 `kind` 决定 | `read` → 不问；`write` → 要问（答过「总是允许」后本会话同形状不再问）；`danger` → 每次都问 |
+| `kind: 'danger'` | `ask-always` | 破坏性、不可逆的动作 |
+| `confirm: false` | `none` | 担保不问：纯视图（筛选 / 搜索）、可逆的小动作（勾选 / 编辑 / 新增） |
+| `confirm: true` | `ask` | 要问（读操作也能标，比如「导出全量数据」） |
+| `confirm: 'always'` | `ask-always` | 每次都问，且不给「总是允许」 |
+
+```vue
+<!-- 勾选、进编辑态、筛选：高频且无害 —— 别反复打断用户 -->
+<input type="checkbox" @change="onToggle" v-tool="{ id: `toggle@${todo.id}`, confirm: false, desc: '标记完成' }" />
+
+<!-- 删除：不可逆 —— 每次都要人点头 -->
+<button @click="remove(todo.id)" v-tool="{ id: `remove@${todo.id}`, kind: 'danger', desc: '删除这条' }" />
+```
+
+`confirm: false` 用在 `danger` 上也合法（开发者的担保），但注册期会告警：
+这条太容易是复制粘贴留下的，出了问题没人查得到。
 
 状态暴露：只挑「对 agent 有意义的那几个值」，不要倒整个 store（见 `docs/STATE-01.md`）。
 

@@ -2,7 +2,7 @@ import { ActionError, type ExecResult } from "./errors";
 import type { Policy } from "./policy";
 import { validateArgs } from "./primitives";
 import type { Registry } from "./registry";
-import { resolveKind } from "./types";
+import { resolveApproval, resolveKind } from "./types";
 
 /**
  * 单个动作的执行流水线（7 步），**永不抛异常**，一律返回结构化结果。
@@ -42,10 +42,12 @@ export function createExecutor(options: ExecutorOptions): Executor {
 
     const { primitive, description } = binding.descriptor;
     const kind = resolveKind(primitive, binding.descriptor.kind);
+    // 要不要问人：由「声明里的 confirm + 风险等级」解析而来，policy 只认这个字段
+    const approval = resolveApproval(kind, binding.descriptor.confirm);
 
     // 3. 权限决策（fail-closed）
     try {
-      await policy.check({ id, kind, description, args });
+      await policy.check({ id, kind, approval, description, args });
     } catch (error) {
       if (error instanceof ActionError) return error.toResult();
       throw error;

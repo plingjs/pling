@@ -39,8 +39,9 @@ export interface AgentRuntimeOptions {
   /** 确认请求的变化（面板据此弹确认条） */
   onApproval?: (pending: PendingApproval | null) => void;
   /**
-   * 确认闸门：返回 true 时写动作要人工确认后才执行（danger 永远只批本次）。
-   * 默认关 —— 演示时少点几下；真上线应该常开（或自己传 policy）。
+   * 确认通道开关：返回 false 时**所有**动作直接执行（危险动作也不问）。
+   * 默认开 —— **要不要问由动作声明决定**（`kind` + `confirm`，解析成 `approval`），
+   * 这个开关只回答「这个应用要不要提供人工确认通道」；要接自己的审批流就传 `policy`。
    */
   gate?: () => boolean;
   /** 整段接管权限（传了它就没有默认闸门了） */
@@ -76,7 +77,7 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
 
   const policy =
     options.policy ??
-    createPolicy((request) => ((options.gate?.() ?? false) ? approvals.channel(request) : autoApprove(request)));
+    createPolicy((request) => ((options.gate?.() ?? true) ? approvals.channel(request) : autoApprove(request)));
 
   /**
    * 系统提示分两种底稿：绑了页面用「操作规则」，纯聊天用「聊天规则」。

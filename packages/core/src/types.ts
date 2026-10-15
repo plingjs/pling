@@ -50,6 +50,13 @@ export interface ActionDescriptor {
   description: string;
   /** 风险等级。fail-closed：省略视为 write。 */
   kind?: Kind;
+  /**
+   * 确认策略覆盖（省略 = 按 `kind` 推导，见 `resolveApproval`）：
+   *   `false`     我担保这个动作不用问（danger 也照此执行，dev 下会告警）
+   *   `true`      要问（读操作也能标，比如「导出全量数据」）
+   *   `"always"`  每次都问，且不给「总是允许」（把一个 write 提升到 danger 的强度）
+   */
+  confirm?: boolean | "always";
   /** 参数 schema 扩展（原语自带基础形状，这里补充约束 / 说明） */
   params?: JsonSchema;
   /** 作用域：用于裁剪（列表 / 区域）。省略 = 全局动作，始终暴露。 */
@@ -102,4 +109,26 @@ export function resolveKind(primitive: Primitive, declared?: Kind): Kind {
   const floor = PRIMITIVE_KIND_FLOOR[primitive];
   const value = declared ?? "write";
   return KIND_ORDER[value] >= KIND_ORDER[floor] ? value : floor;
+}
+
+/**
+ * 确认策略 —— 「这个动作执行前要不要人点头」，只有三档：
+ *
+ *   none         不问，直接执行
+ *   ask          要问；用户答过「总是允许」之后，本会话同形状的动作不再问
+ *   ask-always   每次都问，不给「总是允许」
+ *
+ * 由「声明里的 `confirm` + 风险等级」解析而来，**policy 只认这一个字段**：
+ * `confirm` 是显式覆盖，省略则按 `kind` 推导（fail-closed）——
+ * 漏标一个危险操作最多是多问几次，绝不会静默执行。
+ */
+export type Approval = "none" | "ask" | "ask-always";
+
+export function resolveApproval(kind: Kind, confirm?: boolean | "always"): Approval {
+  // danger 永远不给「总是允许」：覆盖成 true 也一样，只能更严不能更松
+  const byKind: Approval = kind === "read" ? "none" : kind === "danger" ? "ask-always" : "ask";
+  if (confirm === false) return "none";
+  if (confirm === "always") return "ask-always";
+  if (confirm === true) return kind === "danger" ? "ask-always" : "ask";
+  return byKind;
 }

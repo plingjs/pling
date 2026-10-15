@@ -9,7 +9,7 @@ pageelf 的 **agent 层**：把「页面能力层」编排成一次真实的会�
 | `prompt.ts` | 页面上下文组装：动作上限 / 超限告知 / 探索动作 / 不可信数据包裹 |
 | `history.ts` | 三层上下文（system / summary / recent）+ 水位线压缩 + 结果截断 |
 | `protocol.ts` | 模型协议：id ↔ function name 映射（`approve@order:SO-1001` → `approve_order_SO-1001`） |
-| `approval.ts` / `approval-queue.ts` | 确认闸门：三态 + 超时=拒绝 + danger 不给「始终允许」 |
+| `approval.ts` / `approval-queue.ts` | 确认通道：三态 + 超时=拒绝 + `ask-always` 不给「始终允许」 |
 | `hooks.ts` | PreToolUse（可拦截）/ PostToolUse（可改写）—— 业务接管 agent 行为的入口 |
 | `telemetry.ts` | 观测：token / 耗时 / 成本 / 错误率 / 重试（与「审计」分工不同） |
 | `retry.ts` / `chain.ts` | 分类重试 + 指数退避 + 熔断三态；`traced(withRetry(base))` 装饰器装配 |
@@ -29,7 +29,7 @@ import { createAgentRuntime, resolveAgentConfig } from "@pageelf/agent";
 const runtime = createAgentRuntime({
   registry: pageelf.registry,                 // 来自 @pageelf/vue 的 createPageelf()
   config: resolveAgentConfig({ env: import.meta.env }),   // 默认值 ← VITE_AGENT_* ← 显式传的
-  gate: () => confirmEnabled,                 // 写动作要不要人工确认
+  gate: () => confirmEnabled,                 // 要不要提供人工确认通道（默认开；问不问由动作声明决定）
 });
 
 await runtime.session.send("把订单按金额从低到高排序");

@@ -61,6 +61,9 @@ export function renderPageContext(snapshot: Snapshot, options: ContextOptions = 
     ? shown
         .map((action) => {
           const tags: string[] = [action.primitive, action.kind];
+          // 让模型知道这个动作会停下来等人：否则它解释不清「为什么没动静」
+          if (action.approval === "ask") tags.push("需确认");
+          if (action.approval === "ask-always") tags.push("每次都要确认");
           if (action.fidelity !== "high") tags.push(`保真度:${action.fidelity}`);
           if (action.scope) tags.push(`区域:${action.scope}`);
           return `- ${action.id}（${tags.join(" / ")}）${action.description}`;

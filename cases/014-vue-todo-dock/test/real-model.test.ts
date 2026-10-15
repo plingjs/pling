@@ -93,9 +93,14 @@ describe.skipIf(!enabled)("真模型：只有一个标签的页面", () => {
   );
 
   it(
-    "「把已完成的待办都清掉」：自己找到 danger 动作并执行",
+    "「把已完成的待办都清掉」：自己找到 danger 动作，停下来等批准，批了才执行",
     async () => {
       const wrapper = await ask("把已完成的待办都清掉");
+      // `clear_completed` 是 danger → 默认就要问。这里真的点一下「批准本次」，
+      // 顺带把「危险动作必须过人工」这条也走一遍。
+      await waitFor(() => wrapper.find(".confirm").exists());
+      const approve = wrapper.findAll(".confirm button").find((button) => button.text().includes("批准本次"))!;
+      await approve.trigger("click");
       await waitForFinal(wrapper);
       await nextTick();
 

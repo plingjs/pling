@@ -69,3 +69,49 @@ describe("v-tool 字符串简写", () => {
     wrapper.unmount();
   });
 });
+
+/**
+ * 确认策略：**声明期的事**，不在面板上给用户一个开关。
+ *
+ * 三档由 `kind`（兜底）+ `confirm`（覆盖）解析成 `approval`，policy 只认它。
+ */
+describe("v-tool 里的确认声明", () => {
+  function approvalOf(template: string, onWarn: (message: string) => void = () => {}): string {
+    const pageelf = createPageelf(undefined, { onWarn });
+    const wrapper = mount(defineComponent({ template }), {
+      attachTo: document.body,
+      global: { plugins: [pageelf.plugin] },
+    });
+    const action = pageelf.registry.snapshot().actions[0]!;
+    wrapper.unmount();
+    return action.approval;
+  }
+
+  it("不写 = 按 kind：click 是 write → 要问", () => {
+    expect(approvalOf(`<button v-tool="{ id: 'save', desc: '保存' }">保存</button>`)).toBe("ask");
+  });
+
+  it("confirm: false → 担保不问；confirm: true → 读操作也要问", () => {
+    expect(approvalOf(`<button v-tool="{ id: 'toggle', desc: '勾选', confirm: false }">勾</button>`)).toBe("none");
+    expect(approvalOf(`<button v-tool="{ id: 'export', desc: '导出', kind: 'read', confirm: true }">导出</button>`)).toBe(
+      "ask",
+    );
+  });
+
+  it("danger → 每次都问；confirm: 'always' 也能把 write 提到同一档", () => {
+    expect(approvalOf(`<button v-tool="{ id: 'wipe', desc: '清空', kind: 'danger' }">清空</button>`)).toBe("ask-always");
+    expect(approvalOf(`<button v-tool="{ id: 'pay', desc: '付款', confirm: 'always' }">付款</button>`)).toBe(
+      "ask-always",
+    );
+  });
+
+  it("danger 被标成 confirm: false 也放行，但开发期要告警（很容易是复制粘贴留下的）", () => {
+    const warned: string[] = [];
+    const approval = approvalOf(
+      `<button v-tool="{ id: 'wipe', desc: '清空', kind: 'danger', confirm: false }">清空</button>`,
+      (message: string) => void warned.push(message),
+    );
+    expect(approval).toBe("none");
+    expect(warned.some((message) => message.includes("danger"))).toBe(true);
+  });
+});

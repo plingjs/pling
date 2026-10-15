@@ -68,7 +68,7 @@ describe("demo 页面：业务 + 一个 <AgentDock />", () => {
     expect(wrapper.find(".dock__chat").text()).toContain("周五团建");
   });
 
-  it("推荐指令按钮：点一下等于把那句话发出去", async () => {
+  it("推荐指令 + 危险动作：停下来等人批准，批了才真的执行", async () => {
     const { wrapper } = setup([{ calls: [{ tool: "clear_completed" }] }, { content: "清掉了 2 条。" }]);
     await wrapper.find(".dock__launcher").trigger("click");
 
@@ -76,7 +76,32 @@ describe("demo 页面：业务 + 一个 <AgentDock />", () => {
     expect(buttons.map((button) => button.text())).toContain("把已完成的待办都清掉");
     await buttons[1]!.trigger("click");
 
+    // `clear_completed` 声明的是 danger → 默认就要问。
+    // 「要不要问」在 `v-tool` 里，不需要用户自己去开一个开关。
+    await waitFor(() => wrapper.find(".confirm").exists());
+    expect(texts(wrapper)).toHaveLength(6); // 没批准之前一条都没删
+    expect(wrapper.find(".confirm").text()).toContain("危险操作");
+
+    const approve = wrapper.findAll(".confirm button").find((button) => button.text().includes("批准本次"))!;
+    await approve.trigger("click");
+
     await waitFor(() => texts(wrapper).length === 4);
     expect(texts(wrapper)).not.toContain("把周报发给团队");
+  });
+
+  it("无害动作不问：勾选完成 / 新增一条都是直接执行", async () => {
+    // 同一条任务链里 `toggle@t4` 与 `composer_*` 都声明了 `confirm: false`
+    // （纯视图 / 可逆的小动作），所以全程不该出现确认面板 —— 用户不会被反复打断。
+    const { wrapper } = setup([
+      { calls: [{ tool: "toggle@t4" }, { tool: "composer_text", args: { text: "周五团建" } }, { tool: "composer_submit" }] },
+      { content: "好。" },
+    ]);
+
+    await wrapper.find(".dock__launcher").trigger("click");
+    await wrapper.find(".dock__chat .composer input").setValue("勾掉「给猫买猫粮」，再加一条「周五团建」");
+    await wrapper.find(".dock__chat form").trigger("submit");
+
+    await waitFor(() => texts(wrapper).includes("周五团建"));
+    expect(wrapper.find(".confirm").exists()).toBe(false);
   });
 });

@@ -38,6 +38,9 @@ function setup(options: { turns?: unknown[]; agent?: Record<string, unknown>; ho
     onWarn: () => {},
     agent: {
       config,
+      // 这些用例只关心「接线有没有接上」，不关心确认：把闸门关掉省掉一路点击。
+      // 默认行为（写动作会停下来问）有专门的用例，别在这里测。
+      gate: () => false,
       llm: createReplayLlm((options.turns ?? [{ content: "好" }]) as never),
       ...(options.agent ?? {}),
     },
@@ -50,7 +53,6 @@ function setup(options: { turns?: unknown[]; agent?: Record<string, unknown>; ho
 type AnyWrap = Pick<VueWrapper, "find" | "findAll">;
 
 const launcher = (wrapper: AnyWrap) => wrapper.find(".dock__launcher");
-// 注意选 composer 里的那个 input：面板头部的「确认」复选框也是 input（踩过一次）
 const input = (wrapper: AnyWrap) => wrapper.find(".dock__chat .composer input");
 
 async function say(wrapper: AnyWrap, text: string): Promise<void> {
@@ -103,6 +105,7 @@ describe("<AgentDock>：悬浮入口 + 自动接线", () => {
       onWarn: () => {},
       agent: {
         config,
+        gate: () => false, // 这条只测 quick，不测确认
         llm: createReplayLlm([{ calls: [{ tool: "save" }] }, { content: "好了" }] as never),
       },
     });
@@ -165,15 +168,52 @@ describe("<AgentDock>：悬浮入口 + 自动接线", () => {
     expect(onRun).toHaveBeenCalledOnce();
   });
 
-  it("面板上的「确认」开关默认关着：写动作直接执行", async () => {
+  it("默认就是问：写动作停下来等「批准本次」，面板上没有确认开关", async () => {
     const onRun = vi.fn();
-    const { wrapper } = setup({
-      host: { onRun },
-      turns: [{ calls: [{ tool: "save" }] }, { content: "好了" }],
+    const pageelf = createPageelf({
+      onWarn: () => {},
+      agent: { config, llm: createReplayLlm([{ calls: [{ tool: "save" }] }, { content: "好了" }] as never) },
     });
+    const Host = defineComponent({
+      template: `<div><button v-tool="{ id: 'save', desc: '保存', run: onRun }">保存</button><AgentDock /></div>`,
+      components: { AgentDock },
+      setup: () => ({ onRun }),
+    });
+    const wrapper = mount(Host, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
 
     await launcher(wrapper).trigger("click");
-    expect((wrapper.find(".dock__gate input").element as HTMLInputElement).checked).toBe(false);
+    await say(wrapper, "保存一下");
+    await waitFor(() => wrapper.find(".confirm").exists());
+
+    expect(onRun).not.toHaveBeenCalled(); // 没批之前什么都没做
+    // 「要不要问」是动作声明的事，不需要用户自己去开一个开关
+    expect(wrapper.find(".dock__gate input").exists()).toBe(false);
+
+    const approve = wrapper.findAll(".confirm button").find((button) => button.text().includes("批准本次"))!;
+    await approve.trigger("click");
+    await waitFor(() => onRun.mock.calls.length > 0);
+    expect(onRun).toHaveBeenCalledOnce();
+  });
+
+  it("应用级关掉确认通道：直接执行，并在面板上如实标出来", async () => {
+    const onRun = vi.fn();
+    const pageelf = createPageelf({
+      onWarn: () => {},
+      agent: {
+        config,
+        gate: () => false,
+        llm: createReplayLlm([{ calls: [{ tool: "save" }] }, { content: "好了" }] as never),
+      },
+    });
+    const Host = defineComponent({
+      template: `<div><button v-tool="{ id: 'save', desc: '保存', run: onRun }">保存</button><AgentDock /></div>`,
+      components: { AgentDock },
+      setup: () => ({ onRun }),
+    });
+    const wrapper = mount(Host, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+
+    await launcher(wrapper).trigger("click");
+    expect(wrapper.find(".dock__gate").text()).toBe("确认已关");
     await say(wrapper, "保存一下");
     await waitFor(() => onRun.mock.calls.length > 0);
 
@@ -185,7 +225,11 @@ describe("<AgentDock>：悬浮入口 + 自动接线", () => {
     const events: SessionEvent[] = [];
     const pageelf = createPageelf({
       onWarn: () => {},
-      agent: { config, llm: createReplayLlm([{ calls: [{ tool: "save" }] }, { content: "好了" }] as never) },
+      agent: {
+        config,
+        gate: () => false, // 这条只测事件外接，不测确认
+        llm: createReplayLlm([{ calls: [{ tool: "save" }] }, { content: "好了" }] as never),
+      },
     });
     const Host = defineComponent({
       template: `<div><button v-tool="{ id: 'save', desc: '保存' }">保存</button><AgentDock @event="push" /></div>`,

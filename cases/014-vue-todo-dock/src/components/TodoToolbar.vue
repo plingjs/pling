@@ -7,20 +7,24 @@ const { query, filter, counts, allDone, isFiltered, visible } = todos;
 </script>
 
 <template>
+    <!--
+      confirm: false = 「这个动作不用问用户」：纯视图（筛选 / 搜索 / 进编辑态）和可逆的小动作（勾选 / 编辑 / 新增）。
+      有损的（删除单条、批量清除、重置）**不标** —— 默认就要问（danger 更是每次都问）。
+    -->
   <div class="toolbar">
     <div class="toolbar__search">
       <input
         v-model="query"
         class="toolbar__query"
         placeholder="搜索待办…"
-        v-tool="{ id: 'search_query', action: 'fill', desc: '按关键词过滤列表（只填入，立即生效）' }"
+        v-tool="{ id: 'search_query', action: 'fill', confirm: false, desc: '按关键词过滤列表（只填入，立即生效）' }"
       />
       <button
         v-if="query !== ''"
         class="toolbar__btn"
         type="button"
         @click="todos.setQuery('')"
-        v-tool="{ id: 'search_clear', desc: '清空搜索关键词，回到全部待办' }"
+        v-tool="{ id: 'search_clear', confirm: false, desc: '清空搜索关键词，回到全部待办' }"
       >
         清空搜索
       </button>
@@ -36,6 +40,7 @@ const { query, filter, counts, allDone, isFiltered, visible } = todos;
         @click="todos.setFilter(option.value)"
         v-tool="{
           id: `filter_${option.value}`,
+          confirm: false,
           desc: `只看「${option.label}」的待办（会替换当前筛选）`,
         }"
       >

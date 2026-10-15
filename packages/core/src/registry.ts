@@ -2,8 +2,8 @@ import { ActionError } from "./errors";
 import type { LlmToolSchema } from "./llm";
 import { mergeParams } from "./primitives";
 import { sanitizeState, type StateLimits } from "./state";
-import type { Binding, Fidelity, JsonSchema, Kind, Primitive, StateExposure } from "./types";
-import { resolveKind } from "./types";
+import type { Approval, Binding, Fidelity, JsonSchema, Kind, Primitive, StateExposure } from "./types";
+import { resolveApproval, resolveKind } from "./types";
 
 /** 对模型可见的 action 视图（快照元素） */
 export interface ActionView {
@@ -11,6 +11,8 @@ export interface ActionView {
   primitive: Primitive;
   description: string;
   kind: Kind;
+  /** 确认策略（由 `kind` + 声明里的 `confirm` 解析而来；policy 只认它） */
+  approval: Approval;
   params: JsonSchema;
   /** 作用域（省略 = 全局动作） */
   scope?: string;
@@ -181,12 +183,14 @@ export function createRegistry(options: RegistryOptions = {}): Registry {
 
         if (scope !== undefined) stats.get(scope)!.visible += 1;
 
-        const { id, primitive, description, kind, params, fidelity } = binding.descriptor;
+        const { id, primitive, description, kind, params, fidelity, confirm } = binding.descriptor;
+        const resolvedKind = resolveKind(primitive, kind);
         actions.push({
           id,
           primitive,
           description,
-          kind: resolveKind(primitive, kind),
+          kind: resolvedKind,
+          approval: resolveApproval(resolvedKind, confirm),
           params: mergeParams(primitive, params),
           scope,
           fidelity: fidelity ?? "high",

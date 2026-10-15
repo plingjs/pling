@@ -2,6 +2,7 @@ import { inject, type App, type Directive, type InjectionKey } from "vue";
 import { isActionable, performPrimitive } from "./dom";
 import {
   createRegistry,
+  resolveKind,
   type ActionDescriptor,
   type Fidelity,
   type Kind,
@@ -19,6 +20,13 @@ export interface ToolOptions {
   id?: string;
   /** 风险等级，默认 write（fail-closed） */
   kind?: Kind;
+  /**
+   * 确认策略（省略 = 按 `kind` 推导）：
+   *   `false`     担保这个动作不用问（danger 也能标，但会告警）
+   *   `true`      要问（读操作也能标，比如「导出全量数据」）
+   *   `"always"`  每次都问，且不给「总是允许」
+   */
+  confirm?: boolean | "always";
   /** 覆盖动作类型推断（默认：表单输入→type，其余→click） */
   action?: "click" | "fill" | "select" | "press";
   /** action: "press" 时按哪个键，默认 Enter */
@@ -50,7 +58,11 @@ export type ScopeValue = string | { id: string; label?: string };
 export type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
   /** 模型配置（只写想改的字段；没写的从 `.env.local` 的 `VITE_AGENT_*` 读） */
   config?: AgentConfigOverrides;
-  /** 确认闸门：返回 true 时写动作要人工确认（面板上的「确认」开关另有一份） */
+  /**
+   * 确认通道开关：返回 false 时**所有**动作直接执行（危险动作也不问）。
+   * 默认开启 —— 问不问由动作声明决定（`kind` + `confirm`），这个开关只决定
+   * 「这个应用要不要提供人工确认通道」。
+   */
   gate?: () => boolean;
 };
 
@@ -209,6 +221,7 @@ export function createPageelf(
         primitive,
         description: options.desc,
         kind: options.kind,
+        confirm: options.confirm,
         scope: options.scope,
         fidelity: resolution.fidelity,
       };
@@ -219,6 +232,12 @@ export function createPageelf(
 
       // 说明是模型唯一能看懂的东西：漏写就等于「注册了一个模型不敢用的动作」
       if (!options.desc?.trim()) warn(`v-tool「${id}」没有写说明（desc）：模型只能靠说明判断这个动作是干什么的`);
+
+      // 危险动作被标成「不用问」是开发者的权利，但值得在开发期说一声：
+      // 这条很容易是随手复制粘贴留下的，出了问题没人查得到。
+      if (options.confirm === false && resolveKind(primitive, options.kind) === "danger") {
+        warn(`v-tool「${id}」声明成了 confirm: false，但它是 danger 动作：执行前不会问用户`);
+      }
 
       /** 原语作用在谁身上：目标默认在注册期算好，元素被重建时按同规则重算一次 */
       const currentTarget = (): Element => {

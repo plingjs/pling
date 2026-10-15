@@ -8,7 +8,7 @@ pageelf 的**框架无关内核**。这一层不允许出现任何 Vue / React �
 | `registry.ts` | 动作注册表：`bind` / `expose` / `declareScope` / `snapshot`（`actions` + `state` + `stateViews` + 作用域裁剪） |
 | `state.ts` | 状态暴露的**有界序列化**：深度 / 数组 / 字段 / 字符串上限，裁掉必留说明，抗循环引用 |
 | `primitives.ts` | UI 原语参数表 + 校验（`click` / `type` / `select` / `scroll` / `navigate` / `press`） |
-| `policy.ts` | 权限三态（read / write / danger），fail-closed |
+| `policy.ts` | 权限决策：只看 `approval`（`none` / `ask` / `ask-always`），fail-closed |
 | `runtime.ts` | 7 步执行流水线 + tool-calling 循环（含原地打转检测 / 错误预算保护） |
 | `errors.ts` | 结构化错误码 |
 | `llm.ts` | 模型接口：`Llm = (messages, tools, options?) => result`，可注入假实现；`options` 里是过程能力（`signal` 取消 / `onDelta` 流式） |

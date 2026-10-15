@@ -2,7 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 import type { ConfirmRequest } from "@pageelf/core";
 import { ApprovalQueue } from "../src/approval-queue";
 
-const request: ConfirmRequest = { id: "remove@order:SO-1001", kind: "danger", description: "删除订单", args: {} };
+const request: ConfirmRequest = {
+  id: "remove@order:SO-1001",
+  kind: "danger",
+  approval: "ask-always",
+  description: "删除订单",
+  args: {},
+};
 
 describe("确认队列（UI 侧的确认闸门）", () => {
   it("请求进来后 UI 能拿到待确认状态；reply 之后状态清空", async () => {

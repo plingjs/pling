@@ -8,8 +8,11 @@
  *
  * 两种用法：
  *   1. 傻瓜式：`<AgentDock />`，配置放 `.env.local`（`VITE_AGENT_*`）
- *   2. 显式：`<AgentDock :config="{ model: '...' }" :gate="() => true" />`，或整段在应用级给
+ *   2. 显式：`<AgentDock :config="{ model: '...' }" />`，或整段在应用级给
  *      （`createPageelf({ agent: { llm, policy, onEvent } })`）—— 业务侧仍是一行。
+ *
+ * 确认：**没有面板开关**。「要不要问」是动作声明的事（`v-tool` 的 `kind` / `confirm`），
+ * 面板只负责把待确认的那一步摆出来让人点。
  *
  * 想要完全自己控制 UI？用 `<AgentChat>`（纯展示）+ `createAgentRuntime()`，
  * 这个组件只是它上面的一层薄壳，不是必经之路。
@@ -45,10 +48,11 @@ const props = withDefaults(
     config?: AgentConfigOverrides;
     /** 注入模型（测试 / 走自己的薄 Node 层 / 无网络的演示） */
     llm?: Llm;
-    /** 确认闸门：写动作要人工确认；danger 永远只批本次 */
+    /**
+     * 确认通道开关（一般不用传）：返回 false 时所有动作直接执行。
+     * 默认开启 —— 问不问由动作声明决定（`v-tool` 的 `kind` / `confirm`）。
+     */
     gate?: () => boolean;
-    /** 闸门初始开关（面板上还能随时切） */
-    gateEnabled?: boolean;
     /** 注册表：一般不用传，自动用 app.use 装的那个 */
     registry?: Registry;
   }>(),
@@ -58,7 +62,6 @@ const props = withDefaults(
     emptyHint: "agent 只会操作页面上已声明的元素；找不到时会先滚动探索，再动手。",
     quick: () => [],
     defaultOpen: false,
-    gateEnabled: false,
   },
 );
 
@@ -79,12 +82,11 @@ const running = ref(false);
 const events = shallowRef<SessionEvent[]>([]);
 const pending = ref<PendingApproval | null>(null);
 /**
- * 确认闸门有两层：应用级（`createPageelf({ agent: { gate } })`）是**策略**，
- * 面板上的开关是**临时选择**。应用级开了就是开了 —— 面板只能看到它、不能关掉它
- * （否则一个复选框就能绕过策略）。
+ * 确认通道：只有应用 / 组件级这一个来源（没有面板开关）。
+ * 关掉 = 所有动作直接执行（危险动作也不问）—— 那是应用自己的决定，
+ * 所以这里如实显示出来，而不是藏起来。
  */
-const gateLocked = computed(() => setup.gate?.() ?? false);
-const gateOn = ref(props.gateEnabled || gateLocked.value);
+const gateActive = computed(() => (props.gate ?? setup.gate)?.() ?? true);
 const notReady = ref("");
 /** telemetry / history 不是响应式的：靠这个计数把它们接进依赖追踪 */
 const tick = ref(0);
@@ -97,8 +99,8 @@ const runtime: AgentRuntime = createAgentRuntime({
     config: { ...(setup.config ?? {}), ...(props.config ?? {}) },
   }),
   ...(props.llm ?? setup.llm ? { llm: props.llm ?? setup.llm } : {}),
+  ...(props.gate ? { gate: props.gate } : {}),
   registry: registry.value,
-  gate: () => gateLocked.value || gateOn.value,
   onEvent: (event) => {
     events.value = [...events.value, event];
     tick.value += 1;
@@ -206,17 +208,11 @@ defineExpose({ runtime, send });
       >
         <template #actions>
           <span class="dock__model" :title="limitsHint">{{ runtime.model || "未配置模型" }}</span>
-          <label
+          <span
+            v-if="!gateActive"
             class="dock__gate"
-            :title="
-              gateLocked
-                ? '应用级已开启确认闸门：写动作要你点确认才执行（danger 永远只批本次）'
-                : '打开后：写动作要你点确认才执行（danger 永远只批本次）'
-            "
-          >
-            <input v-model="gateOn" type="checkbox" :disabled="gateLocked" />
-            确认
-          </label>
+            title="应用级把确认通道关掉了：所有动作直接执行，包括危险动作"
+          >确认已关</span>
           <button type="button" class="dock__ghost" @click="clear">清空</button>
           <button type="button" class="dock__ghost" @click="toggle(false)">收起</button>
         </template>
@@ -301,13 +297,9 @@ defineExpose({ runtime, send });
   text-overflow: ellipsis;
 }
 .dock__gate {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-  color: #64748b;
+  color: #b45309;
   font-size: 11px;
   white-space: nowrap;
-  cursor: pointer;
 }
 .dock__ghost {
   padding: 2px 4px;

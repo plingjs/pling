@@ -51,7 +51,7 @@ scripts/    仓库守卫脚本           边界检查：框架不碰业务、业
 | 011 | `cases/011-vue-legacy-migration` | **迁移演练**：造一个真实感的存量项目（Pinia + 自研组件库 + 13 个业务源码文件，零 pageelf 依赖），迁到 `src/` 并量化成本 | 同上（`v-tool` / `v-scope` / `useAgentState`）+ 迁移量化脚本 | 已完成（14 测试 + 教程） |
 | 012 | `cases/012-vue-todo-complete` | **基线对照 + 首次接入**：完整版 Todo（新增 / 勾选 / 内联编辑 / 删除 / 批量 / 筛选 / 搜索 / 优先级 / 持久化）保持零框架改动；外面加一层**纯聊天**入口（`agent.config.ts` 配模型，会话不绑页面） | `@pageelf/agent`（`createOpenAiLlm` + `createLlmChain` + `createLocalSession` 聊天模式）；**不含** `@pageelf/vue` | 已完成（56 测试 + 教程） |
 | 013 | `cases/013-vue-todo-agent` | **最小闭环**：012 的业务原样（逻辑零改动），4 个组件加 `v-tool`；聊天里一句话 → 连续多步 → 业务真的改变 | `@pageelf/vue`（`v-tool` + `AgentChat`）+ `@pageelf/agent`（`registry` + 确认闸门） | 已完成（57 测试 + 教程） |
-| 014 | `cases/014-vue-todo-dock` | **接入成本收敛**：013 的业务原样（组件逐字相同），把 `App.vue` 里的接线搬进框架 —— 页面里只剩一个 `<AgentDock />`；入口回到悬浮按钮 + 抽屉 | `@pageelf/vue` 的 `<AgentDock>` + `@pageelf/agent` 的 `createAgentRuntime` / `resolveAgentConfig` | 已完成（50 测试 + 教程；真模型 2 个默认跳过） |
+| 014 | `cases/014-vue-todo-dock` | **接入成本收敛**：013 的业务原样（逻辑零改动，只多了 7 处 `confirm: false` 声明），把 `App.vue` 里的接线搬进框架 —— 页面里只剩一个 `<AgentDock />`；入口回到悬浮按钮 + 抽屉 | `@pageelf/vue` 的 `<AgentDock>` + `@pageelf/agent` 的 `createAgentRuntime` / `resolveAgentConfig` + **声明式确认**（`v-tool` 的 `confirm`） | 已完成（51 测试 + 教程；真模型 2 个默认跳过） |
 
 > 014 量的是**应用侧还得写多少**：`main.ts` 2 行 + 页面里 1 个标签；013 的
 > `src/agent/session.ts` 与 `agent.config.ts`（合计 ~280 行）都进了框架。

@@ -7,6 +7,7 @@ const action = (id: string, extra: Partial<ActionView> = {}): ActionView => ({
   primitive: "click",
   description: `${id} 的说明`,
   kind: "write",
+  approval: "ask",
   params: { type: "object", properties: {}, required: [] },
   fidelity: "high",
   ...extra,
