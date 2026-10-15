@@ -29,7 +29,15 @@ export const DEFAULT_ERROR_BUDGET = 4;
 export const DEFAULT_MAX_NUDGES = 2;
 
 /** 没有页面时的空快照：循环的其余部分（协议、错误提示）不用为「无页面」写特例 */
-const EMPTY_SNAPSHOT: Snapshot = { actions: [], state: {}, stateViews: [], total: 0, scopes: [] };
+const EMPTY_SNAPSHOT: Snapshot = {
+  actions: [],
+  state: {},
+  stateViews: [],
+  total: 0,
+  unavailable: [],
+  unavailableTotal: 0,
+  scopes: [],
+};
 
 const NUDGE = "请直接给出最终回答，不要再调用动作。";
 const MAX_TURNS_NOTICE = "（已达到最大轮数，任务未在限定步数内完成）";
@@ -216,7 +224,10 @@ export function createAgentLoop(options: LoopOptions): AgentLoop {
     }
 
     if (!id || !executor) {
-      // 没传 registry（纯聊天）时不会有动作；真发生也走同一条「可行动」的错误路径
+      // 没传 registry（纯聊天）时不会有动作；真发生也走同一条「可行动」的错误路径。
+      //
+      // 注意「上一轮见过、这一轮不可用」的动作**不走这里**：它在 knownNames 里，
+      // 会被解析出 id，于是走执行流水线，由 core 报 ACTION_UNAVAILABLE + 原因（见 executor.ts）。
       const message = registry
         ? `未知动作: ${call.name}。它不在当前页面的动作列表里。当前可用动作：${listActionIds(current)}`
         : `这个会话没有页面能力（纯聊天），不能调用动作 ${call.name}。请直接用文字回答。`;
@@ -413,6 +424,11 @@ function withActionableHint(result: ExecResult, snapshot: Snapshot): ExecResult 
     return { error: { code, message: `${message}。当前可用动作：${listActionIds(snapshot)}` } };
   }
   if (code === "ACTION_UNAVAILABLE") {
+    // 已经带了确切原因（元素被禁用 / 声明的前置条件不满足，见 core 的 executor）时不要再猜：
+    // 猜「被裁剪了」会把模型支使去做无用功（滚动、搜索），而真正该做的是「先选中一行」。
+    if (message.includes("原因：")) {
+      return { error: { code, message: `${message}。当前可用动作：${listActionIds(snapshot)}` } };
+    }
     return {
       error: {
         code,

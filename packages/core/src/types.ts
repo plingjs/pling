@@ -68,8 +68,8 @@ export interface ActionDescriptor {
 /** 运行时绑定：一个被声明可交互的元素实例 */
 export interface Binding {
   descriptor: ActionDescriptor;
-  /** 元素此刻是否可用（已挂载 / 未 disabled / 可见）——对应执行流水线第 5 步 */
-  isAvailable(): boolean;
+  /** 元素此刻是否可用（已挂载 / 未 disabled / 可见 / 业务前置条件满足）——对应执行流水线第 5 步 */
+  isAvailable(): Availability;
   /**
    * 元素此刻是否落在「可见区域」内（视口 / 滚动容器）。
    * 省略 = 不参与可见性裁剪；返回 false 时该动作不进快照（但仍然计入 total）。
@@ -89,6 +89,21 @@ export interface StateExposure {
   key: string;
   description?: string;
   read(): unknown;
+}
+
+/**
+ * 可用性判定结果：要么一个布尔，要么「不可用 + 为什么」。
+ *
+ * 带原因是刻意的：模型的世界观只有「动作清单」。
+ * 一个按钮因为「没选中订单」而不能点，如果它只是从清单里消失，
+ * 模型就会得出「这个页面没有这个功能」——这正是实测过的失败模式。
+ * 有了原因，它就能先去做那个前置动作（选中 / 清空筛选 / 关掉弹窗）。
+ */
+export type Availability = boolean | { available: boolean; reason?: string };
+
+/** 把两种写法归一成「有没有 + 为什么」 */
+export function readAvailability(value: Availability): { available: boolean; reason?: string } {
+  return typeof value === "boolean" ? { available: value } : value;
 }
 
 /**

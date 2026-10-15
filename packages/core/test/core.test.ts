@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Llm, LlmMessage } from "../src/llm";
 import { createPolicy } from "../src/policy";
-import { createRegistry } from "../src/registry";
+import { createRegistry, MAX_UNAVAILABLE_IN_SNAPSHOT } from "../src/registry";
 import { createRuntime } from "../src/runtime";
 import { resolveApproval, type Binding } from "../src/types";
 
@@ -347,5 +347,61 @@ describe("确认策略：声明说了算，kind 只做兜底", () => {
     await runtime.run("都来一遍");
 
     expect(ran).toEqual(["toggle"]);
+  });
+});
+
+/**
+ * 不可用 ≠ 不存在。
+ *
+ * 实测病症：动作一旦不可用就从清单里消失（没选中 / 被弹窗遮住 / 被区域裁掉），
+ * 模型的世界观只有清单，于是它告诉用户「这个页面没有这个功能，做不到」。
+ * 所以不可用要**带原因**：原因就是模型下一步该做的事。
+ */
+describe("不可用的动作：不进清单，但要说清「存在 + 为什么」", () => {
+  const approve: Binding = makeBinding({
+    descriptor: { id: "approve", primitive: "click", description: "审批这条订单", kind: "write" },
+    isAvailable: () => ({ available: false, reason: "先选中至少一条订单" }),
+  });
+  const exportAll: Binding = makeBinding({
+    descriptor: { id: "export_all", primitive: "click", description: "导出全量数据", kind: "read" },
+    isAvailable: () => false, // 老写法：只给布尔，不给原因
+  });
+
+  it("执行时报 ACTION_UNAVAILABLE，并把原因原样带给模型", async () => {
+    const registry = createRegistry();
+    registry.bind(approve);
+    const runtime = createRuntime({ registry, policy: createPolicy(async () => true), llm: neverCalls });
+
+    const out = await runtime.execute("approve", "{}");
+    expect(out).toMatchObject({ error: { code: "ACTION_UNAVAILABLE" } });
+    expect((out as { error: { message: string } }).error.message).toContain("先选中至少一条订单");
+  });
+
+  it("快照：可用的进 actions，不可用的进 unavailable（带 id / 说明 / 原因）", () => {
+    const registry = createRegistry();
+    registry.bind(makeBinding({ descriptor: { id: "toggle_sort", primitive: "click", description: "切换排序", kind: "read" } }));
+    registry.bind(approve);
+    registry.bind(exportAll);
+
+    const snapshot = registry.snapshot();
+    expect(snapshot.actions.map((a) => a.id)).toEqual(["toggle_sort"]);
+    expect(snapshot.total).toBe(1);
+    expect(snapshot.unavailableTotal).toBe(2);
+    expect(snapshot.unavailable).toEqual([
+      { id: "approve", description: "审批这条订单", reason: "先选中至少一条订单" },
+      // 没给原因也留着：模型至少知道「有这个动作，只是现在不能用」，而不是「没有这个功能」
+      { id: "export_all", description: "导出全量数据" },
+    ]);
+  });
+
+  it("快照带上限：不可用动作用 O(行 × 动作) 增长，不能无限塞给模型", () => {
+    const registry = createRegistry();
+    for (let i = 0; i < MAX_UNAVAILABLE_IN_SNAPSHOT + 5; i += 1) {
+      registry.bind(makeBinding({ descriptor: { id: `remove@row:r${i}`, primitive: "click", description: "删除这一行" }, isAvailable: () => false }));
+    }
+
+    const snapshot = registry.snapshot();
+    expect(snapshot.unavailable).toHaveLength(MAX_UNAVAILABLE_IN_SNAPSHOT);
+    expect(snapshot.unavailableTotal).toBe(MAX_UNAVAILABLE_IN_SNAPSHOT + 5);
   });
 });

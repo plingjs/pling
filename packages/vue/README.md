@@ -96,6 +96,27 @@ import { AgentDock } from "@pageelf/vue";
 
 状态暴露：只挑「对 agent 有意义的那几个值」，不要倒整个 store（见 `docs/STATE-01.md`）。
 
+### 此刻不能用？把原因写进去：`available`
+
+元素在、但业务上前提没满足时，用 `available` 声明。返回字符串 = 不可用 + 原因；
+返回 `false` = 不可用（说「前置条件不满足」）；`true` / 不写 = 可用。
+
+```vue
+<!-- 没勾选任何订单时，这个动作不该出现在模型的可操作清单里 —— 但也不能假装它不存在 -->
+<button
+  @click="approveSelected()"
+  v-tool="{
+    id: 'approve_selected',
+    desc: '审批选中的订单',
+    available: () => (selected.value.length ? true : '先选中至少一条订单'),
+  }"
+>批量审批</button>
+```
+
+原因会出现在两处：快照的 `unavailable` 段（模型看得到「存在 + 为什么」），
+以及执行时的 `ACTION_UNAVAILABLE` 错误里。框架自己看出来的原因（`disabled` / `display: none` /
+已从页面移除）也走同一条路。
+
 ```ts
 // 组件里一行：模型每轮都会看到这几个值
 useAgentState("list", () => ({ status: status.value, shown: rows.value.length, total: total.value }), {

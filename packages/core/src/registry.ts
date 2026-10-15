@@ -3,7 +3,7 @@ import type { LlmToolSchema } from "./llm";
 import { mergeParams } from "./primitives";
 import { sanitizeState, type StateLimits } from "./state";
 import type { Approval, Binding, DefaultApproval, Fidelity, JsonSchema, Kind, Primitive, StateExposure } from "./types";
-import { resolveApproval, resolveKind } from "./types";
+import { readAvailability, resolveApproval, resolveKind } from "./types";
 
 /** 对模型可见的 action 视图（快照元素） */
 export interface ActionView {
@@ -54,6 +54,23 @@ export interface StateView {
   value: unknown;
 }
 
+/**
+ * 「存在，但此刻不可用」的动作。
+ *
+ * 它**不进** `actions`（免得模型去点一个点不动的按钮），但也不能不告诉模型：
+ * 只从清单里消失，模型就会认为「这个页面没有这个功能」。
+ * 带上原因，它就能先补齐前置条件（先选中 / 先清空筛选 / 先关掉弹窗）。
+ */
+export interface UnavailableView {
+  id: string;
+  description: string;
+  /** 为什么不能用（框架给的：disabled / 不可见 / 被遮罩；或开发者声明的业务前置条件） */
+  reason?: string;
+}
+
+/** 快照里最多带几个不可用动作（再多也折叠不出新信息，见 renderUnavailable） */
+export const MAX_UNAVAILABLE_IN_SNAPSHOT = 20;
+
 /** 页面快照：交给模型的「世界观」——当前可用的动作 + 暴露的状态 + 区域裁剪情况 */
 export interface Snapshot {
   actions: ActionView[];
@@ -63,6 +80,13 @@ export interface Snapshot {
   stateViews: StateView[];
   /** 已声明且可用的动作总数（未做任何裁剪），用于观察裁剪效果 */
   total: number;
+  /**
+   * 已声明但此刻不可用的动作（是否带原因由声明方决定）。
+   * 有长度上限（`MAX_UNAVAILABLE_IN_SNAPSHOT`），完整数量看 `unavailableTotal`。
+   */
+  unavailable: UnavailableView[];
+  /** 不可用动作的总数（含没进上面那个列表的） */
+  unavailableTotal: number;
   /** 区域裁剪元信息 */
   scopes: ScopeInfo[];
 }
@@ -181,10 +205,23 @@ export function createRegistry(options: RegistryOptions = {}): Registry {
     snapshot() {
       const actions: ActionView[] = [];
       const stats = new Map<string, { total: number; visible: number }>();
+      const unavailable: UnavailableView[] = [];
       let total = 0;
+      let unavailableTotal = 0;
 
       for (const binding of bindings.values()) {
-        if (!binding.isAvailable()) continue;
+        const availability = readAvailability(binding.isAvailable());
+        if (!availability.available) {
+          unavailableTotal += 1;
+          if (unavailable.length < MAX_UNAVAILABLE_IN_SNAPSHOT) {
+            unavailable.push({
+              id: binding.descriptor.id,
+              description: binding.descriptor.description,
+              ...(availability.reason === undefined ? {} : { reason: availability.reason }),
+            });
+          }
+          continue;
+        }
         total += 1;
 
         const scope = scopeOf(binding);
@@ -240,7 +277,7 @@ export function createRegistry(options: RegistryOptions = {}): Registry {
         const declaration = declarations.get(id);
         const explore = (declaration?.explore ?? []).filter((actionId) => {
           const binding = bindings.get(actionId);
-          if (!binding || !binding.isAvailable()) return false;
+          if (!binding || !readAvailability(binding.isAvailable()).available) return false;
           return !binding.isVisible || binding.isVisible();
         });
         scopes.push({
@@ -253,7 +290,7 @@ export function createRegistry(options: RegistryOptions = {}): Registry {
         });
       }
 
-      return { actions, state, stateViews, total, scopes };
+      return { actions, state, stateViews, total, unavailable, unavailableTotal, scopes };
     },
 
     toolSchemas() {

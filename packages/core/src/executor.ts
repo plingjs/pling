@@ -2,7 +2,7 @@ import { ActionError, type ExecResult } from "./errors";
 import type { Policy } from "./policy";
 import { validateArgs } from "./primitives";
 import type { Registry } from "./registry";
-import { resolveApproval, resolveKind } from "./types";
+import { readAvailability, resolveApproval, resolveKind } from "./types";
 
 /**
  * 单个动作的执行流水线（7 步），**永不抛异常**，一律返回结构化结果。
@@ -62,8 +62,12 @@ export function createExecutor(options: ExecutorOptions): Executor {
     }
 
     // 5. 元素可用性检查
-    if (!binding.isAvailable()) {
-      return new ActionError("ACTION_UNAVAILABLE", `元素当前不可用: ${id}`).toResult();
+    const availability = readAvailability(binding.isAvailable());
+    if (!availability.available) {
+      // 原因要原样带出来：模型只有「动作清单」一个世界观，
+      // 光说「不可用」它只会换个法子乱试；说了原因，它才知道先去做哪一步。
+      const reason = availability.reason ? `，原因：${availability.reason}` : "";
+      return new ActionError("ACTION_UNAVAILABLE", `元素当前不可用: ${id}${reason}`).toResult();
     }
 
     // 6-7. 执行原语 + 观察

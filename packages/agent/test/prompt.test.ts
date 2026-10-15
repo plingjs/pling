@@ -109,3 +109,50 @@ describe("页面上下文组装：状态", () => {
     expect(context).not.toContain("当前页面状态");
   });
 });
+
+/**
+ * 「存在但此刻不可用」必须进上下文。
+ *
+ * 不这么做的实测后果：动作从清单里消失 → 模型告诉用户「这个页面没有这个功能」。
+ * 只补一句「它存在」还不够，得把**原因**说清楚：原因就是它下一步该做的事。
+ */
+describe("不可用动作的上下文", () => {
+  it("列出不可用动作 + 原因，并明确「别当成不存在」", () => {
+    const registry = makeRegistry([
+      { id: "toggle_sort", description: "切换排序" },
+      { id: "approve@order:SO-1001", description: "审批这一行", available: { available: false, reason: "先选中至少一条订单" } },
+    ]);
+
+    const context = renderPageContext(registry.snapshot());
+    expect(context).toContain("## 当前页面可执行的动作");
+    expect(context).toContain("## 存在但现在不可用的动作");
+    expect(context).toContain("approve@order:SO-1001：先选中至少一条订单");
+    expect(context).toContain("不要因为它们不在上面的清单里就说「页面没有这个功能」");
+  });
+
+  it("同类行内动作只列一个，剩下的一并报数", () => {
+    const registry = makeRegistry(
+      Array.from({ length: 42 }, (_, index) => ({
+        id: `remove@row:r${index}`,
+        description: "删除这一行",
+        available: { available: false, reason: "先选中一行" },
+      })),
+    );
+
+    const context = renderPageContext(registry.snapshot());
+    expect(context).toContain("remove@row:r0：先选中一行");
+    expect(context).not.toContain("remove@row:r1");
+    expect(context).toContain("同类的还有 41 个没有列出");
+  });
+
+  it("全都可用时这一段整个不出现（不白花 token）", () => {
+    const registry = makeRegistry([{ id: "toggle_sort", description: "切换排序" }]);
+    expect(renderPageContext(registry.snapshot())).not.toContain("存在但现在不可用");
+  });
+
+  it("没给原因也不能装作不存在", () => {
+    const registry = makeRegistry([{ id: "export_all", description: "导出全量数据", available: false }]);
+    const context = renderPageContext(registry.snapshot());
+    expect(context).toContain("export_all：此刻不可用（导出全量数据）");
+  });
+});

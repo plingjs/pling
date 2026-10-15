@@ -1,4 +1,4 @@
-import { createPolicy, createRegistry, type Kind, type Policy, type Primitive, type Registry } from "@pageelf/core";
+import { createPolicy, createRegistry, type Availability, type Kind, type Policy, type Primitive, type Registry } from "@pageelf/core";
 import type { SessionEvent } from "../src/types";
 
 export interface FakeAction {
@@ -8,7 +8,7 @@ export interface FakeAction {
   description?: string;
   scope?: string;
   fidelity?: "high" | "auto" | "low";
-  available?: boolean | (() => boolean);
+  available?: Availability | (() => Availability);
   visible?: boolean;
   onRun?: (args: Record<string, unknown>) => unknown;
 }

@@ -1,5 +1,5 @@
 import { inject, type App, type Directive, type InjectionKey } from "vue";
-import { isActionable, performPrimitive } from "./dom";
+import { checkActionable, performPrimitive } from "./dom";
 import {
   createRegistry,
   resolveKind,
@@ -43,6 +43,13 @@ export interface ToolOptions {
   target?: string;
   /** 关掉「自动定位内层原生元素」，默认开启 */
   autoTarget?: boolean;
+  /**
+   * 可选：业务前置条件 —— 元素在，但此刻不该 / 不能操作时用它。
+   * 返回 `false` 表示不可用；返回**字符串**时，这个字符串就是原因，
+   * 会随快照和执行错误一起给到模型，例如：
+   *   `available: () => (selected.value ? true : "先选中至少一条订单")`
+   */
+  available?: () => boolean | string | undefined;
   /** 可选：注入行为，保证触发（自定义组件 / DOM 模拟不可靠时用） */
   run?: (value?: unknown) => void;
 }
@@ -270,7 +277,20 @@ export function createPageelf(
 
       const unbind = registry.bind({
         descriptor,
-        isAvailable: () => isActionable(el) && (resolution.element === el || isActionable(resolution.element)),
+        // 可用性：元素本身（已挂载 / 未 disabled / 可见）→ 目标元素 → 开发者声明的前置条件。
+        // 每一层都把**原因**带出去（见 packages/core 的 Availability）：模型据此知道下一步该做什么。
+        isAvailable: () => {
+          const own = checkActionable(el);
+          if (!own.available) return own;
+          if (resolution.element !== el) {
+            const target = checkActionable(resolution.element);
+            if (!target.available) return target;
+          }
+          const declared = options.available?.();
+          if (typeof declared === "string") return { available: false, reason: declared };
+          if (declared === false) return { available: false, reason: "当前不满足这个动作的前置条件" };
+          return true;
+        },
         isVisible: untrack ? () => scopes.isVisible(el) : undefined,
         resolveScope: options.scope === undefined ? resolveScope : undefined,
         run: async (args) => {

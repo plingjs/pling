@@ -162,7 +162,8 @@ const addTodo = toolkit.tool(
 
 - **Binding（绑定）**：元素 + 原语 + 语义 + kind + 参数 schema，随组件生命周期注册 / 注销。
 - **Action（能力单元）**：给模型看的形态——`{ id, description, params, kind }`，由 Binding 投影而来。
-- **Snapshot（页面快照）**：`app → page → region → action` + 暴露的状态值，是交给模型的「世界观」。
+- **Snapshot（页面快照）**：`app → page → region → action` + `unavailable`（存在但此刻不可用的动作，带原因）
+  + 暴露的状态值，是交给模型的「世界观」。
 - **Runtime（执行器）**：tool-calling 循环 + 原语执行 + 观察 + 重规划。
 - **Policy（策略）**：风险分级 + 确认 + 会话级授权 + 审计。
 
@@ -174,7 +175,8 @@ execute(actionId, args)
   ├─ 2. 解析参数 JSON（模型输出，容错）
   ├─ 3. Policy 决策（approval: none 放行 / ask 确认 / ask-always 每次确认；fail-closed）
   ├─ 4. 参数校验（基于原语 + 绑定的 schema）
-  ├─ 5. 元素可用性检查（仍挂载 / 未 disabled / 可见）→ 否则 ACTION_UNAVAILABLE
+  ├─ 5. 元素可用性检查（仍挂载 / 未 disabled / 可见 / `available` 声明的前置条件）
+  │      → 否则 ACTION_UNAVAILABLE，**并带上原因**（原因就是模型下一步该做的事）
   ├─ 6. 通过适配器执行原语（真实 DOM 操作）
   ├─ 7. 观察结果（路由是否变化 / 状态是否变化），刷新快照
   └─ 8. 结构化返回 {"result": ...} 或结构化错误

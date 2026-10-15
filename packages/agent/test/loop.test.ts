@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Availability } from "@pageelf/core";
 import { Telemetry } from "../src/telemetry";
 import { HookRegistry } from "../src/hooks";
 import { createAgentLoop, defaultSettle, type LoopOptions } from "../src/loop";
@@ -420,5 +421,58 @@ describe("循环：页面落定（settle）", () => {
 
   it("defaultSettle 不会挂住：一轮宏任务 + 一帧（有渲染环境）", async () => {
     await expect(defaultSettle()).resolves.toBeUndefined();
+  });
+});
+
+/**
+ * 上一轮见过、这一轮不可用的动作，不能报「未知动作」。
+ *
+ * 实测病症：模型刚做成功一个动作，页面状态变了、它从清单里消失，
+ * 模型转头告诉用户「这个页面没有这个功能」。报错必须说清「存在 + 为什么」。
+ */
+describe("报错不能把「不可用」说成「不存在」", () => {
+  it("还用上一轮见过的名字 → ACTION_UNAVAILABLE + 真实原因", async () => {
+    let availability: Availability = true;
+    const { loop } = setup(
+      [
+        { calls: [{ tool: "clear_completed" }] },
+        { calls: [{ tool: "clear_completed" }] },
+        { content: "没有了。" },
+      ],
+      [
+        {
+          id: "clear_completed",
+          description: "清除已完成",
+          available: () => availability,
+          onRun: () => {
+            // 清完就没得清了 —— 动作从清单里消失的经典场景
+            availability = { available: false, reason: "列表里已经没有已完成的待办" };
+          },
+        },
+      ],
+    );
+
+    await loop.run("把已完成的清掉");
+
+    const second = toolMessages(loop)[1]!.content;
+    expect(second).toContain("ACTION_UNAVAILABLE");
+    expect(second).toContain("列表里已经没有已完成的待办");
+    expect(second).not.toContain("未知动作");
+    expect(second).not.toContain("ACTION_NOT_FOUND");
+    // 有确切原因时不能再猜「多半被裁剪了」：那会把模型支使去滚动 / 搜索，而它该做的是别的
+    expect(second).not.toContain("先调用探索动作");
+  });
+
+  it("从没见过的名字仍然是 ACTION_NOT_FOUND（不兜底）", async () => {
+    const { loop } = setup(
+      [{ calls: [{ tool: "delete_everything" }] }, { content: "做不到。" }],
+      [{ id: "toggle_sort", description: "切换排序" }],
+    );
+
+    await loop.run("全删了");
+
+    const message = toolMessages(loop)[0]!.content;
+    expect(message).toContain("ACTION_NOT_FOUND");
+    expect(message).toContain("当前可用动作");
   });
 });

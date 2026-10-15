@@ -1,12 +1,24 @@
 import type { Primitive } from "@pageelf/core";
 
-/** 元素此刻是否可操作：已挂载 / 未 disabled / 可见 */
-export function isActionable(el: Element): boolean {
-  if (!el.isConnected) return false;
-  if ((el as HTMLButtonElement).disabled) return false;
+/**
+ * 元素此刻是否可操作：已挂载 / 未 disabled / 可见。
+ *
+ * **带原因**是刻意的：模型的世界观只有动作清单，一个按钮从清单里消失，
+ * 它就认为「这个页面没这个功能」。给出「disabled / 不可见」这个原因，
+ * 它才知道该先去做别的（先勾选、先展开、先关掉弹窗）。
+ */
+export function checkActionable(el: Element): { available: boolean; reason?: string } {
+  if (!el.isConnected) return { available: false, reason: "元素已从页面移除" };
+  if ((el as HTMLButtonElement).disabled) return { available: false, reason: "元素被禁用（disabled）" };
   const style = el.ownerDocument.defaultView?.getComputedStyle(el);
-  if (style && (style.display === "none" || style.visibility === "hidden")) return false;
-  return true;
+  if (style?.display === "none") return { available: false, reason: "元素不可见（display: none）" };
+  if (style?.visibility === "hidden") return { available: false, reason: "元素不可见（visibility: hidden）" };
+  return { available: true };
+}
+
+/** 只要布尔时用这个（老写法保留） */
+export function isActionable(el: Element): boolean {
+  return checkActionable(el).available;
 }
 
 /** 框架无关的 DOM 原语执行（Vue/React/原生共用这一层逻辑） */

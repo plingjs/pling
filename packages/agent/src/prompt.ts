@@ -17,6 +17,8 @@ export interface ContextOptions {
   includeState?: boolean;
   /** 动作列表里最多列几个 id 作为「可用动作」示例，默认 30 */
   maxIdsInHint?: number;
+  /** 「存在但不可用」段里最多列几条，默认 6 */
+  maxUnavailable?: number;
   /** 状态段的字符预算，默认 1200；超预算就少放几组并**明说** */
   maxStateChars?: number;
 }
@@ -36,7 +38,7 @@ export const DEFAULT_SYSTEM_PROMPT = [
   "7. 全程用与用户相同的语言（包括动手前的说明和最终回答），不要中途换语言。",
   // 实测：模型自己刚把「清除已完成」跑成功，下一轮看到这个动作从清单里消失了，
   // 就回头告诉用户「这个应用里没有这个动作，做不到」—— 它只有动作清单这一个世界观。
-  "8. 动作清单是**此刻**可用的动作：刚做成功的动作可能因为页面状态变了而消失（例如「清除已完成」在清完之后就不可用了）。这不代表它不存在、也不代表没生效 —— 以工具的返回结果为准，不要因此说「做不到」。",
+  "8. 动作清单是**此刻**可用的动作：刚做成功的动作可能因为页面状态变了而消失（例如「清除已完成」在清完之后就不可用了）。这不代表它不存在、也不代表没生效 —— 以工具的返回结果为准，不要因此说「做不到」。确实用不了的动作会单独列出来并说明原因。",
 ].join("\n");
 
 /**
@@ -54,7 +56,7 @@ export const DEFAULT_CHAT_SYSTEM_PROMPT = [
 ].join("\n");
 
 export function renderPageContext(snapshot: Snapshot, options: ContextOptions = {}): string {
-  const { maxActions = 40, includeState = true, maxIdsInHint = 30, maxStateChars = 1200 } = options;
+  const { maxActions = 40, includeState = true, maxIdsInHint = 30, maxUnavailable = 6, maxStateChars = 1200 } = options;
 
   const shown = snapshot.actions.slice(0, maxActions);
   const list = shown.length
@@ -95,8 +97,43 @@ export function renderPageContext(snapshot: Snapshot, options: ContextOptions = 
 
   return (
     `\n\n## 当前页面可执行的动作（共 ${snapshot.actions.length} 个，此处列出 ${shown.length} 个）\n${list}${overflow}` +
+    renderUnavailable(snapshot, maxUnavailable) +
     `\n\n## 有内容未展示的区域\n${regions}` +
     state
+  );
+}
+
+/**
+ * 「存在，但此刻不可用」的段。
+ *
+ * 这一段专治一个实测病症：一个按钮从动作清单里消失（没选中订单 / 被弹窗遮住 / 被区域裁掉），
+ * 而模型的世界观只有清单，于是它转头告诉用户「这个页面没有这个功能，做不到」。
+ * 所以不可用的动作必须**明说存在 + 说明原因** —— 原因就是它下一步该做的事。
+ *
+ * 同形状的行内动作（`approve@order:SO-1001` / `…:SO-1002`…）只列第一个：
+ * 42 行列表能产生 84 条一模一样的原因，全列出来只费 token 不长脑子。
+ */
+export function renderUnavailable(snapshot: Snapshot, maxItems = 6): string {
+  const all = snapshot.unavailable;
+  if (all.length === 0) return "";
+
+  const shown: string[] = [];
+  const seenShapes = new Set<string>();
+  for (const item of all) {
+    if (shown.length >= maxItems) break;
+    const shape = actionShapeOf(item.id);
+    if (seenShapes.has(shape)) continue;
+    seenShapes.add(shape);
+    shown.push(`- ${item.id}：${item.reason ?? "此刻不可用"}（${item.description}）`);
+  }
+
+  const omitted = Math.max(0, snapshot.unavailableTotal - shown.length);
+  const more = omitted > 0 ? `\n（同类的还有 ${omitted} 个没有列出）` : "";
+  return (
+    `\n\n## 存在但现在不可用的动作\n` +
+    `它们**存在**，只是此刻用不了 —— 不要因为它们不在上面的清单里就说「页面没有这个功能」。\n` +
+    `先按原因把条件满足（先选中一行 / 先清空筛选 / 先关掉弹窗），它们就会回到清单里。\n` +
+    `${shown.join("\n")}${more}`
   );
 }
 
