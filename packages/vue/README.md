@@ -89,6 +89,10 @@ import { AgentDock } from "@pageelf/vue";
 `confirm: false` 用在 `danger` 上也合法（开发者的担保），但注册期会告警：
 这条太容易是复制粘贴留下的，出了问题没人查得到。
 
+「不写」那一档的默认值可配：`.env.local` 的 `VITE_AGENT_DEFAULT_APPROVAL=kind`（默认，保守）或
+`=danger`（只有 danger 问）。它在**声明期**落到注册表上（`createPageelf` 读应用级配置，
+`<AgentDock :config>` 更近一层会再落一次），改的是快照里每个动作的 `approval`。
+
 状态暴露：只挑「对 agent 有意义的那几个值」，不要倒整个 store（见 `docs/STATE-01.md`）。
 
 ```ts

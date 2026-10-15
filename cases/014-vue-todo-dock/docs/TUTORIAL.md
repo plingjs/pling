@@ -119,6 +119,12 @@ pnpm --filter @pageelf/case-014-vue-todo-dock dev
 | `confirm: true` | 要问（读操作也能标） | 「导出全量数据」这类读但敏感的动作 |
 | `confirm: "always"` | 每次都问，且不给「总是允许」 | 想把一个 `write` 提到 danger 的强度 |
 
+「不写」那一档的默认值本身可配：`.env.local` 里 `VITE_AGENT_DEFAULT_APPROVAL=kind`（默认）或
+`=danger`（只有 danger 问，写操作直接执行）—— 后者适合「页面上的写操作都是可逆小动作」的应用，
+代价是漏标一个破坏性动作就会静默执行。也可以写成
+`createPageelf({ agent: { config: { defaultApproval: 'danger' } } })` 或组件上 `:config`。
+`confirm` 永远优先，`danger` 永远每次都问。
+
 为什么不做成面板上的复选框：那个开关的语义是**全局**的（关掉 = 连危险动作也静默执行），
 既是终端用户的「临时信任」，又和声明里的信息重复 —— 一个复选框能绕过策略，本身就是漏洞。
 

@@ -13,6 +13,7 @@ const config = (overrides: Partial<AgentConfig> = {}): AgentConfig => ({
   maxTokens: 256,
   systemPrompt: "",
   stream: false,
+  defaultApproval: "kind",
   limits: { ...DEFAULT_LIMITS },
   ...overrides,
 });

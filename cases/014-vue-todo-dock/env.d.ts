@@ -14,5 +14,6 @@ interface ImportMetaEnv {
   readonly VITE_AGENT_COMPACT_RATIO?: string;
   readonly VITE_AGENT_KEEP_RECENT?: string;
   readonly VITE_AGENT_SYSTEM_PROMPT?: string;
+  readonly VITE_AGENT_DEFAULT_APPROVAL?: string;
   readonly VITE_AGENT_PROXY_TARGET?: string;
 }

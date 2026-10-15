@@ -105,6 +105,22 @@ describe("v-tool 里的确认声明", () => {
     );
   });
 
+  it("默认策略可配：createPageelf 的 config / <AgentDock> 的 :config 都能落到注册表", async () => {
+    const pageelf = createPageelf(undefined, {
+      onWarn: () => {},
+      agent: { config: { defaultApproval: "danger" } },
+    });
+    const wrapper = mount(defineComponent({ template: `<button v-tool="{ id: 'save', desc: '保存' }">保存</button>` }), {
+      attachTo: document.body,
+      global: { plugins: [pageelf.plugin] },
+    });
+
+    expect(pageelf.registry.defaultApproval).toBe("danger");
+    // write 动作默认不问；要保命就显式 kind: 'danger' / confirm: true
+    expect(pageelf.registry.snapshot().actions[0]!.approval).toBe("none");
+    wrapper.unmount();
+  });
+
   it("danger 被标成 confirm: false 也放行，但开发期要告警（很容易是复制粘贴留下的）", () => {
     const warned: string[] = [];
     const approval = approvalOf(

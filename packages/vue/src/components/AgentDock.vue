@@ -92,12 +92,19 @@ const notReady = ref("");
 const tick = ref(0);
 const transcript = ref<InstanceType<typeof AgentChat> | null>(null);
 
+const resolved = resolveAgentConfig({
+  env: readViteEnv(),
+  config: { ...(setup.config ?? {}), ...(props.config ?? {}) },
+});
+
+// 「没写 confirm 的动作默认问不问」是声明期的事：组件级 `:config` 比应用级更具体，
+// 所以在这里再落一次（`createPageelf` 已经落过应用级那一层）。
+// 改的是快照里每个动作的 `approval`，不是运行时开关。
+registry.value.setDefaultApproval(resolved.defaultApproval);
+
 const runtime: AgentRuntime = createAgentRuntime({
   ...setup,
-  config: resolveAgentConfig({
-    env: readViteEnv(),
-    config: { ...(setup.config ?? {}), ...(props.config ?? {}) },
-  }),
+  config: resolved,
   ...(props.llm ?? setup.llm ? { llm: props.llm ?? setup.llm } : {}),
   ...(props.gate ? { gate: props.gate } : {}),
   registry: registry.value,

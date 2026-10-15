@@ -9,7 +9,8 @@ import {
   type Primitive,
   type Registry,
 } from "@pageelf/core";
-import type { AgentConfigOverrides, AgentRuntimeOptions } from "@pageelf/agent";
+import { resolveAgentConfig, type AgentConfigOverrides, type AgentRuntimeOptions } from "@pageelf/agent";
+import { readViteEnv } from "./env";
 import { createScopeController, nearestScope, type ScopeController } from "./scope";
 import { resolveTarget, targetWarning } from "./target";
 
@@ -189,6 +190,14 @@ export function createPageelf(
     : (pageelfOptions.registry ?? createRegistry());
 
   const warn = pageelfOptions.onWarn ?? ((message: string) => console.warn(message));
+
+  // 「动作没写 confirm 时默认问不问」是**声明期**设定，落在这里（注册表上）：
+  // 三个来源与应用级配置同一条链 —— 默认值 ← `.env.local` ← `createPageelf({ agent: { config } })`。
+  // `<AgentDock :config>` 更靠近页面，它拿到更具体的值后会再落一次。
+  registry.setDefaultApproval(
+    resolveAgentConfig({ env: readViteEnv(), config: pageelfOptions.agent?.config }).defaultApproval,
+  );
+
   const scopes = createScopeController();
   scopes.onChange(() => registry.setAutoScopes(scopes.activeScopes()));
 

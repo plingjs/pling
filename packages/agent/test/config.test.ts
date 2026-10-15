@@ -22,11 +22,25 @@ const config = (overrides: Partial<AgentConfig> = {}): AgentConfig => ({
   maxTokens: 512,
   systemPrompt: "你好",
   stream: true,
+  defaultApproval: "kind",
   limits: { ...DEFAULT_LIMITS },
   ...overrides,
 });
 
 describe("配置就是一个普通对象 + 一组环境变量", () => {
+  it("未标注动作的默认确认策略可配：VITE_AGENT_DEFAULT_APPROVAL", () => {
+    expect(readAgentConfig({}).defaultApproval).toBe("kind");
+    expect(readAgentConfig({ VITE_AGENT_DEFAULT_APPROVAL: "danger" }).defaultApproval).toBe("danger");
+    // 写错一个字不该让应用起不来：退回默认（fail-closed）
+    expect(readAgentConfig({ VITE_AGENT_DEFAULT_APPROVAL: "写错了" }).defaultApproval).toBe("kind");
+    expect(resolveAgentConfig({ env: { VITE_AGENT_DEFAULT_APPROVAL: "danger" } }).defaultApproval).toBe("danger");
+    // 显式传的最优先
+    expect(
+      resolveAgentConfig({ env: { VITE_AGENT_DEFAULT_APPROVAL: "danger" }, config: { defaultApproval: "kind" } })
+        .defaultApproval,
+    ).toBe("kind");
+  });
+
   it("默认配置故意留空 baseUrl / model：框架不替应用假定用哪家模型", () => {
     expect(DEFAULT_AGENT_CONFIG.baseUrl).toBe("");
     expect(DEFAULT_AGENT_CONFIG.model).toBe("");

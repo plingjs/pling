@@ -57,6 +57,8 @@ Qwen Code（`packages/core/src/tools/*` + `permissions/`、`confirmation-bus`、
 >
 > 014 起再加一个**显式覆盖** `confirm`：`false` = 担保不问、`true` = 要问、`"always"` = 每次都问。
 > `kind` + `confirm` 解析成一个 `approval`（`resolveApproval`），policy 只认它 —— 「要不要问」只有一个真相。
+> 「不写 `confirm`」那一档的默认值可配（`VITE_AGENT_DEFAULT_APPROVAL=kind|danger`，见 `packages/agent/src/config.ts`），
+> 由适配器在声明期落到注册表（`registry.setDefaultApproval`）。
 
 State Exposure（读，与 Action 并列）：
 

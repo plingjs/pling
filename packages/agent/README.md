@@ -53,6 +53,9 @@ const session = createLocalSession({
 
 ```
 框架默认值（baseUrl/model 故意留空）  ←  .env.local 的 VITE_AGENT_*  ←  代码里显式传的
+
+其中 `defaultApproval`（`VITE_AGENT_DEFAULT_APPROVAL=kind|danger`）决定**没写 `confirm` 的动作默认问不问**，
+是声明期设定：适配器读出来落到注册表上（`registry.setDefaultApproval`），不是运行时开关。
 ```
 
 - `readAgentConfig(env)` / `readAgentLimits(env)`：纯函数（浏览器读 `import.meta.env`，Node 读 `process.env`）；

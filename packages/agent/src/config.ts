@@ -9,6 +9,7 @@
  * 全是**纯函数**（env 从参数进来）：浏览器读 `import.meta.env`、Node 侧读 `process.env`、
  * 测试直接传一个对象 —— 同一份实现，三种用法。
  */
+import type { DefaultApproval } from "@pageelf/core";
 import { DEFAULT_SYSTEM_PROMPT } from "./prompt";
 
 /**
@@ -43,6 +44,15 @@ export interface AgentConfig {
   systemPrompt: string;
   /** 流式：模型边生成边显示。有些网关不支持 SSE，那就设成 false 走整体返回 */
   stream: boolean;
+  /**
+   * 动作**没写** `confirm` 时默认的确认策略（各动作仍可用 `confirm` 覆盖）：
+   *   `"kind"`（默认，fail-closed）read 不问 / write 要问 / danger 每次都问
+   *   `"danger"`                   只有 danger 问，write 直接执行
+   *
+   * ⚠️ 这是**声明期**设定：由适配器在注册表上落定（`createPageelf` / `<AgentDock>`），
+   * 影响的是快照里每个动作的 `approval`，不是运行时的开关。
+   */
+  defaultApproval: DefaultApproval;
   limits: AgentLimits;
 }
 
@@ -67,6 +77,7 @@ export const DEFAULT_AGENT_CONFIG: AgentConfig = {
   maxTokens: 1024,
   systemPrompt: "",
   stream: true,
+  defaultApproval: "kind",
   limits: DEFAULT_LIMITS,
 };
 
@@ -79,6 +90,13 @@ function readNum(value: unknown, fallback: number): number {
   if (typeof value !== "string" || !value.trim()) return fallback;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+/** `kind` | `danger`；写错就退回默认值（配置里写错一个字不该让应用起不来） */
+function readApproval(value: unknown, fallback: DefaultApproval): DefaultApproval {
+  const raw = typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (raw === "kind" || raw === "danger") return raw;
+  return fallback;
 }
 
 function readBool(value: unknown, fallback: boolean): boolean {
@@ -98,6 +116,7 @@ export const AGENT_ENV_KEYS = {
   maxTokens: "VITE_AGENT_MAX_TOKENS",
   systemPrompt: "VITE_AGENT_SYSTEM_PROMPT",
   stream: "VITE_AGENT_STREAM",
+  defaultApproval: "VITE_AGENT_DEFAULT_APPROVAL",
   maxTurns: "VITE_AGENT_MAX_TURNS",
   contextTokens: "VITE_AGENT_CONTEXT_TOKENS",
   reserveForOutput: "VITE_AGENT_RESERVE_FOR_OUTPUT",
@@ -127,6 +146,7 @@ export function readAgentConfig(env: Record<string, unknown> = {}): AgentConfig 
     maxTokens: readNum(env[key.maxTokens], DEFAULT_AGENT_CONFIG.maxTokens),
     systemPrompt: readText(env[key.systemPrompt], DEFAULT_AGENT_CONFIG.systemPrompt),
     stream: readBool(env[key.stream], DEFAULT_AGENT_CONFIG.stream),
+    defaultApproval: readApproval(env[key.defaultApproval], DEFAULT_AGENT_CONFIG.defaultApproval),
     limits: readAgentLimits(env),
   };
 }

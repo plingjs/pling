@@ -293,6 +293,40 @@ describe("确认策略：声明说了算，kind 只做兜底", () => {
     expect(asked).toEqual(["export", "transfer", "transfer"]);
   });
 
+  it("默认策略可配：danger 模式下 write 不问、danger 仍旧每次都问", async () => {
+    const registry = createRegistry({ defaultApproval: "danger" });
+    const ran: string[] = [];
+    registry.bind(beat("save", { kind: "write" }, ran));
+    registry.bind(beat("wipe", { kind: "danger" }, ran));
+
+    const asked: string[] = [];
+    const policy = createPolicy(async (request) => {
+      asked.push(request.id);
+      return true;
+    });
+    const runtime = createRuntime({ registry, policy, llm: scripted([["save"], ["wipe"]]) });
+    await runtime.run("都来一遍");
+
+    expect(ran).toEqual(["save", "wipe"]);
+    expect(asked).toEqual(["wipe"]); // write 直接跑，danger 仍然要问
+    // confirm 永远优先，danger 永远每次都问
+    expect(resolveApproval("write", undefined, "danger")).toBe("none");
+    expect(resolveApproval("write", true, "danger")).toBe("ask");
+    expect(resolveApproval("write", "always", "danger")).toBe("ask-always");
+    expect(resolveApproval("danger", undefined, "danger")).toBe("ask-always");
+  });
+
+  it("setDefaultApproval 改了立刻影响快照（声明期设定，面板 / 模型看到的就是它）", () => {
+    const registry = createRegistry();
+    registry.bind(beat("save", { kind: "write" }, []));
+
+    expect(registry.defaultApproval).toBe("kind");
+    expect(registry.snapshot().actions[0]!.approval).toBe("ask");
+
+    registry.setDefaultApproval("danger");
+    expect(registry.snapshot().actions[0]!.approval).toBe("none");
+  });
+
   it("无确认通道：只有 approval=none 的动作能跑（fail-closed）", async () => {
     const registry = createRegistry();
     const ran: string[] = [];

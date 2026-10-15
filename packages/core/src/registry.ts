@@ -2,7 +2,7 @@ import { ActionError } from "./errors";
 import type { LlmToolSchema } from "./llm";
 import { mergeParams } from "./primitives";
 import { sanitizeState, type StateLimits } from "./state";
-import type { Approval, Binding, Fidelity, JsonSchema, Kind, Primitive, StateExposure } from "./types";
+import type { Approval, Binding, DefaultApproval, Fidelity, JsonSchema, Kind, Primitive, StateExposure } from "./types";
 import { resolveApproval, resolveKind } from "./types";
 
 /** 对模型可见的 action 视图（快照元素） */
@@ -81,6 +81,12 @@ export interface Registry {
   setAutoScopes(scopes: Iterable<string>): void;
   /** 某个作用域此刻是否活跃（手动 ∪ 自动） */
   isScopeActive(scope: string): boolean;
+  /**
+   * 没写 `confirm` 的动作默认怎么处理（`"kind"` | `"danger"`）。
+   * 应用在配置里选了之后由适配器调 `setDefaultApproval` 落下来 —— 声明期的事，改了就影响后续快照。
+   */
+  readonly defaultApproval: DefaultApproval;
+  setDefaultApproval(mode: DefaultApproval): void;
   /** 只包含「此刻可用 + 在活跃作用域内 + 落在可见区」的 action —— 执行流水线第 5 步的过滤 */
   snapshot(): Snapshot;
   toolSchemas(): LlmToolSchema[];
@@ -90,9 +96,12 @@ export interface Registry {
 export interface RegistryOptions {
   /** 状态暴露的有界序列化上限（见 `sanitizeState`） */
   stateLimits?: StateLimits;
+  /** 没写 `confirm` 的动作默认怎么办，默认 `"kind"`（fail-closed） */
+  defaultApproval?: DefaultApproval;
 }
 
 export function createRegistry(options: RegistryOptions = {}): Registry {
+  let defaultApproval: DefaultApproval = options.defaultApproval ?? "kind";
   const bindings = new Map<string, Binding>();
   const exposures = new Map<string, StateExposure>();
   const declarations = new Map<string, ScopeDeclaration>();
@@ -110,6 +119,15 @@ export function createRegistry(options: RegistryOptions = {}): Registry {
     binding.resolveScope ? binding.resolveScope() : binding.descriptor.scope;
 
   return {
+    get defaultApproval() {
+      return defaultApproval;
+    },
+    setDefaultApproval(mode) {
+      if (mode === defaultApproval) return;
+      defaultApproval = mode;
+      // 声明期的设定变了 → 快照（含给模型的 approval 标记）跟着变，面板 / 审计也刷新
+      emit();
+    },
     bind(binding) {
       const { id } = binding.descriptor;
       if (bindings.has(id)) {
@@ -190,7 +208,7 @@ export function createRegistry(options: RegistryOptions = {}): Registry {
           primitive,
           description,
           kind: resolvedKind,
-          approval: resolveApproval(resolvedKind, confirm),
+          approval: resolveApproval(resolvedKind, confirm, defaultApproval),
           params: mergeParams(primitive, params),
           scope,
           fidelity: fidelity ?? "high",

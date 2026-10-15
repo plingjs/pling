@@ -5,7 +5,7 @@ pageelf 的**框架无关内核**。这一层不允许出现任何 Vue / React �
 | 模块 | 职责 |
 | --- | --- |
 | `types.ts` | `Binding` / `StateExposure` / `Adapter` / `Primitive` / `Kind` / `Fidelity` |
-| `registry.ts` | 动作注册表：`bind` / `expose` / `declareScope` / `snapshot`（`actions` + `state` + `stateViews` + 作用域裁剪） |
+| `registry.ts` | 动作注册表：`bind` / `expose` / `declareScope` / `snapshot`（`actions` + `state` + `stateViews` + 作用域裁剪）（`createRegistry({ defaultApproval })` 决定没写 `confirm` 的动作默认问不问） |
 | `state.ts` | 状态暴露的**有界序列化**：深度 / 数组 / 字段 / 字符串上限，裁掉必留说明，抗循环引用 |
 | `primitives.ts` | UI 原语参数表 + 校验（`click` / `type` / `select` / `scroll` / `navigate` / `press`） |
 | `policy.ts` | 权限决策：只看 `approval`（`none` / `ask` / `ask-always`），fail-closed |

@@ -43,7 +43,7 @@ export function createExecutor(options: ExecutorOptions): Executor {
     const { primitive, description } = binding.descriptor;
     const kind = resolveKind(primitive, binding.descriptor.kind);
     // 要不要问人：由「声明里的 confirm + 风险等级」解析而来，policy 只认这个字段
-    const approval = resolveApproval(kind, binding.descriptor.confirm);
+    const approval = resolveApproval(kind, binding.descriptor.confirm, registry.defaultApproval);
 
     // 3. 权限决策（fail-closed）
     try {
