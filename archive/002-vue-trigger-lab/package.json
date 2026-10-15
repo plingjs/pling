@@ -1,0 +1,23 @@
+{
+  "name": "@pageelf/case-002-vue-trigger-lab",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "实验：Vue 里「如何可靠触发」——DOM 模拟 vs 注入 vs 组件方法",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "vue": "^3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "@pageelf/case-004-vue-element-tools",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "演示：元素级 v-tool 声明——存量 Vue 项目每元素一行，业务代码零改动",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts demo",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "vue": "^3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

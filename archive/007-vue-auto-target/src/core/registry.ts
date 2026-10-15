@@ -1,0 +1,225 @@
+import { ActionError } from "./errors";
+import type { LlmToolSchema } from "./llm";
+import { mergeParams } from "./primitives";
+import type { Binding, Fidelity, JsonSchema, Kind, Primitive, StateExposure } from "./types";
+import { resolveKind } from "./types";
+
+/** 对模型可见的 action 视图（快照元素） */
+export interface ActionView {
+  id: string;
+  primitive: Primitive;
+  description: string;
+  kind: Kind;
+  params: JsonSchema;
+  /** 作用域（省略 = 全局动作） */
+  scope?: string;
+  /** 触发保真度 */
+  fidelity: Fidelity;
+}
+
+/**
+ * 作用域元信息 —— 006 新增。
+ * 裁剪只省 token，不长脑子；模型必须知道「这里还有没展示出来的东西」以及「怎么找」。
+ */
+export interface ScopeInfo {
+  id: string;
+  /** 面向模型的区域名（如「订单列表」） */
+  label?: string;
+  /** 已声明且可用的动作总数（含当前没暴露的） */
+  total: number;
+  /** 当前暴露的动作数 */
+  visible: number;
+  /** 是否还有未暴露的动作 */
+  hasMore: boolean;
+  /** 此刻可用的探索动作 id（滚动容器 / 滚动页面到该区域） */
+  explore: string[];
+}
+
+/** 作用域声明（一般由 `v-scope` 产生） */
+export interface ScopeDeclaration {
+  id: string;
+  label?: string;
+  /** 该作用域自动生成的探索动作 id */
+  explore?: string[];
+}
+
+/** 页面快照：交给模型的「世界观」——当前可用的动作 + 暴露的状态 + 区域裁剪情况 */
+export interface Snapshot {
+  actions: ActionView[];
+  state: Record<string, unknown>;
+  /** 已声明且可用的动作总数（未做任何裁剪），用于观察裁剪效果 */
+  total: number;
+  /** 区域裁剪元信息 */
+  scopes: ScopeInfo[];
+}
+
+export interface Registry {
+  /** 绑定元素（随组件生命周期注册 / 注销），返回解绑函数 */
+  bind(binding: Binding): () => void;
+  /** 暴露状态，返回取消暴露函数 */
+  expose(exposure: StateExposure): () => void;
+  /** 声明一个作用域（标签 / 探索动作），返回取消声明函数 */
+  declareScope(declaration: ScopeDeclaration): () => void;
+  get(id: string): Binding | undefined;
+  /** 手动设置「活跃的作用域」（保留 005 的用法） */
+  setActiveScopes(scopes: Iterable<string>): void;
+  /** 由可见性自动驱动的作用域（`v-scope` + IntersectionObserver） */
+  setAutoScopes(scopes: Iterable<string>): void;
+  /** 某个作用域此刻是否活跃（手动 ∪ 自动） */
+  isScopeActive(scope: string): boolean;
+  /** 只包含「此刻可用 + 在活跃作用域内 + 落在可见区」的 action —— 执行流水线第 5 步的过滤 */
+  snapshot(): Snapshot;
+  toolSchemas(): LlmToolSchema[];
+  onChange(listener: () => void): () => void;
+}
+
+export function createRegistry(): Registry {
+  const bindings = new Map<string, Binding>();
+  const exposures = new Map<string, StateExposure>();
+  const declarations = new Map<string, ScopeDeclaration>();
+  const listeners = new Set<() => void>();
+  let manualScopes = new Set<string>();
+  let autoScopes = new Set<string>();
+
+  const emit = (): void => {
+    for (const listener of listeners) listener();
+  };
+
+  const isScopeActive = (scope: string): boolean => manualScopes.has(scope) || autoScopes.has(scope);
+
+  const scopeOf = (binding: Binding): string | undefined =>
+    binding.resolveScope ? binding.resolveScope() : binding.descriptor.scope;
+
+  return {
+    bind(binding) {
+      const { id } = binding.descriptor;
+      if (bindings.has(id)) {
+        throw new ActionError("DUPLICATE_ACTION_ID", `action id 重复: ${id}（id 必须全局唯一）`);
+      }
+      bindings.set(id, binding);
+      emit();
+      return () => {
+        bindings.delete(id);
+        emit();
+      };
+    },
+
+    expose(exposure) {
+      if (exposures.has(exposure.key)) {
+        throw new ActionError("DUPLICATE_STATE_KEY", `state key 重复: ${exposure.key}`);
+      }
+      exposures.set(exposure.key, exposure);
+      emit();
+      return () => {
+        exposures.delete(exposure.key);
+        emit();
+      };
+    },
+
+    declareScope(declaration) {
+      declarations.set(declaration.id, declaration);
+      emit();
+      return () => {
+        declarations.delete(declaration.id);
+        emit();
+      };
+    },
+
+    get(id) {
+      return bindings.get(id);
+    },
+
+    setActiveScopes(scopes) {
+      manualScopes = new Set(scopes);
+      emit();
+    },
+
+    setAutoScopes(scopes) {
+      autoScopes = new Set(scopes);
+      emit();
+    },
+
+    isScopeActive,
+
+    snapshot() {
+      const actions: ActionView[] = [];
+      const stats = new Map<string, { total: number; visible: number }>();
+      let total = 0;
+
+      for (const binding of bindings.values()) {
+        if (!binding.isAvailable()) continue;
+        total += 1;
+
+        const scope = scopeOf(binding);
+        if (scope !== undefined) {
+          const stat = stats.get(scope) ?? { total: 0, visible: 0 };
+          stat.total += 1;
+          stats.set(scope, stat);
+        }
+
+        // 作用域裁剪：全局动作始终暴露；带作用域的动作只在活跃作用域内暴露
+        if (scope !== undefined && !isScopeActive(scope)) continue;
+        // 可见性裁剪：元素没进入可视区就不暴露（但计入 total，供 hasMore 判断）
+        if (binding.isVisible && !binding.isVisible()) continue;
+
+        if (scope !== undefined) stats.get(scope)!.visible += 1;
+
+        const { id, primitive, description, kind, params, fidelity } = binding.descriptor;
+        actions.push({
+          id,
+          primitive,
+          description,
+          kind: resolveKind(primitive, kind),
+          params: mergeParams(primitive, params),
+          scope,
+          fidelity: fidelity ?? "high",
+        });
+      }
+
+      const state: Record<string, unknown> = {};
+      for (const exposure of exposures.values()) {
+        state[exposure.key] = exposure.read();
+      }
+
+      const scopeIds = new Set<string>([...declarations.keys(), ...stats.keys()]);
+      const scopes: ScopeInfo[] = [];
+      for (const id of scopeIds) {
+        const stat = stats.get(id) ?? { total: 0, visible: 0 };
+        const declaration = declarations.get(id);
+        const explore = (declaration?.explore ?? []).filter((actionId) => {
+          const binding = bindings.get(actionId);
+          if (!binding || !binding.isAvailable()) return false;
+          return !binding.isVisible || binding.isVisible();
+        });
+        scopes.push({
+          id,
+          label: declaration?.label,
+          total: stat.total,
+          visible: stat.visible,
+          hasMore: stat.total > stat.visible,
+          explore,
+        });
+      }
+
+      return { actions, state, total, scopes };
+    },
+
+    toolSchemas() {
+      return this.snapshot().actions.map((action) => ({
+        type: "function" as const,
+        function: {
+          name: action.id,
+          description: `${action.description}（原语: ${action.primitive}）`,
+          parameters: action.params,
+        },
+      }));
+    },
+
+    onChange(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}

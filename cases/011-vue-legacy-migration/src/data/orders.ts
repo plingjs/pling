@@ -1,0 +1,32 @@
+export type OrderStatus = "pending" | "approved" | "rejected";
+
+export interface Order {
+  id: string;
+  customer: string;
+  amount: number;
+  status: OrderStatus;
+}
+
+const CUSTOMERS = ["ACME", "Globex", "Initech", "Umbrella", "Soylent", "Hooli", "Stark", "Wayne"];
+const STATUSES: OrderStatus[] = ["pending", "approved", "rejected"];
+
+export const STATUS_LABEL: Record<OrderStatus, string> = {
+  pending: "待审批",
+  approved: "已通过",
+  rejected: "已驳回",
+};
+
+export const STATUS_OPTIONS: { value: string; label: string }[] = [
+  { value: "all", label: "全部状态" },
+  ...STATUSES.map((status) => ({ value: status, label: STATUS_LABEL[status] })),
+];
+
+/** 确定性数据（便于测试断言）：SO-1001 ~ SO-1042 */
+export function makeOrders(count = 42): Order[] {
+  return Array.from({ length: count }, (_, i) => ({
+    id: `SO-${1001 + i}`,
+    customer: CUSTOMERS[i % CUSTOMERS.length]!,
+    amount: 100 + ((i * 137) % 9900),
+    status: STATUSES[i % STATUSES.length]!,
+  }));
+}

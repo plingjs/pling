@@ -1,0 +1,33 @@
+{
+  "name": "@pageelf/vue",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "pageelf 的 Vue 适配器：v-tool / v-scope 指令、动作目标解析、可见性裁剪、通用调试面板",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@pageelf/core": "workspace:*",
+    "@pageelf/agent": "workspace:*"
+  },
+  "peerDependencies": {
+    "vue": "^3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2",
+    "vue": "^3"
+  }
+}

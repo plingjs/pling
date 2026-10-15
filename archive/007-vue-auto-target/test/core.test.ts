@@ -1,0 +1,144 @@
+import { describe, expect, it, vi } from "vitest";
+import type { Llm, LlmMessage } from "../src/core/llm";
+import { createPolicy } from "../src/core/policy";
+import { createRegistry } from "../src/core/registry";
+import { createRuntime } from "../src/core/runtime";
+import type { Binding } from "../src/core/types";
+
+function makeBinding(overrides: Partial<Binding> = {}): Binding {
+  return {
+    descriptor: { id: "submit_report", primitive: "click", description: "提交报销单", kind: "danger" },
+    isAvailable: () => true,
+    run: vi.fn(async () => {}),
+    ...overrides,
+  };
+}
+
+const neverCalls: Llm = async () => ({ content: "" });
+
+describe("core 执行流水线", () => {
+  it("未声明的动作 → ACTION_NOT_FOUND，且不兜底", async () => {
+    const runtime = createRuntime({
+      registry: createRegistry(),
+      policy: createPolicy(async () => true),
+      llm: neverCalls,
+    });
+    const out = await runtime.execute("nope", "{}");
+    expect(out).toMatchObject({ error: { code: "ACTION_NOT_FOUND" } });
+  });
+
+  it("非法 JSON 参数 → INVALID_ARGS", async () => {
+    const registry = createRegistry();
+    registry.bind(makeBinding());
+    const runtime = createRuntime({ registry, policy: createPolicy(async () => true), llm: neverCalls });
+    const out = await runtime.execute("submit_report", "{not json");
+    expect(out).toMatchObject({ error: { code: "INVALID_ARGS" } });
+  });
+
+  it("read 自动放行；write/danger 需要确认，拒绝则 PERMISSION_DENIED", async () => {
+    const registry = createRegistry();
+    const run = vi.fn(async () => {});
+    registry.bind(
+      makeBinding({ descriptor: { id: "scroll_list", primitive: "scroll", description: "滚到列表", kind: "read" } }),
+    );
+    registry.bind(makeBinding({ run }));
+
+    const confirm = vi.fn(async () => false as const);
+    const runtime = createRuntime({ registry, policy: createPolicy(confirm), llm: neverCalls });
+
+    expect(await runtime.execute("scroll_list", "{}")).toEqual({ result: { ok: true } });
+    expect(confirm).not.toHaveBeenCalled();
+
+    const denied = await runtime.execute("submit_report", "{}");
+    expect(denied).toMatchObject({ error: { code: "PERMISSION_DENIED" } });
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("无确认通道时 fail-closed", async () => {
+    const registry = createRegistry();
+    registry.bind(makeBinding());
+    const runtime = createRuntime({ registry, policy: createPolicy(null), llm: neverCalls });
+    expect(await runtime.execute("submit_report", "{}")).toMatchObject({
+      error: { code: "PERMISSION_DENIED" },
+    });
+  });
+
+  it("元素不可用 → ACTION_UNAVAILABLE", async () => {
+    const registry = createRegistry();
+    registry.bind(makeBinding({ isAvailable: () => false }));
+    const runtime = createRuntime({ registry, policy: createPolicy(async () => true), llm: neverCalls });
+    expect(await runtime.execute("submit_report", "{}")).toMatchObject({
+      error: { code: "ACTION_UNAVAILABLE" },
+    });
+  });
+
+  it("danger 动作不提供「始终允许」", async () => {
+    const registry = createRegistry();
+    registry.bind(makeBinding());
+    const policy = createPolicy(async () => "always");
+    const runtime = createRuntime({ registry, policy, llm: neverCalls });
+    await runtime.execute("submit_report", "{}");
+    expect(policy.alwaysAllow.has("submit_report")).toBe(false);
+  });
+
+  it("缺失必填参数 → INVALID_PARAMS", async () => {
+    const registry = createRegistry();
+    registry.bind(
+      makeBinding({
+        descriptor: { id: "search", primitive: "type", description: "搜索框", kind: "write" },
+      }),
+    );
+    const runtime = createRuntime({ registry, policy: createPolicy(async () => true), llm: neverCalls });
+    expect(await runtime.execute("search", "{}")).toMatchObject({ error: { code: "INVALID_PARAMS" } });
+    expect(await runtime.execute("search", JSON.stringify({ text: "笔记本" }))).toEqual({ result: { ok: true } });
+  });
+});
+
+describe("core tool-calling 循环", () => {
+  it("完整闭环：模型发起动作 → 执行 → 回填 → 给出最终回答", async () => {
+    const registry = createRegistry();
+    const run = vi.fn(async () => {});
+    registry.bind(makeBinding({ run }));
+    const confirm = vi.fn(async () => true);
+
+    let round = 0;
+    const roles: string[] = [];
+    const llm: Llm = async (messages: LlmMessage[]) => {
+      roles.push(messages[messages.length - 1]!.role);
+      round += 1;
+      if (round === 1) {
+        return { toolCalls: [{ id: "call_1", name: "submit_report", arguments: "{}" }] };
+      }
+      return { content: "报销单已提交完成" };
+    };
+
+    const runtime = createRuntime({ registry, policy: createPolicy(confirm), llm });
+    const answer = await runtime.run("帮我提交报销单");
+
+    expect(run).toHaveBeenCalledOnce();
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(answer).toBe("报销单已提交完成");
+    expect(roles).toEqual(["user", "tool"]);
+  });
+
+  it("死循环保护：同一动作重复触发达到阈值 → LOOP_DETECTED", async () => {
+    const registry = createRegistry();
+    registry.bind(makeBinding({ descriptor: { id: "tap", primitive: "click", description: "点一下", kind: "read" } }));
+
+    const seenErrors: string[] = [];
+    const llm: Llm = async () => ({ toolCalls: [{ id: "c", name: "tap", arguments: "{}" }] });
+    const runtime = createRuntime({
+      registry,
+      policy: createPolicy(async () => true),
+      llm,
+      maxTurns: 5,
+      onEvent: (event) => {
+        if (event.result && "error" in event.result) seenErrors.push(event.result.error.code);
+      },
+    });
+
+    const answer = await runtime.run("一直点");
+    expect(seenErrors).toContain("LOOP_DETECTED");
+    expect(answer).toContain("最大轮数");
+  });
+});

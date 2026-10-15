@@ -1,0 +1,24 @@
+{
+  "name": "@pageelf/case-005-vue-order-admin",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "复杂场景：订单后台——自定义组件保真度 / 列表作用域裁剪 / 输入序列",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts demo",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "vue": "^3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

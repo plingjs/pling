@@ -1,0 +1,105 @@
+/**
+ * pageelf core · 类型契约（框架无关）
+ *
+ * 这里定义 core 唯一认识的一套接口。React / Vue / 原生适配器的职责，
+ * 就是把各自框架的「挂载 / 卸载」「响应式」「元素 ref」翻译成这套接口。
+ * 本文件（以及整个 core/）不允许出现任何框架概念。
+ */
+
+/** 风险等级：声明期静态标注，可审计（对应参考实现的 Kind） */
+export type Kind = "read" | "write" | "danger";
+
+/** 风险等级的严格程度，用于取「下限」 */
+export const KIND_ORDER: Record<Kind, number> = { read: 0, write: 1, danger: 2 };
+
+/** UI 原语：固定动词表。原语决定执行方式与参数形状。 */
+export type Primitive = "click" | "type" | "select" | "scroll" | "navigate" | "press";
+
+/** 每个原语的 kind 下限（绑定的声明不得低于它） */
+export const PRIMITIVE_KIND_FLOOR: Record<Primitive, Kind> = {
+  click: "write",
+  type: "write",
+  select: "write",
+  scroll: "read",
+  navigate: "read",
+  press: "write",
+};
+
+/**
+ * 触发保真度 —— 回答「这个动作有多可信」，本质是**谁为它背书**：
+ *
+ *   high —— 有保证。开发者给了 run（注入），或声明元素本身就是原生可交互元素（DOM 模拟可靠）
+ *   auto —— 框架自动把目标定位到了内层唯一的原生元素（大概率对，但没有开发者背书）
+ *   low  —— 没有任何保证。只能对声明元素做 DOM 模拟，可能不生效（见 cases/002 实验结论）
+ */
+export type Fidelity = "high" | "auto" | "low";
+
+/** 极简 JSON Schema 片段（参数协议） */
+export interface JsonSchema {
+  type: "object";
+  properties?: Record<string, unknown>;
+  required?: string[];
+}
+
+/** 对模型可见的「能力单元」：由 Binding 投影而来 */
+export interface ActionDescriptor {
+  /** 稳定 id，模型调用时使用 */
+  id: string;
+  primitive: Primitive;
+  /** 自然语言语义：这个元素是什么、做什么（喂给模型的提示工程所在） */
+  description: string;
+  /** 风险等级。fail-closed：省略视为 write。 */
+  kind?: Kind;
+  /** 参数 schema 扩展（原语自带基础形状，这里补充约束 / 说明） */
+  params?: JsonSchema;
+  /** 作用域：用于裁剪（列表 / 区域）。省略 = 全局动作，始终暴露。 */
+  scope?: string;
+  /** 触发保真度；省略视为 high */
+  fidelity?: Fidelity;
+}
+
+/** 运行时绑定：一个被声明可交互的元素实例 */
+export interface Binding {
+  descriptor: ActionDescriptor;
+  /** 元素此刻是否可用（已挂载 / 未 disabled / 可见）——对应执行流水线第 5 步 */
+  isAvailable(): boolean;
+  /**
+   * 元素此刻是否落在「可见区域」内（视口 / 滚动容器）。
+   * 省略 = 不参与可见性裁剪；返回 false 时该动作不进快照（但仍然计入 total）。
+   */
+  isVisible?(): boolean;
+  /**
+   * 动态解析作用域（容器自动继承用）。优先于 `descriptor.scope`。
+   * 存在的原因：Vue 指令的 mounted 是「子先于父」，作用域只能延迟解析。
+   */
+  resolveScope?(): string | undefined;
+  /** 执行原语（真实 DOM 操作由适配器实现） */
+  run(args: Record<string, unknown>): Promise<void>;
+}
+
+/** 状态暴露（读）：响应式、按需计算，与 Action 并列 */
+export interface StateExposure {
+  key: string;
+  description?: string;
+  read(): unknown;
+}
+
+/**
+ * 适配器契约 —— core 只认识这个接口。
+ * React / Vue 适配器把框架的生命周期 / 响应式 / ref 翻译成它。
+ */
+export interface Adapter {
+  /** 绑定一个元素，返回解绑函数（随组件卸载调用） */
+  bind(binding: Binding): () => void;
+  /** 暴露一份状态，返回取消暴露函数 */
+  expose(exposure: StateExposure): () => void;
+  /** 可选：订阅「世界变了」信号（如路由变化），core 据此作废快照 */
+  onInvalidate?(listener: () => void): () => void;
+}
+
+/** 合并风险等级：最终 kind = max(原语下限, 声明值)；省略声明按 fail-closed 视为 write */
+export function resolveKind(primitive: Primitive, declared?: Kind): Kind {
+  const floor = PRIMITIVE_KIND_FLOOR[primitive];
+  const value = declared ?? "write";
+  return KIND_ORDER[value] >= KIND_ORDER[floor] ? value : floor;
+}

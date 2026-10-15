@@ -1,0 +1,13 @@
+# 依赖与产物
+node_modules
+dist
+
+# 密钥：.env.local / *.local 一律不进仓库（案例根目录的 .env.example 是模板，要进）
+*.local
+
+# 工具目录
+.codex
+
+# 只读的第三方参考基线（lesson13 / qwen-code 等），不是我们的代码，
+# 也不该出现在开源仓库里 —— 留着本地看，不进版本库。
+opensource/

@@ -1,0 +1,14 @@
+{
+  "name": "pageelf",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "pageelf — 给 Web 应用加一层「机器可读的界面能力层」（pnpm workspace 根）",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "pnpm -r --if-present run test",
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "check": "node scripts/check-boundaries.mjs",
+    "dev": "pnpm --filter @pageelf/case-008-vue-order-admin dev"
+  }
+}

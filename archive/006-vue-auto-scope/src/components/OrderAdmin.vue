@@ -1,0 +1,224 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref } from "vue";
+import { activity } from "../data/activity";
+import { makeOrders, STATUS_LABEL, STATUS_OPTIONS, type Order } from "../data/orders";
+import { usePageelf } from "../tool/directive";
+import SortToggle from "./SortToggle.vue";
+import StatusSelect from "./StatusSelect.vue";
+
+const pageelf = usePageelf();
+
+const orders = ref<Order[]>(makeOrders());
+const query = ref("");
+const appliedQuery = ref("");
+const status = ref("all");
+const ascending = ref(false);
+
+const filtered = computed(() => {
+  const keyword = appliedQuery.value.toLowerCase();
+  return orders.value
+    .filter((order) => status.value === "all" || order.status === status.value)
+    .filter(
+      (order) => !keyword || order.id.toLowerCase().includes(keyword) || order.customer.toLowerCase().includes(keyword),
+    );
+});
+
+const sorted = computed(() =>
+  [...filtered.value].sort((a, b) => (ascending.value ? a.amount - b.amount : b.amount - a.amount)),
+);
+
+function submitSearch(): void {
+  appliedQuery.value = query.value.trim();
+}
+function changeStatus(value: string): void {
+  status.value = value;
+}
+function toggleSort(): void {
+  ascending.value = !ascending.value;
+}
+function approve(id: string): void {
+  const order = orders.value.find((o) => o.id === id);
+  if (order) order.status = "approved";
+}
+function remove(id: string): void {
+  orders.value = orders.value.filter((o) => o.id !== id);
+}
+
+// 可见性高亮：只用来肉眼观察「哪些行此刻暴露给 agent」，框架本身不依赖它
+const wrap = ref<HTMLElement | null>(null);
+const visibleIds = ref<Set<string>>(new Set());
+function syncVisible(): void {
+  const next = new Set<string>();
+  wrap.value?.querySelectorAll<HTMLElement>("tr[data-order]").forEach((row) => {
+    const button = row.querySelector("button");
+    if (button && pageelf.scopes.isVisible(button)) next.add(row.dataset.order!);
+  });
+  visibleIds.value = next;
+}
+let off: (() => void) | null = null;
+onMounted(() => {
+  syncVisible();
+  off = pageelf.scopes.onChange(syncVisible);
+});
+onUnmounted(() => off?.());
+</script>
+
+<template>
+  <section class="admin">
+    <h2>订单后台（自动作用域 + 探索）</h2>
+
+    <p class="row">
+      <input
+        v-model="query"
+        placeholder="订单号 / 客户"
+        @keydown.enter="submitSearch"
+        v-tool="[
+          { id: 'search_query', action: 'fill', desc: '输入订单号或客户关键词' },
+          { id: 'search_enter', action: 'press', key: 'Enter', desc: '按回车执行搜索' },
+        ]"
+      />
+      <button type="button" @click="submitSearch" v-tool="{ id: 'search_submit', desc: '执行搜索（提交输入的关键词）' }">
+        搜索
+      </button>
+
+      <!-- 自定义组件 + run → 保真度 high（注入，保证生效） -->
+      <StatusSelect
+        v-model="status"
+        :options="STATUS_OPTIONS"
+        v-tool="{
+          id: 'set_status',
+          action: 'select',
+          desc: '按状态筛选订单（all/pending/approved/rejected）',
+          run: (value) => changeStatus(String(value)),
+        }"
+      />
+
+      <!-- 自定义组件、没给 run → 保真度 low；DOM 模拟（点根元素）不会生效 -->
+      <SortToggle
+        :ascending="ascending"
+        @toggle="toggleSort"
+        v-tool="{ id: 'toggle_sort', desc: '切换按金额排序（低保真度示例：DOM 模拟不生效）' }"
+      />
+    </p>
+
+    <!-- 容器级作用域：子元素里的 v-tool 自动继承；视口内元素自动激活，滚动探索动作自动生成 -->
+    <div ref="wrap" class="table-wrap" v-scope="{ id: 'orders', label: '订单列表' }">
+      <table class="orders">
+        <thead>
+          <tr>
+            <th>订单号</th>
+            <th>客户</th>
+            <th>金额</th>
+            <th>状态</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="order in sorted" :key="order.id" :data-order="order.id" :class="{ scoped: visibleIds.has(order.id) }">
+            <td>{{ order.id }}</td>
+            <td>{{ order.customer }}</td>
+            <td>{{ order.amount }}</td>
+            <td>{{ STATUS_LABEL[order.status] }}</td>
+            <td class="row">
+              <button
+                type="button"
+                @click="approve(order.id)"
+                v-tool="{ id: `approve@order:${order.id}`, desc: `审批通过订单 ${order.id}` }"
+              >
+                审批
+              </button>
+              <button
+                type="button"
+                @click="remove(order.id)"
+                v-tool="{ id: `remove@order:${order.id}`, kind: 'danger', desc: `删除订单 ${order.id}` }"
+              >
+                删除
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="meta">
+      共 {{ sorted.length }} 条；高亮行 = 此刻暴露给 agent 的行内动作。滚动这个区域，暴露范围会自动变化。
+    </p>
+
+    <!-- 演示用：agent / 面板做过的动作，在业务页面侧也留痕（将来就是审计日志） -->
+    <section class="activity">
+      <h3>最近操作（来自 agent 面板）</h3>
+      <ol>
+        <li v-for="entry in activity" :key="entry.seq">
+          <code>{{ entry.id }}</code>
+          <span :class="entry.ok ? 'ok' : 'bad'">{{ entry.ok ? "成功" : "失败" }}</span>
+          <span class="detail">{{ entry.detail }}</span>
+        </li>
+      </ol>
+      <p v-if="!activity.length" class="empty">还没有操作。去右栏点一个动作试试。</p>
+    </section>
+  </section>
+</template>
+
+<style scoped>
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.table-wrap {
+  max-height: 340px;
+  overflow: auto;
+  border: 1px solid #ddd;
+}
+.orders {
+  width: 100%;
+  border-collapse: collapse;
+}
+.orders th,
+.orders td {
+  border-bottom: 1px solid #eee;
+  padding: 4px 8px;
+  text-align: left;
+}
+.scoped {
+  background: #e8f5e9;
+}
+.meta {
+  color: #666;
+}
+.activity {
+  margin-top: 16px;
+}
+.activity h3 {
+  font-size: 14px;
+  margin: 0 0 6px;
+}
+.activity ol {
+  height: 320px;
+  overflow: auto;
+  margin: 0;
+  padding: 8px 8px 8px 28px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.activity li {
+  margin-bottom: 2px;
+}
+.activity .ok {
+  color: #2e7d32;
+  margin: 0 6px;
+}
+.activity .bad {
+  color: #c62828;
+  margin: 0 6px;
+}
+.activity .detail {
+  color: #888;
+}
+.activity .empty {
+  color: #888;
+  font-size: 13px;
+}
+</style>

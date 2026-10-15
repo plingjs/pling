@@ -1,0 +1,42 @@
+# @pageelf/vue
+
+pageelf 的 **Vue 适配器**。职责是把 Vue 的「挂载 / 卸载 / 响应式 / 元素 ref」翻译成 `@pageelf/core` 的 `Binding` / `StateExposure`。
+
+| 模块 | 职责 |
+| --- | --- |
+| `directive.ts` | `createPageelf()` / `usePageelf()` / `v-tool` / `v-scope` |
+| `scope.ts` | 作用域与可见性：容器声明、IntersectionObserver 自动裁剪、探索动作 |
+| `target.ts` | 动作目标解析（内层原生元素自动定位 / `target` 消歧 / 注册期告警） |
+| `state.ts` | `useAgentState()`：一行声明状态暴露（只读视图，随组件 / effectScope 注销） |
+| `dom.ts` | 框架无关的 DOM 原语执行 |
+| `adapter.ts` | **遗留**（001 时代）：已收敛成主路径之上的**兼容薄壳**（同一个 `PAGEELF_KEY`，旧的双注入 key 坑消失）；新代码用 `v-tool` / `useAgentState` |
+| `components/AgentPanel.vue` | 通用调试面板：动作 / 区域裁剪 / **模型看到的页面状态**（`stateViews`，含开发者写的说明） |
+| `components/AgentChat.vue` | 问答入口（渲染 `@pageelf/agent` 的事件流 + 确认闸门，纯展示） |
+
+```ts
+import { createPageelf, usePageelf, useAgentState, AgentPanel } from "@pageelf/vue";
+
+const pageelf = createPageelf({ onWarn: myLogger.warn });
+app.use(pageelf.plugin);
+```
+
+状态暴露：只挑「对 agent 有意义的那几个值」，不要倒整个 store（见 `docs/STATE-01.md`）。
+
+```ts
+// 组件里一行：模型每轮都会看到这几个值
+useAgentState("list", () => ({ status: status.value, shown: rows.value.length, total: total.value }), {
+  description: "列表当前的筛选与条数",
+});
+```
+
+`AgentPanel` 不认识任何业务：业务用它的事件与插槽接入。
+
+```vue
+<AgentPanel @executed="(e) => audit(e)">
+  <template #compose="{ execute, snapshot }">
+    <button @click="execute('some_action')">业务自定义组合</button>
+  </template>
+</AgentPanel>
+```
+
+运行：`pnpm --filter @pageelf/vue test`

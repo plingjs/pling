@@ -1,0 +1,336 @@
+import { inject, type App, type Directive, type InjectionKey } from "vue";
+import { isActionable, performPrimitive } from "../adapters/dom";
+import { createRegistry, type Registry } from "../core/registry";
+import type { ActionDescriptor, Fidelity, Kind, Primitive } from "../core/types";
+import { createScopeController, nearestScope, type ScopeController } from "./scope";
+import { resolveTarget, targetWarning } from "./target";
+
+export interface ToolOptions {
+  /** 给 agent 的说明（必填）：这个元素是什么、做什么 */
+  desc: string;
+  /** 稳定 id；列表项建议显式传入，否则自动生成 */
+  id?: string;
+  /** 风险等级，默认 write（fail-closed） */
+  kind?: Kind;
+  /** 覆盖动作类型推断（默认：表单输入→type，其余→click） */
+  action?: "click" | "fill" | "select" | "press";
+  /** action: "press" 时按哪个键，默认 Enter */
+  key?: string;
+  /**
+   * 作用域：省略时自动继承最近的 `v-scope` 容器。
+   * 显式传入且没有对应容器时，只能被 `setActiveScopes()` 手动激活（005 的用法）。
+   */
+  scope?: string;
+  /** 覆盖保真度推断（显式声明后不再自动定位目标） */
+  fidelity?: Fidelity;
+  /** 显式指定动作目标：在声明元素内部查找的 CSS 选择器（候选不唯一时用它消歧） */
+  target?: string;
+  /** 关掉「自动定位内层原生元素」，默认开启 */
+  autoTarget?: boolean;
+  /** 可选：注入行为，保证触发（自定义组件 / DOM 模拟不可靠时用） */
+  run?: (value?: unknown) => void;
+}
+
+/** `v-scope` 的取值：字符串 = id；对象可带区域名 */
+export type ScopeValue = string | { id: string; label?: string };
+
+export interface PageelfOptions {
+  /**
+   * 开发期告警出口，默认 `console.warn`。
+   * 典型用法：接到自己的 logger / 调试面板；生产环境传 `() => {}` 静音。
+   */
+  onWarn?: (message: string) => void;
+}
+
+export interface PageelfElement {
+  registry: Registry;
+  plugin: { install(app: App): void };
+  /** 可见性 / 作用域控制器（自动裁剪的引擎） */
+  scopes: ScopeController;
+  /** 声明「当前活跃的作用域」（手动通道，自动通道之外仍保留） */
+  setActiveScopes(scopes: Iterable<string>): void;
+}
+
+export const PAGEELF_KEY: InjectionKey<PageelfElement> = Symbol("pageelf");
+
+/** 在组件里取到当前应用的 pageelf（含 registry） */
+export function usePageelf(): PageelfElement {
+  const found = inject(PAGEELF_KEY, null);
+  if (!found) throw new Error("pageelf: 请先在应用上 app.use(pageelf.plugin)");
+  return found;
+}
+
+interface Registered {
+  signature: string;
+  unbind: () => void;
+}
+
+const states = new WeakMap<Element, Registered>();
+const scopeStates = new WeakMap<Element, Registered>();
+let autoId = 0;
+
+function inferPrimitive(el: Element, options: ToolOptions): Primitive {
+  if (options.action === "press") return "press";
+  if (options.action === "click") return "click";
+  if (options.action === "select") return "select";
+  if (options.action === "fill") return "type";
+  const tag = el.tagName.toLowerCase();
+  if (tag === "select") return "select";
+  if (tag === "textarea") return "type";
+  if (tag === "input") {
+    const type = (el as HTMLInputElement).type;
+    return type === "checkbox" || type === "radio" ? "click" : "type";
+  }
+  return "click";
+}
+
+function toArray(value: ToolOptions | ToolOptions[]): ToolOptions[] {
+  return Array.isArray(value) ? value : [value];
+}
+
+/** 只取声明性字段做签名（忽略 run，避免内联函数导致每次渲染都重注册） */
+function signatureOf(values: ToolOptions[]): string {
+  return JSON.stringify(values.map((v) => [v.id, v.desc, v.kind, v.action, v.key, v.scope, v.fidelity]));
+}
+
+function normalizeScope(value: ScopeValue): { id: string; label?: string } {
+  return typeof value === "string" ? { id: value } : { id: value.id, label: value.label };
+}
+
+function scopeSignature(value: ScopeValue): string {
+  const { id, label } = normalizeScope(value);
+  return JSON.stringify([id, label]);
+}
+
+/** 作用域 id → 合法 action 名片段（模型 function name 只接受字母数字与 _-） */
+function slug(id: string): string {
+  return id.replace(/[^a-zA-Z0-9_-]/g, "_");
+}
+
+const NATIVE_RUN_VALUE: Partial<Record<Primitive, (args: Record<string, unknown>) => unknown>> = {
+  type: (args) => args.text,
+  select: (args) => args.value,
+  press: (args) => args.key,
+};
+
+/**
+ * 元素级工具：把 `v-tool` 声明登记成 action（一个元素可挂多个）。
+ * 执行默认走 DOM 模拟；给了 `run` 则走注入。
+ * 作用域默认继承最近的 `v-scope` 容器，可见性由 ScopeController 自动判定。
+ */
+export function createPageelf(
+  registry: Registry = createRegistry(),
+  pageelfOptions: PageelfOptions = {},
+): PageelfElement {
+  const warn = pageelfOptions.onWarn ?? ((message: string) => console.warn(message));
+  const scopes = createScopeController();
+  scopes.onChange(() => registry.setAutoScopes(scopes.activeScopes()));
+
+  function unregister(el: Element): void {
+    const state = states.get(el);
+    if (state) {
+      state.unbind();
+      states.delete(el);
+    }
+  }
+
+  function register(el: Element, raw: ToolOptions | ToolOptions[]): void {
+    unregister(el);
+    const values = toArray(raw);
+
+    // 延迟解析：Vue 的指令 mounted 是「子先于父」，v-scope 的容器此刻可能还没 mounted
+    const resolveScope = (): string | undefined => nearestScope(el);
+
+    const unbinds = values.map((options) => {
+      const id = options.id ?? `tool_${++autoId}`;
+      const primitive = inferPrimitive(el, options);
+      const resolution = resolveTarget(el, primitive, {
+        hasInjectedRun: Boolean(options.run),
+        declaredFidelity: options.fidelity,
+        target: options.target,
+        autoTarget: options.autoTarget,
+      });
+      const descriptor: ActionDescriptor = {
+        id,
+        primitive,
+        description: options.desc,
+        kind: options.kind,
+        scope: options.scope,
+        fidelity: resolution.fidelity,
+      };
+
+      // 注册期就能看出「多半不会生效」，就别等到模型点了才让人困惑
+      const warning = targetWarning(id, el.tagName.toLowerCase(), primitive, resolution);
+      if (warning) warn(warning);
+
+      /** 原语作用在谁身上：目标默认在注册期算好，元素被重建时按同规则重算一次 */
+      const currentTarget = (): Element => {
+        if (resolution.element.isConnected || resolution.element === el) return resolution.element;
+        const again = resolveTarget(el, primitive, {
+          hasInjectedRun: Boolean(options.run),
+          declaredFidelity: options.fidelity,
+          target: options.target,
+          autoTarget: options.autoTarget,
+        });
+        return again.element.isConnected ? again.element : el;
+      };
+
+      // 继承来的作用域 → 登记进可见性观察；显式作用域只有存在同 id 容器时才观察
+      const inherited = resolveScope();
+      const trackedScope = options.scope ?? inherited;
+      const untrack =
+        trackedScope && (options.scope === undefined || scopes.isDeclared(trackedScope))
+          ? scopes.track(el, trackedScope)
+          : null;
+
+      const unbind = registry.bind({
+        descriptor,
+        isAvailable: () => isActionable(el) && (resolution.element === el || isActionable(resolution.element)),
+        isVisible: untrack ? () => scopes.isVisible(el) : undefined,
+        resolveScope: options.scope === undefined ? resolveScope : undefined,
+        run: async (args) => {
+          if (options.run) {
+            const pick = NATIVE_RUN_VALUE[primitive];
+            options.run(primitive === "click" ? undefined : pick?.(args));
+            return;
+          }
+          performPrimitive(
+            currentTarget(),
+            primitive,
+            primitive === "press" ? { key: options.key ?? "Enter", ...args } : args,
+          );
+        },
+      });
+
+      return () => {
+        untrack?.();
+        unbind();
+      };
+    });
+
+    states.set(el, {
+      signature: signatureOf(values),
+      unbind: () => unbindAll(unbinds),
+    });
+  }
+
+  const toolDirective: Directive<HTMLElement, ToolOptions | ToolOptions[]> = {
+    mounted(el, binding) {
+      register(el, binding.value);
+    },
+    updated(el, binding) {
+      if (states.get(el)?.signature !== signatureOf(toArray(binding.value))) {
+        register(el, binding.value);
+      }
+    },
+    unmounted(el) {
+      unregister(el);
+    },
+  };
+
+  /**
+   * 容器级作用域：子元素里的 `v-tool` 自动继承，无需逐个写 `scope`。
+   * 同时为该区域自动生成两个「探索动作」：
+   *   pageelf_reveal_<id> —— 页面不在这个区域时，把页面滚过去；
+   *   pageelf_scroll_<id> —— 区域内还有没展示的条目时，滚动容器看更多。
+   * 二者都是 read，且只在需要时出现（动态 isAvailable）。
+   */
+  function installScope(el: Element, value: ScopeValue): () => void {
+    const { id, label = id } = normalizeScope(value);
+    const revealId = `pageelf_reveal_${slug(id)}`;
+    const scrollId = `pageelf_scroll_${slug(id)}`;
+    const disposers: Array<() => void> = [];
+
+    disposers.push(scopes.declare(el, { id, label }));
+    disposers.push(registry.declareScope({ id, label, explore: [revealId, scrollId] }));
+
+    disposers.push(
+      registry.bind({
+        descriptor: {
+          id: revealId,
+          primitive: "scroll",
+          description: `把页面滚动到「${label}」区域（该区域当前不在视口内时使用）`,
+          kind: "read",
+        },
+        isAvailable: () => !scopes.isScopeInView(id),
+        run: async () => {
+          if (typeof el.scrollIntoView === "function") el.scrollIntoView({ block: "center", behavior: "smooth" });
+        },
+      }),
+    );
+
+    disposers.push(
+      registry.bind({
+        descriptor: {
+          id: scrollId,
+          primitive: "scroll",
+          description: `滚动「${label}」区域，查看还没展示出来的内容`,
+          kind: "read",
+          params: {
+            type: "object",
+            properties: {
+              direction: {
+                type: "string",
+                enum: ["next", "prev"],
+                description: "滚动方向，默认 next（向后 / 向下）",
+              },
+            },
+            required: [],
+          },
+        },
+        isAvailable: () => scopes.isScopeInView(id) && scopes.hasMore(id),
+        run: async (args) => {
+          const direction = args.direction === "prev" ? -1 : 1;
+          const container = el as HTMLElement;
+          const step = container.clientHeight || 300;
+          if (typeof container.scrollBy === "function") {
+            container.scrollBy({ top: direction * step * 0.9, behavior: "smooth" });
+          }
+        },
+      }),
+    );
+
+    return () => unbindAll(disposers);
+  }
+
+  const scopeDirective: Directive<HTMLElement, ScopeValue> = {
+    // created 先于子元素 mounted：把标记写进 DOM，后代 v-tool 才继承得到
+    created(el, binding) {
+      el.setAttribute("data-pageelf-scope", normalizeScope(binding.value).id);
+    },
+    mounted(el, binding) {
+      scopeStates.set(el, { signature: scopeSignature(binding.value), unbind: installScope(el, binding.value) });
+    },
+    updated(el, binding) {
+      if (scopeStates.get(el)?.signature !== scopeSignature(binding.value)) {
+        scopeStates.get(el)?.unbind();
+        scopeStates.set(el, { signature: scopeSignature(binding.value), unbind: installScope(el, binding.value) });
+      }
+    },
+    unmounted(el) {
+      scopeStates.get(el)?.unbind();
+      scopeStates.delete(el);
+      el.removeAttribute("data-pageelf-scope");
+    },
+  };
+
+  const instance: PageelfElement = {
+    registry,
+    scopes,
+    plugin: {
+      install(app: App) {
+        app.directive("tool", toolDirective);
+        app.directive("scope", scopeDirective);
+        app.provide(PAGEELF_KEY, instance);
+      },
+    },
+    setActiveScopes(scopes_) {
+      registry.setActiveScopes(scopes_);
+    },
+  };
+  return instance;
+}
+
+function unbindAll(unbinds: Array<() => void>): void {
+  for (const unbind of unbinds) unbind();
+}

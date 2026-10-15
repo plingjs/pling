@@ -1,0 +1,21 @@
+{
+  "name": "@pageelf/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "pageelf 框架无关内核：动作注册表 / UI 原语 / 权限 / 执行流水线 / tool-calling 循环",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5",
+    "vitest": "^2"
+  }
+}

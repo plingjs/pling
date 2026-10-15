@@ -1,0 +1,23 @@
+{
+  "name": "@pageelf/case-001-m1-core-vue",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "M1：core + Vue 适配器，跑通最小 tool-calling 闭环",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "vue": "^3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

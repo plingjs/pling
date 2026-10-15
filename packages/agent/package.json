@@ -1,0 +1,24 @@
+{
+  "name": "@pageelf/agent",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "pageelf 的 agent 层：会话循环 / 上下文组装 / 确认闸门 / 钩子 / 观测 / 评测（浏览器与 Node 同构）",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@pageelf/core": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5",
+    "vitest": "^2"
+  }
+}

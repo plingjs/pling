@@ -1,0 +1,392 @@
+import {
+  createPolicy,
+  createExecutor,
+  type ExecResult,
+  type Llm,
+  type LlmMessage,
+  type LlmResult,
+  type Policy,
+  type Registry,
+  type Snapshot,
+} from "@pageelf/core";
+import { History, truncateToolResult, type HistoryOptions } from "./history";
+import { HookRegistry } from "./hooks";
+import {
+  DEFAULT_CHAT_SYSTEM_PROMPT,
+  DEFAULT_SYSTEM_PROMPT,
+  listActionIds,
+  renderPageContext,
+  type ContextOptions,
+} from "./prompt";
+import { buildProtocol, type ToolProtocol } from "./protocol";
+import { isAborted } from "./retry";
+import { Telemetry } from "./telemetry";
+import type { SessionEvent, SessionEventListener } from "./types";
+
+export const DEFAULT_MAX_TURNS = 10;
+export const DEFAULT_LOOP_THRESHOLD = 3;
+export const DEFAULT_ERROR_BUDGET = 4;
+export const DEFAULT_MAX_NUDGES = 2;
+
+/** 没有页面时的空快照：循环的其余部分（协议、错误提示）不用为「无页面」写特例 */
+const EMPTY_SNAPSHOT: Snapshot = { actions: [], state: {}, stateViews: [], total: 0, scopes: [] };
+
+const NUDGE = "请直接给出最终回答，不要再调用动作。";
+const MAX_TURNS_NOTICE = "（已达到最大轮数，任务未在限定步数内完成）";
+
+export interface LoopOptions {
+  /**
+   * 页面注册表。**不传就是纯聊天**：不组装页面上下文、不注入动作、也不等页面落定。
+   * 这是同一套循环的两种用法 —— 聊天的那些能力（历史压缩、重试、事件流）完全复用。
+   */
+  registry?: Registry;
+  /**
+   * 权限策略。不给默认 `createPolicy(null)`（fail-closed：没有确认通道就一律拒绝），
+   * 所以「不小心忘了传」不会变成「悄悄放行」。
+   */
+  policy?: Policy;
+  llm: Llm;
+  systemPrompt?: string;
+  context?: ContextOptions;
+  history?: HistoryOptions;
+  hooks?: HookRegistry;
+  telemetry?: Telemetry;
+  maxTurns?: number;
+  /** 同一个「工具名 + 参数」重复多少次算死循环 */
+  loopThreshold?: number;
+  /** 累计多少次动作失败后，催模型直接回答 */
+  errorBudget?: number;
+  /** 模型连续空回复几次后放弃 */
+  maxNudges?: number;
+  /**
+   * 每轮取快照前调用，等页面「落定」（默认一轮宏任务 + 一帧）。测试里传 `async () => {}` 关掉。
+   * 见 `defaultSettle` 的注释：这是浏览器实测出来的竞态。
+   */
+  settle?: () => Promise<void>;
+  /** 返回 true 表示请求取消（在下一个安全点退出）。要打断**在飞**的请求用 `loop.abort()` */
+  shouldStop?: () => boolean;
+  observe?: (id: string, args: Record<string, unknown>) => void | Promise<void>;
+  onEvent?: SessionEventListener;
+  now?: () => number;
+}
+
+export interface AgentLoop {
+  run(input: string): Promise<string>;
+  reset(): void;
+  /**
+   * 立刻打断：正在飞的那次模型调用会被中止（AbortSignal 一路透到 fetch），
+   * 循环在下一个安全点退出。下一次 `run()` 重新开始（和 `session.send()` 的语义一致）。
+   */
+  abort(): void;
+  readonly history: History;
+  readonly hooks: HookRegistry;
+  readonly telemetry: Telemetry;
+}
+
+/**
+ * 让页面落定：执行完动作后，DOM 才刚要被改，快照不能在**同一个 tick** 里重建。
+ *
+ * 浏览器实测（009 案例）：模型先搜索、再操作搜出来的那一行时，
+ * 上一版实现会在「Vue 还没重渲染」时取快照 —— 新行根本不在 DOM 里，
+ * 于是动作被判成 `ACTION_NOT_FOUND`。
+ *
+ * 现在只需要保证「DOM 更新已经落地」：
+ *   - Vue 的更新在微任务里 flush → 让出一轮宏任务就够；
+ *   - 再等一帧，给浏览器做布局（可见性现在是几何判定，读的就是布局结果）。
+ *
+ * 可见性本身不再依赖异步观察者回调（见 `@pageelf/vue` 的 `scope.ts`），
+ * 所以这里不是「等观察器」，只是「等渲染」。
+ */
+export async function defaultSettle(): Promise<void> {
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  const raf = (globalThis as { requestAnimationFrame?: (callback: () => void) => number }).requestAnimationFrame;
+  if (typeof raf === "function") await new Promise<void>((resolve) => raf(() => resolve()));
+}
+
+export function createAgentLoop(options: LoopOptions): AgentLoop {
+  const {
+    registry,
+    policy,
+    llm,
+    systemPrompt = registry ? DEFAULT_SYSTEM_PROMPT : DEFAULT_CHAT_SYSTEM_PROMPT,
+    context,
+    maxTurns = DEFAULT_MAX_TURNS,
+    loopThreshold = DEFAULT_LOOP_THRESHOLD,
+    errorBudget = DEFAULT_ERROR_BUDGET,
+    maxNudges = DEFAULT_MAX_NUDGES,
+    settle = defaultSettle,
+    shouldStop,
+    observe,
+    onEvent,
+    now = () => Date.now(),
+  } = options;
+
+  const hooks = options.hooks ?? new HookRegistry();
+  const telemetry = options.telemetry ?? new Telemetry({ now });
+  const history = new History(options.history);
+  const executor = registry ? createExecutor({ registry, policy: policy ?? createPolicy(null), observe }) : null;
+  /** 跨轮累积的 name → id：页面变了以后，用旧名字调用时能给出更好的错误 */
+  const knownNames = new Map<string, string>();
+  let running = false;
+  let aborted = false;
+  /** 本次 run 的取消信号：`abort()` 时中止正在飞的模型调用 */
+  let controller: AbortController | null = null;
+
+  /** 该停了吗：外部要求（shouldStop）或本实例被 abort() */
+  const stopped = (): boolean => aborted || (shouldStop?.() ?? false);
+
+  const emit = (event: SessionEvent): void => {
+    onEvent?.(event);
+  };
+
+  interface CallState {
+    errors: number;
+    loopDetected: boolean;
+    budgetNotified: boolean;
+    signatures: Map<string, number>;
+  }
+
+  async function performCall(
+    call: { id: string; name: string; arguments: string },
+    turn: number,
+    snapshot: Snapshot,
+    protocol: ToolProtocol,
+    state: CallState,
+  ): Promise<ExecResult> {
+    const args = safeParse(call.arguments);
+    const id = protocol.nameToId.get(call.name) ?? knownNames.get(call.name);
+
+    // ── 死循环：一旦判定，本轮剩余调用不再执行（但仍逐条回填，见调用处）──
+    if (state.loopDetected) {
+      const message = `本轮已判定死循环，跳过执行: ${call.name}`;
+      emit({ type: "notice", text: message });
+      state.errors += 1;
+      return { error: { code: "LOOP_DETECTED", message } };
+    }
+
+    const signature = `${call.name}|${call.arguments}`;
+    const seen = (state.signatures.get(signature) ?? 0) + 1;
+    state.signatures.set(signature, seen);
+
+    if (seen >= loopThreshold) {
+      state.loopDetected = true;
+      const message = `检测到重复调用（第 ${seen} 次）：${call.name}。请换一种做法，或直接给出最终回答。`;
+      emit({ type: "notice", text: message });
+      state.errors += 1;
+      return { error: { code: "LOOP_DETECTED", message } };
+    }
+
+    if (!id || !executor) {
+      // 没传 registry（纯聊天）时不会有动作；真发生也走同一条「可行动」的错误路径
+      const message = registry
+        ? `未知动作: ${call.name}。它不在当前页面的动作列表里。当前可用动作：${listActionIds(snapshot)}`
+        : `这个会话没有页面能力（纯聊天），不能调用动作 ${call.name}。请直接用文字回答。`;
+      const result: ExecResult = { error: { code: "ACTION_NOT_FOUND", message } };
+      state.errors += 1;
+      // 记一条：模型猜 id 的频率是提示工程质量的核心指标
+      telemetry.toolCall({ id: call.name, tool: call.name, status: "unknown", durationMs: 0 });
+      // 也要发事件：否则面板与业务审计里这一步是**静默**的（浏览器实测发现的问题），
+      // 用户只会看到「模型说了句话但什么都没发生」。这里不发 tool_call（动作并不存在），只发结果。
+      emit({ type: "tool_result", id: call.name, tool: call.name, result });
+      return result;
+    }
+
+    const startedAt = now();
+    emit({ type: "tool_call", id, tool: call.name, args });
+
+    const pre = await hooks.firePreToolUse({ id, tool: call.name, args, turn });
+    if (pre.blocked) {
+      const reason = pre.reason ?? "被钩子拦截";
+      emit({ type: "blocked", id, tool: call.name, reason });
+      telemetry.toolCall({ id, tool: call.name, status: "blocked", durationMs: now() - startedAt });
+      state.errors += 1;
+      return { error: { code: "HOOK_BLOCKED", message: `动作 ${id} 被拦截: ${reason}` } };
+    }
+
+    const result = withActionableHint(await executor.execute(id, call.arguments), snapshot);
+    await hooks.firePostToolUse({ id, tool: call.name, args, turn, result });
+
+    const ok = !("error" in result);
+    if (!ok) state.errors += 1;
+    telemetry.toolCall({ id, tool: call.name, status: ok ? "ok" : "error", durationMs: now() - startedAt });
+    emit({ type: "tool_result", id, tool: call.name, result });
+    return result;
+  }
+
+  async function run(input: string): Promise<string> {
+    if (running) {
+      throw new Error("pageelf: 同一个循环实例不能并发 run()。请用 createLocalSession 串行化，或每个会话一个循环实例。");
+    }
+    running = true;
+    // 每次 run 都是新的开始：上一次的 abort 不该影响这一次（和 session.send 的语义对齐）
+    aborted = false;
+    controller = new AbortController();
+    const signal = controller.signal;
+
+    try {
+      // 存一份用于预算估算（真正发出去的 system 每轮重建，见下面的 history.build(turnSystem)）
+      history.setSystem([{ role: "system", content: systemPrompt }]);
+      history.append({ role: "user", content: input });
+      emit({ type: "user", text: input });
+
+      const state: CallState = {
+        errors: 0,
+        loopDetected: false,
+        budgetNotified: false,
+        signatures: new Map<string, number>(),
+      };
+      let nudges = 0;
+
+      for (let turn = 0; turn < maxTurns; turn++) {
+        if (stopped()) {
+          emit({ type: "cancelled" });
+          return "（已取消）";
+        }
+
+        if (history.needsCompaction()) {
+          await history.compact(llm, { signal });
+          emit({ type: "notice", text: "上下文接近预算，已压缩历史" });
+        }
+
+        // 先等页面落定，再取快照：上一步动作刚带出来的元素，这一步才看得到（见 defaultSettle）。
+        // 纯聊天没有页面，也就没有「落定」要等 —— 省掉每轮一次宏任务 + 一帧。
+        if (registry) await settle();
+        const snapshot = registry?.snapshot() ?? EMPTY_SNAPSHOT;
+        const protocol = buildProtocol(snapshot.actions);
+        for (const [name, id] of protocol.nameToId) knownNames.set(name, id);
+
+        // system 每轮重建：页面可能已经被上一步操作改变了
+        const turnSystem: LlmMessage = {
+          role: "system",
+          content: registry ? systemPrompt + renderPageContext(snapshot, context) : systemPrompt,
+        };
+
+        let result: LlmResult;
+        try {
+          // `signal` 让「停止」真的能停住；`onDelta` 让模型边生成边吐字
+          result = await llm(history.build([turnSystem]), protocol.tools, {
+            signal,
+            onDelta: (text) => emit({ type: "assistant_delta", text }),
+          });
+        } catch (error) {
+          // 取消不是失败：不发 error（面板会渲染成红色故障），发 cancelled
+          if (isAborted(error) || signal.aborted) {
+            emit({ type: "cancelled" });
+            return "（已取消）";
+          }
+          const message = error instanceof Error ? error.message : String(error);
+          emit({ type: "error", code: "LLM_FAILED", message });
+          return `（模型调用失败：${message}）`;
+        }
+
+        const content = (result.content ?? "").trim();
+        const toolCalls = result.toolCalls ?? [];
+        // 有动作的轮次里，这句话是「动手前的说明」，单独发一条 assistant；
+        // 没有动作的轮次，它就是最终回答，只发 final —— 同一句话不发两遍
+        // （聊天面板上重复的那行特别扎眼，因为它没有任何附加信息）。
+        if (content && toolCalls.length > 0) emit({ type: "assistant", text: content });
+
+        if (toolCalls.length === 0) {
+          if (content) {
+            // 自己的回答也要进历史：否则下一轮（聊天里的追问）看不到自己刚说过什么
+            history.append({ role: "assistant", content });
+            emit({ type: "final", text: content });
+            return content;
+          }
+          if (nudges >= maxNudges) {
+            emit({ type: "notice", text: "模型连续空回复，已停止" });
+            return "（模型没有给出回答）";
+          }
+          nudges += 1;
+          history.append({ role: "user", content: NUDGE });
+          emit({ type: "notice", text: NUDGE });
+          continue;
+        }
+
+        // 一次响应里的多个调用必须**逐条**回填 role="tool"，少一条配对就断，服务端会 400
+        history.append({ role: "assistant", content: result.content ?? "", toolCalls });
+
+        state.loopDetected = false;
+        for (const call of toolCalls) {
+          if (stopped()) {
+            emit({ type: "cancelled" });
+            return "（已取消）";
+          }
+
+          let outcome: ExecResult;
+          try {
+            outcome = await performCall(call, turn, snapshot, protocol, state);
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            state.errors += 1;
+            outcome = { error: { code: "EXECUTION_FAILED", message: `动作 ${call.name} 执行异常: ${message}` } };
+          }
+
+          history.append({
+            role: "tool",
+            content: truncateToolResult(JSON.stringify(outcome), history.maxToolResultTokens),
+            toolCallId: call.id,
+            name: call.name,
+          });
+        }
+
+        if (state.errors >= errorBudget && !state.budgetNotified) {
+          state.budgetNotified = true;
+          history.append({ role: "user", content: `已经失败 ${state.errors} 次，不要再重试同样的动作。${NUDGE}` });
+          emit({ type: "notice", text: `错误预算耗尽（失败 ${state.errors} 次）` });
+        }
+      }
+
+      emit({ type: "notice", text: MAX_TURNS_NOTICE });
+      return MAX_TURNS_NOTICE;
+    } finally {
+      running = false;
+      controller = null;
+    }
+  }
+
+  return {
+    run,
+    reset() {
+      history.clear();
+      knownNames.clear();
+    },
+    abort() {
+      aborted = true;
+      controller?.abort();
+    },
+    history,
+    hooks,
+    telemetry,
+  };
+}
+
+/**
+ * 错误要「可行动」：模型看不到 DOM，只能靠错误信息自救。
+ * 只说「未知动作」等于让它瞎猜；告诉它「现在有哪些动作」它才有下一步。
+ */
+function withActionableHint(result: ExecResult, snapshot: Snapshot): ExecResult {
+  if (!("error" in result)) return result;
+  const { code, message } = result.error;
+
+  if (code === "ACTION_NOT_FOUND") {
+    return { error: { code, message: `${message}。当前可用动作：${listActionIds(snapshot)}` } };
+  }
+  if (code === "ACTION_UNAVAILABLE") {
+    return {
+      error: {
+        code,
+        message: `${message}。它可能被可见性 / 作用域裁剪了：先调用探索动作（pageelf_reveal_* / pageelf_scroll_*）把它带进可见区，或先用搜索、筛选缩小范围。当前可用动作：${listActionIds(snapshot)}`,
+      },
+    };
+  }
+  return result;
+}
+
+function safeParse(json: string): Record<string, unknown> {
+  try {
+    return json ? (JSON.parse(json) as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}

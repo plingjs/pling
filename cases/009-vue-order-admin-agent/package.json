@@ -1,0 +1,27 @@
+{
+  "name": "@pageelf/case-009-vue-order-admin-agent",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "业务案例：订单后台 + agent 闭环（业务代码与 008 逐字节相同，只多接了 agent 层）",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts demo",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@pageelf/agent": "workspace:*",
+    "@pageelf/core": "workspace:*",
+    "@pageelf/vue": "workspace:*",
+    "vue": "^3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

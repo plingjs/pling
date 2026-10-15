@@ -1,0 +1,26 @@
+{
+  "name": "@pageelf/case-012-vue-todo-complete",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "基线案例：完整版 Todo（Vue 3 + 本地 state）+ 一个纯聊天的 agent 入口（业务组件零改动）",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@pageelf/agent": "workspace:*",
+    "@pageelf/core": "workspace:*",
+    "vue": "^3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

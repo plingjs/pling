@@ -1,0 +1,103 @@
+# @pageelf/agent
+
+pageelf 的 **agent 层**：把「页面能力层」编排成一次真实的会话。
+与 `@pageelf/core` 一样是**框架无关 + 同构**的（不含任何 UI 框架概念，将来 Node 侧复用同一个循环）。
+
+| 模块 | 职责 |
+| --- | --- |
+| `loop.ts` | 会话循环：多步编排 · 死循环检测 · 错误预算 · 空回复催答 · 配对保护 · 页面落定（settle） |
+| `prompt.ts` | 页面上下文组装：动作上限 / 超限告知 / 探索动作 / 不可信数据包裹 |
+| `history.ts` | 三层上下文（system / summary / recent）+ 水位线压缩 + 结果截断 |
+| `protocol.ts` | 模型协议：id ↔ function name 映射（`approve@order:SO-1001` → `approve_order_SO-1001`） |
+| `approval.ts` / `approval-queue.ts` | 确认闸门：三态 + 超时=拒绝 + danger 不给「始终允许」 |
+| `hooks.ts` | PreToolUse（可拦截）/ PostToolUse（可改写）—— 业务接管 agent 行为的入口 |
+| `telemetry.ts` | 观测：token / 耗时 / 成本 / 错误率 / 重试（与「审计」分工不同） |
+| `retry.ts` / `chain.ts` | 分类重试 + 指数退避 + 熔断三态；`traced(withRetry(base))` 装饰器装配 |
+| `session.ts` | `AgentSession`：串行 `send` / `cancel` / `events`；`LocalSession`（循环在浏览器） |
+| `replay.ts` | 脚本模型：让循环逻辑可确定性测试（不联网、不花钱） |
+| `evaluate.ts` | 评测：`expectIncludes` / `expectTools` / `expectNotTools` |
+| `transcript.ts` | 事件流 → 展示行（各 UI 适配器共用） |
+| `llm/openai.ts` | 真模型适配器：任何 OpenAI 兼容的 `/chat/completions`（DeepSeek / Moonshot / Qwen / 自建网关 / 薄 Node 层） |
+
+```ts
+import { createLocalSession, createAgentLoop, createApprovalQueue, createLlmChain } from "@pageelf/agent";
+import { createPolicy } from "@pageelf/core";
+
+const approvals = createApprovalQueue({ timeoutMs: 60_000 });
+const session = createLocalSession({
+  registry: pageelf.registry,              // 来自 @pageelf/vue 的 createPageelf()
+  policy: createPolicy(approvals.channel),
+  llm: createLlmChain({ base, model, telemetry }).llm,
+});
+
+await session.send("把订单按金额从低到高排序");
+```
+
+## 纯聊天：同一个循环，不绑页面
+
+不传 `registry` 就是聊天 —— 不组装页面上下文、不注入动作、也不等页面落定
+（`settle` 一次都不调）。历史压缩、重试、熔断、观测、事件流全部照旧复用。
+`policy` 不传时默认 `createPolicy(null)`（fail-closed）：忘了传不会变成悄悄放行。
+
+```ts
+import { createOpenAiLlm, createLlmChain, createLocalSession, Telemetry } from "@pageelf/agent";
+
+const telemetry = new Telemetry();
+const { llm } = createLlmChain({
+  base: createOpenAiLlm({ baseUrl: "/llm/v1", model: "deepseek-chat" }), // 相对路径：走自己的薄 Node 层
+  model: "deepseek-chat",
+  telemetry,
+});
+const session = createLocalSession({
+  llm,
+  systemPrompt: "你是这个应用里的助手。",
+  maxTurns: 10,                                        // 一次 send 内最多几次模型往返
+  history: { maxTokens: 8192, reserveForOutput: 1024,   // 上下文预算 / 留给输出
+             compactRatio: 0.8, keepRecent: 6 },        // 到 80% 水位就压缩，压缩后留 6 条原文
+});
+await session.send("你好");
+```
+
+事件语义（面板直接照着渲染就行）：
+
+- `final` 是**最终回答**，一次 `run()` 恰好一条；
+- `assistant` 只在「这一轮还调用了动作」时发 —— 那是动手前的说明，同一句话不会发两遍；
+- `assistant_delta` 是**流式增量**（`text` 是增量不是累计）；`toTranscriptLines()` 负责把它并成一个气泡、
+  最后用 `final` 的权威文本收口，所以面板不需要自己写「追加 / 替换」那套规则；
+- 模型自己的回答也会进历史，所以下一轮「我刚才问了什么」能答上来。
+
+## 取消 与 流式：都挂在 `LlmCallOptions` 上
+
+```ts
+type Llm = (messages, tools, options?: LlmCallOptions) => Promise<LlmResult>;
+interface LlmCallOptions {
+  signal?: AbortSignal;              // 取消：适配器透给 fetch，请求真的会停
+  onDelta?: (text: string) => void;  // 流式：每段增量回调一次
+}
+```
+
+第三个参数是可选的，所以**老的实现一行都不用改**就是合法的 `Llm`。两个能力都是「过程」而不是「结果」，
+所以没塞进 `LlmResult`。
+
+- 取消：`loop.abort()`（或 `session.cancel()`）会中止正在飞的调用，循环发 `cancelled` 而不是 `error`；
+  取消**不重试**、也**不算熔断器的失败**（否则用户点几次停止就把模型熔断了）。
+- 流式：给了 `onDelta` 且适配器支持 SSE 就走流式，最后仍然返回完整的 `LlmResult`；
+  超时在流式下是**空闲超时**（每收到一段重新计时），长回答不会被总时长掐断。
+  `createOpenAiLlm({ stream: false })` 可以强制走整体返回（网关不支持 SSE 时）。
+
+例子见 `cases/012-vue-todo-complete`（`agent.config.ts` + `src/agent/chat.ts` + `<TodoChat>`）。
+
+## 三条硬约束（来自 `opensource/lesson13-production` 的实战教训）
+
+1. 一次响应里的多个 tool_call 必须**逐条**回填 `role="tool"`，少一条服务端就 400；
+2. 历史压缩的切点**不能落在 `role="tool"` 上**（同一个配对问题换个地方发作）；
+3. 确认请求**不能走**「处理用户消息的同一条串行队列」——循环等确认时已占用队列，再排队就是死锁。
+
+还有一条是浏览器端特有的（第 4 条，见 `docs/AGENT-01.md` §4.6）：
+每轮取快照前要 `await settle()` 等 Vue 把 DOM 更新落地（默认一轮宏任务 + 一帧）。
+可见性本身不再依赖异步观察者回调（那是 `@pageelf/vue` 的几何判定负责的）。
+测试可传 `settle: async () => {}` 关掉。
+
+规划与取舍见仓库 `docs/AGENT-01.md`；可跑的例子见 `cases/009-vue-order-admin-agent`。
+
+运行：`pnpm --filter @pageelf/agent test`

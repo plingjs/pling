@@ -1,0 +1,8 @@
+packages:
+  - "packages/*"
+  - "cases/*"
+  - "archive/*"
+
+allowBuilds:
+  esbuild: true
+  vue-demi: true
