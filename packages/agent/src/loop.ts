@@ -18,7 +18,7 @@ import {
   renderPageContext,
   type ContextOptions,
 } from "./prompt";
-import { buildProtocol, type ToolProtocol } from "./protocol";
+import { buildProtocol, toolNameOf, type ToolProtocol } from "./protocol";
 import { isAborted } from "./retry";
 import { Telemetry } from "./telemetry";
 import type { SessionEvent, SessionEventListener } from "./types";
@@ -154,7 +154,28 @@ export function createAgentLoop(options: LoopOptions): AgentLoop {
     state: CallState,
   ): Promise<ExecResult> {
     const args = safeParse(call.arguments);
-    const id = protocol.nameToId.get(call.name) ?? knownNames.get(call.name);
+    let id = protocol.nameToId.get(call.name) ?? knownNames.get(call.name);
+    /** 错误提示 / 可用清单用哪份快照：解析过程中可能被换成更新的一份 */
+    let current = snapshot;
+
+    // 本轮开头的快照里没有这个名字 —— 多半不是「模型臆造 id」，而是
+    // **上一步动作生效后它才出现**（最常见的连续操作：先把内容填进输入框，
+    // 「提交」才从 disabled 变成可用）。这时先把页面落定，再拿一份新快照重新解析；
+    // 还是解析不出来，才按「未知动作」如实报错。
+    //
+    // 只接受 name 的「正统归属」（`toolNameOf(id) === name`）：别名是去重临时产物，
+    // 换一份快照后可能落到另一个动作上 —— 宁可报错，也不能点错东西。
+    if (!id && registry) {
+      await settle();
+      const live = registry.snapshot();
+      const liveProtocol = buildProtocol(live.actions);
+      const found = liveProtocol.nameToId.get(call.name);
+      if (found && toolNameOf(found) === call.name) {
+        id = found;
+        current = live;
+        for (const [name, actionId] of liveProtocol.nameToId) knownNames.set(name, actionId);
+      }
+    }
 
     // ── 死循环：一旦判定，本轮剩余调用不再执行（但仍逐条回填，见调用处）──
     if (state.loopDetected) {
@@ -179,7 +200,7 @@ export function createAgentLoop(options: LoopOptions): AgentLoop {
     if (!id || !executor) {
       // 没传 registry（纯聊天）时不会有动作；真发生也走同一条「可行动」的错误路径
       const message = registry
-        ? `未知动作: ${call.name}。它不在当前页面的动作列表里。当前可用动作：${listActionIds(snapshot)}`
+        ? `未知动作: ${call.name}。它不在当前页面的动作列表里。当前可用动作：${listActionIds(current)}`
         : `这个会话没有页面能力（纯聊天），不能调用动作 ${call.name}。请直接用文字回答。`;
       const result: ExecResult = { error: { code: "ACTION_NOT_FOUND", message } };
       state.errors += 1;
@@ -203,7 +224,7 @@ export function createAgentLoop(options: LoopOptions): AgentLoop {
       return { error: { code: "HOOK_BLOCKED", message: `动作 ${id} 被拦截: ${reason}` } };
     }
 
-    const result = withActionableHint(await executor.execute(id, call.arguments), snapshot);
+    const result = withActionableHint(await executor.execute(id, call.arguments), current);
     await hooks.firePostToolUse({ id, tool: call.name, args, turn, result });
 
     const ok = !("error" in result);

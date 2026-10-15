@@ -20,6 +20,21 @@ const pageelf = createPageelf({ onWarn: myLogger.warn });
 app.use(pageelf.plugin);
 ```
 
+`v-tool` 两种写法：最常见的场景（元素本来就有 `@click` / `v-model`）只写一句说明；
+需要稳定 id、风险等级、注入行为时用对象。
+
+```vue
+<button v-tool="'删除这条待办（不可逆）'">删除</button>
+
+<button
+  @click="remove(todo.id)"
+  v-tool="{ id: `remove@${todo.id}`, kind: 'danger', desc: `删除待办「${todo.text}」（不可逆）` }"
+>删除</button>
+```
+
+说明（`desc`）是模型唯一能看懂的东西：漏写会在注册期告警（模型不会去用一个看不懂的动作）。
+可见性 / 作用域裁剪只影响「此刻暴不暴露」，**未写 `v-tool` 的元素永远不兜底**。
+
 状态暴露：只挑「对 agent 有意义的那几个值」，不要倒整个 store（见 `docs/STATE-01.md`）。
 
 ```ts

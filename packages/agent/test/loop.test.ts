@@ -302,6 +302,60 @@ describe("循环：页面落定（settle）", () => {
     expect(ofType(events, "tool_result").every((event) => !("error" in event.result))).toBe(true);
   });
 
+  it("同一轮里：前一步动作带出来的动作，后一步也调用得到（解析时重取快照）", async () => {
+    // 真实场景：输入框是空的 → 「提交」按钮 disabled → 它压根不在本轮开头的快照里。
+    // 模型却完全可能在一句话里连做两步（先填入，再提交）。
+    // 这时不能按「未知动作」把它挡回去 —— 先落定，再拿新快照重新解析。
+    const ran: string[] = [];
+    let settled = 0;
+    const registry = makeRegistry([
+      {
+        id: "composer_text",
+        primitive: "type",
+        onRun: () => {
+          ran.push("composer_text");
+          // 填入内容之后，「提交」才出现在页面上
+          registry.bind({
+            descriptor: { id: "composer_submit", primitive: "click", description: "提交" },
+            isAvailable: () => true,
+            run: async () => void ran.push("composer_submit"),
+          });
+        },
+      },
+    ]);
+    const { events, onEvent } = collectEvents();
+    const loop = createAgentLoop({
+      registry,
+      policy: allowAll,
+      llm: createReplayLlm([
+        { calls: [{ tool: "composer_text", args: { text: "周五团建" } }, { tool: "composer_submit" }] },
+        { content: "加好了" },
+      ]),
+      onEvent,
+      settle: async () => void (settled += 1),
+    });
+
+    const answer = await loop.run("新增一条「周五团建」");
+
+    expect(answer).toBe("加好了");
+    expect(ran).toEqual(["composer_text", "composer_submit"]);
+    expect(ofType(events, "tool_result").every((event) => !("error" in event.result))).toBe(true);
+    // 3 次：第 1 轮取快照前、解析新名字前、第 2 轮取快照前
+    expect(settled).toBe(3);
+  });
+
+  it("名字在最新的快照里也对不上，就还是按未知动作报错", async () => {
+    const { loop } = setup(
+      [{ calls: [{ tool: "不存在的动作" }] }, { content: "换个说法" }],
+      [{ id: "real" }],
+    );
+    await loop.run("随便做点什么");
+
+    const tool = toolMessages(loop);
+    expect(tool[0]!.content).toContain("ACTION_NOT_FOUND");
+    expect(tool[0]!.content).toContain("real");
+  });
+
   it("defaultSettle 不会挂住：一轮宏任务 + 一帧（有渲染环境）", async () => {
     await expect(defaultSettle()).resolves.toBeUndefined();
   });

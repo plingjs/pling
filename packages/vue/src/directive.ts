@@ -90,7 +90,16 @@ function inferPrimitive(el: Element, options: ToolOptions): Primitive {
   return "click";
 }
 
-function toArray(value: ToolOptions | ToolOptions[]): ToolOptions[] {
+/**
+ * `v-tool` 的取值：
+ *   - 字符串 = 只给一句说明（最常见的写法：`v-tool="'删除这条待办'"`），id 自动生成
+ *   - 对象 / 数组 = 需要控制 id、风险等级、作用域、注入行为时用
+ */
+export type ToolValue = string | ToolOptions | ToolOptions[];
+
+/** 归一化成声明列表：字符串简写等价于 `{ desc }` */
+export function toolOptionsOf(value: ToolValue): ToolOptions[] {
+  if (typeof value === "string") return [{ desc: value }];
   return Array.isArray(value) ? value : [value];
 }
 
@@ -140,9 +149,9 @@ export function createPageelf(
     }
   }
 
-  function register(el: Element, raw: ToolOptions | ToolOptions[]): void {
+  function register(el: Element, raw: ToolValue): void {
     unregister(el);
-    const values = toArray(raw);
+    const values = toolOptionsOf(raw);
 
     // 延迟解析：Vue 的指令 mounted 是「子先于父」，v-scope 的容器此刻可能还没 mounted
     const resolveScope = (): string | undefined => nearestScope(el);
@@ -168,6 +177,9 @@ export function createPageelf(
       // 注册期就能看出「多半不会生效」，就别等到模型点了才让人困惑
       const warning = targetWarning(id, el.tagName.toLowerCase(), primitive, resolution);
       if (warning) warn(warning);
+
+      // 说明是模型唯一能看懂的东西：漏写就等于「注册了一个模型不敢用的动作」
+      if (!options.desc?.trim()) warn(`v-tool「${id}」没有写说明（desc）：模型只能靠说明判断这个动作是干什么的`);
 
       /** 原语作用在谁身上：目标默认在注册期算好，元素被重建时按同规则重算一次 */
       const currentTarget = (): Element => {
@@ -220,12 +232,12 @@ export function createPageelf(
     });
   }
 
-  const toolDirective: Directive<HTMLElement, ToolOptions | ToolOptions[]> = {
+  const toolDirective: Directive<HTMLElement, ToolValue> = {
     mounted(el, binding) {
       register(el, binding.value);
     },
     updated(el, binding) {
-      if (states.get(el)?.signature !== signatureOf(toArray(binding.value))) {
+      if (states.get(el)?.signature !== signatureOf(toolOptionsOf(binding.value))) {
         register(el, binding.value);
       }
     },

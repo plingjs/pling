@@ -20,7 +20,7 @@ scripts/    仓库守卫脚本           边界检查：框架不碰业务、业
 | --- | --- | --- |
 | `@pageelf/core` | 类型契约 / 注册表 / UI 原语 / 权限 / 单动作执行流水线（`createExecutor`）+ 简单循环（`createRuntime`）+ 状态有界序列化（`sanitizeState`） | `packages/core/README.md` |
 | `@pageelf/agent` | 会话循环（含**纯聊天模式**：不绑页面）/ 上下文组装 / 模型协议（id↔name）/ 确认闸门 / 钩子 / 观测 / 评测 / 脚本模型 / 真模型适配器（OpenAI 兼容 `/chat/completions`） | `packages/agent/README.md` |
-| `@pageelf/vue` | `createPageelf` / `v-tool` / `v-scope` / `useAgentState` / 目标解析 / 可见性裁剪 / `AgentPanel` / `AgentChat` | `packages/vue/README.md` |
+| `@pageelf/vue` | `createPageelf` / `v-tool`（含字符串简写 `v-tool="'说明'"`）/ `v-scope` / `useAgentState` / 目标解析 / 可见性裁剪 / `AgentPanel` / `AgentChat` | `packages/vue/README.md` |
 
 设计文档（`docs/`）：`VISION.md`（方向）· `ARCHITECTURE.md`（分层）· `AGENT-01.md`（agent 层）·
 `STATE-01.md`（状态暴露）· **`PERCEPTION-01.md`（感知/行为能力清单 + S1–S6 路线，进行中）**。
@@ -38,6 +38,7 @@ scripts/    仓库守卫脚本           边界检查：框架不碰业务、业
 | **agent 层**：循环 / 上下文组装 / 确认闸门 / 钩子 / 观测 / 评测 | 009（范式来自 `opensource/lesson13-production`） |
 | **状态暴露**：`useAgentState` + 有界序列化 + 每轮进 `<page_data>` | 010 |
 | **迁移成本量化**（无新框架能力）：存量项目接入要动几个文件 / 几行，用脚本量出来 | 011 |
+| **最小闭环**：接入 2 行 + 每元素一个 `v-tool`，聊天里一句话多步操作页面；`v-tool` 字符串简写 | 013 |
 
 ## cases/ —— 业务案例
 
@@ -48,13 +49,18 @@ scripts/    仓库守卫脚本           边界检查：框架不碰业务、业
 | 010 | `cases/010-vue-order-admin-state` | 009 的业务 + **状态暴露**：agent 还知道「页面此刻是什么样」（筛选 / 搜索 / 排序 / 筛剩几条），并据此少做无用动作 | `useAgentState` + 有界序列化 + `<page_data>` + `<AgentChat>` | 已完成（24 测试 + 教程） |
 | 011 | `cases/011-vue-legacy-migration` | **迁移演练**：造一个真实感的存量项目（Pinia + 自研组件库 + 13 个业务源码文件，零 pageelf 依赖），迁到 `src/` 并量化成本 | 同上（`v-tool` / `v-scope` / `useAgentState`）+ 迁移量化脚本 | 已完成（14 测试 + 教程） |
 | 012 | `cases/012-vue-todo-complete` | **基线对照 + 首次接入**：完整版 Todo（新增 / 勾选 / 内联编辑 / 删除 / 批量 / 筛选 / 搜索 / 优先级 / 持久化）保持零框架改动；外面加一层**纯聊天**入口（`agent.config.ts` 配模型，会话不绑页面） | `@pageelf/agent`（`createOpenAiLlm` + `createLlmChain` + `createLocalSession` 聊天模式）；**不含** `@pageelf/vue` | 已完成（56 测试 + 教程） |
+| 013 | `cases/013-vue-todo-agent` | **最小闭环**：012 的业务原样（逻辑零改动），4 个组件加 `v-tool`；聊天里一句话 → 连续多步 → 业务真的改变 | `@pageelf/vue`（`v-tool` + `AgentChat`）+ `@pageelf/agent`（`registry` + 确认闸门） | 已完成（57 测试 + 教程） |
+
+> 013 量的是**接入成本**：业务逻辑 0 行改动，4 个组件 +129 行（全是模板属性），
+> 接线 2 个文件；17 处声明 → 39 个动作。它同时逼出一个框架修复：
+> **同一轮里「前一步动作带出来的动作」，后一步也调用得到**（见 `packages/agent/test/loop.test.ts`）。
 
 > 012 的定位和其他案例不同：它不是「证明框架能干什么」，而是**对照组** ——
 > 先有一个正常、完整、开发者愿意维护的 Vue 应用，再去讨论「接入要加什么、API 该长什么样」。
 >
 > 现在它同时是**接入成本的对照组**：业务 7 个组件一行没改，接进来的是新的 3 个文件
 > （`agent.config.ts` / `src/agent/chat.ts` / `src/components/TodoChat.vue`）。
-> 这一版接的是**纯聊天**（不绑页面），下一版才轮到 `v-tool` 把页面能力交出去。
+> 这一版接的是**纯聊天**（不绑页面）；把页面能力交出去的那一版是 013。
 
 ## archive/ —— 历史快照（001–007，只读）
 
