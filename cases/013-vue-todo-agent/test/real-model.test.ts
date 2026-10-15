@@ -1,12 +1,9 @@
-import { readFileSync } from "node:fs";
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import { nextTick } from "vue";
-import type { SessionEvent } from "@pageelf/agent";
+import { createAgentRuntime, resolveAgentConfig, type AgentConfig, type SessionEvent } from "@pageelf/agent";
 import { createPageelf } from "@pageelf/vue";
-import { agentConfig, type AgentConfig } from "../agent.config";
 import TodoApp from "../src/components/TodoApp.vue";
-import { createPageAgent } from "../src/agent/session";
 
 /**
  * 真模型验证 —— **默认跳过**。跑法（会真的花 token）：
@@ -17,38 +14,25 @@ import { createPageAgent } from "../src/agent/session";
  * 「模型看见这份清单会怎么做」。这一步是拿真模型验证提示词与清单的质量。
  * 手测（dev server 里点「试一句」）看到的是同一个东西，只是这里能断言。
  */
-/**
- * 直接读 `.env.local`，**不 import vite**：
- * 在 jsdom 环境里加载 vite 的入口会踩 esbuild 的 `TextEncoder` 断言（环境被 jsdom 换过）。
- * 这里只要两个值，五行解析就够了。
- */
-function readDotEnv(file: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  let raw = "";
-  try {
-    raw = readFileSync(file, "utf8");
-  } catch {
-    return out;
-  }
-  for (const line of raw.split("\n")) {
-    const match = /^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/.exec(line);
-    if (match) out[match[1]!] = match[2]!.replace(/^["']|["']$/g, "");
-  }
-  return out;
+/** 环境变量开关（不引 node 类型：浏览器和 Node 都能跑） */
+function envFlag(name: string): boolean {
+  const proc = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process;
+  return proc?.env?.[name] === "1";
 }
 
-// jsdom 里 import.meta.url 是 http://（不是 file://），所以按 cwd 找（vitest 的 cwd 就是案例目录）
-const env = readDotEnv(`${process.cwd()}/.env.local`);
-const apiKey = env.VITE_AGENT_API_KEY || agentConfig.apiKey;
-const target = env.VITE_AGENT_PROXY_TARGET;
-/** 测试跑在 Node 里，没有 dev server 可代理 → 直连；有代理地址就用它拼出直连地址 */
-const direct: AgentConfig = {
-  ...agentConfig,
-  baseUrl: target ? `${target.replace(/\/$/, "")}/v1` : agentConfig.baseUrl,
+/**
+ * 配置从 Vite 注入的 `import.meta.env` 读（也就是 `.env.local` 里的 `VITE_AGENT_*`）。
+ * 测试跑在 Node 里，没有 dev server 可代理 → 换成直连地址（同一份配置，只换 baseUrl）。
+ */
+const env = import.meta.env as unknown as Record<string, unknown>;
+const target = typeof env.VITE_AGENT_PROXY_TARGET === "string" ? env.VITE_AGENT_PROXY_TARGET : "";
+const config: AgentConfig = {
+  ...resolveAgentConfig({ env }),
+  ...(target ? { baseUrl: `${target.replace(/\/$/, "")}/v1` } : {}),
   stream: false,
 };
 
-const enabled = process.env.PAGEELF_REAL_MODEL === "1" && Boolean(direct.baseUrl) && Boolean(apiKey);
+const enabled = envFlag("PAGEELF_REAL_MODEL") && Boolean(config.apiKey);
 
 /**
  * jsdom 的 `AbortController` 和 Node 的 `fetch` 不是同一个 realm 的类 ——
@@ -72,9 +56,9 @@ describe.skipIf(!enabled)("真模型：一句话 → 连续多步 → 列表真�
       const wrapper = mount(TodoApp, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
 
       const events: SessionEvent[] = [];
-      const agent = createPageAgent({
+      const agent = createAgentRuntime({
         registry: pageelf.registry,
-        config: { ...direct, apiKey },
+        config,
         gate: () => false,
         onEvent: (event) => events.push(event),
       });
@@ -106,9 +90,9 @@ describe.skipIf(!enabled)("真模型：一句话 → 连续多步 → 列表真�
       const wrapper = mount(TodoApp, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
 
       const events: SessionEvent[] = [];
-      const agent = createPageAgent({
+      const agent = createAgentRuntime({
         registry: pageelf.registry,
-        config: { ...direct, apiKey },
+        config,
         gate: () => false,
         onEvent: (event) => events.push(event),
       });
@@ -122,9 +106,10 @@ describe.skipIf(!enabled)("真模型：一句话 → 连续多步 → 列表真�
       console.log("回答：", answer);
       console.log("列表：", texts(wrapper).join(" | "));
 
-      // 种子里两条已完成（t2 / t6）
-      expect(texts(wrapper)).toHaveLength(4);
-      expect(texts(wrapper)).not.toContain("把周报发给团队");
+      // 断言底部的计数而不是列表行：模型完全可能顺手切了筛选（它就留在那儿了），
+      // 列表 DOM 因此可能只有几行甚至 0 行，但「一共剩几条」不受筛选影响。
+      // 种子里两条已完成（t2 / t6）→ 清完应该剩 4 条。
+      expect(wrapper.find(".footer__stats").text()).toBe("共 4 条 · 未完成 4 · 已完成 0");
     },
     180_000,
   );

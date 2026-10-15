@@ -1,0 +1,82 @@
+import { mount } from "@vue/test-utils";
+import { describe, expect, it } from "vitest";
+import { nextTick } from "vue";
+import { createReplayLlm } from "@pageelf/agent";
+import { createPageelf } from "@pageelf/vue";
+import App from "../demo/App.vue";
+
+/**
+ * 端到端（不联网）：**这个演示页面自己**。
+ *
+ * 挂的是 `demo/App.vue` —— 也就是开发者真正会写的那份代码（业务 + 一个 `<AgentDock />`）。
+ * 模型换成脚本模型，其余全是真的：注册表、会话、事件流、闸门、悬浮面板、真实的 Todo 组件。
+ * 这条用例过了，说明「一个标签接完」这条路是通的。
+ *
+ * 真模型版本在 real-model.test.ts（默认跳过）。
+ */
+function setup(turns: Parameters<typeof createReplayLlm>[0]) {
+  localStorage.clear();
+  const pageelf = createPageelf({
+    onWarn: () => {},
+    // 应用级接线：模型换成一个脚本模型（真实项目里这份配置来自 .env.local）
+    agent: { config: { baseUrl: "/llm/v1", model: "replay-model" }, llm: createReplayLlm(turns) },
+  });
+  const wrapper = mount(App, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+  return { pageelf, wrapper };
+}
+
+const texts = (wrapper: ReturnType<typeof setup>["wrapper"]) =>
+  wrapper.findAll("li.item").map((row) => row.find(".item__text").text());
+
+async function waitFor(read: () => boolean, timeoutMs = 3_000): Promise<void> {
+  const startedAt = Date.now();
+  while (!read()) {
+    if (Date.now() - startedAt > timeoutMs) throw new Error("等待超时");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
+
+describe("demo 页面：业务 + 一个 <AgentDock />", () => {
+  it("页面加载后只有一个悬浮按钮，没有别的接线代码要跑", () => {
+    const { wrapper } = setup([{ content: "好" }]);
+    expect(wrapper.find(".dock__launcher").text()).toContain("问助手");
+    expect(wrapper.find(".dock__panel").exists()).toBe(false);
+    expect(texts(wrapper)).toHaveLength(6);
+  });
+
+  it("点开 → 说一句话 → 连续多步 → 左边的列表真的变了", async () => {
+    const { wrapper } = setup([
+      {
+        calls: [
+          { tool: "toggle@t4" },
+          { tool: "composer_text", args: { text: "周五团建" } },
+          { tool: "composer_submit" },
+        ],
+      },
+      { content: "已完成：勾掉了「给猫买猫粮」，并新增「周五团建」。" },
+    ]);
+
+    await wrapper.find(".dock__launcher").trigger("click");
+    await wrapper.find(".dock__chat .composer input").setValue("把「给猫买猫粮」标记为完成，然后新增一条「周五团建」");
+    await wrapper.find(".dock__chat form").trigger("submit");
+
+    await waitFor(() => texts(wrapper).includes("周五团建"));
+    await nextTick();
+
+    expect(texts(wrapper)[0]).toBe("周五团建");
+    expect(wrapper.findAll("li.item").find((row) => row.text().includes("给猫买猫粮"))!.classes()).toContain("is-done");
+    expect(wrapper.find(".dock__chat").text()).toContain("周五团建");
+  });
+
+  it("推荐指令按钮：点一下等于把那句话发出去", async () => {
+    const { wrapper } = setup([{ calls: [{ tool: "clear_completed" }] }, { content: "清掉了 2 条。" }]);
+    await wrapper.find(".dock__launcher").trigger("click");
+
+    const buttons = wrapper.findAll(".dock__quick button");
+    expect(buttons.map((button) => button.text())).toContain("把已完成的待办都清掉");
+    await buttons[1]!.trigger("click");
+
+    await waitFor(() => texts(wrapper).length === 4);
+    expect(texts(wrapper)).not.toContain("把周报发给团队");
+  });
+});

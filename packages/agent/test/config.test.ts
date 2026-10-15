@@ -1,0 +1,152 @@
+import { describe, expect, it } from "vitest";
+import {
+  DEFAULT_AGENT_CONFIG,
+  DEFAULT_LIMITS,
+  checkAgentLimits,
+  compactAt,
+  composeSystemPrompt,
+  describeAgentConfig,
+  describeLimits,
+  readAgentConfig,
+  readAgentLimits,
+  resolveAgentConfig,
+  type AgentConfig,
+} from "../src/config";
+import { DEFAULT_SYSTEM_PROMPT } from "../src/prompt";
+
+const config = (overrides: Partial<AgentConfig> = {}): AgentConfig => ({
+  baseUrl: "https://api.example.com/v1",
+  model: "some-model",
+  apiKey: "sk-test",
+  temperature: 0.3,
+  maxTokens: 512,
+  systemPrompt: "你好",
+  stream: true,
+  limits: { ...DEFAULT_LIMITS },
+  ...overrides,
+});
+
+describe("配置就是一个普通对象 + 一组环境变量", () => {
+  it("默认配置故意留空 baseUrl / model：框架不替应用假定用哪家模型", () => {
+    expect(DEFAULT_AGENT_CONFIG.baseUrl).toBe("");
+    expect(DEFAULT_AGENT_CONFIG.model).toBe("");
+    expect(DEFAULT_AGENT_CONFIG.limits).toEqual(DEFAULT_LIMITS);
+  });
+
+  it("从环境变量读：填了就按填的来，空串 / 空格 / 乱填都当没给", () => {
+    const env = {
+      VITE_AGENT_BASE_URL: " https://api.deepseek.com/v1 ",
+      VITE_AGENT_MODEL: "deepseek-chat",
+      VITE_AGENT_API_KEY: "sk-x",
+      VITE_AGENT_TEMPERATURE: "0.7",
+      VITE_AGENT_MAX_TOKENS: "2048",
+      VITE_AGENT_STREAM: "false",
+      VITE_AGENT_SYSTEM_PROMPT: "你是这个应用里的助手",
+    };
+    expect(readAgentConfig(env)).toMatchObject({
+      baseUrl: "https://api.deepseek.com/v1",
+      model: "deepseek-chat",
+      apiKey: "sk-x",
+      temperature: 0.7,
+      maxTokens: 2048,
+      stream: false,
+      systemPrompt: "你是这个应用里的助手",
+    });
+
+    expect(readAgentConfig({ VITE_AGENT_BASE_URL: "   " }).baseUrl).toBe("");
+    expect(readAgentConfig({ VITE_AGENT_TEMPERATURE: "abc" }).temperature).toBe(0.3);
+    expect(readAgentConfig({ VITE_AGENT_STREAM: "也许" }).stream).toBe(true);
+  });
+
+  it("三层合并：默认值 ← 环境变量 ← 显式传的（显式传的只覆盖给了的字段）", () => {
+    const merged = resolveAgentConfig({
+      env: { VITE_AGENT_BASE_URL: "/llm/v1", VITE_AGENT_MODEL: "from-env", VITE_AGENT_MAX_TURNS: "3" },
+      config: { model: "explicit", limits: { keepRecent: 2 } },
+    });
+
+    expect(merged.baseUrl).toBe("/llm/v1");
+    expect(merged.model).toBe("explicit");
+    expect(merged.limits.maxTurns).toBe(3); // 没被显式覆盖 → 用环境变量
+    expect(merged.limits.keepRecent).toBe(2);
+    expect(merged.stream).toBe(true); // 谁都没给 → 框架默认
+  });
+});
+
+describe("配置能不能用：不静默失败", () => {
+  it("缺什么就说缺什么，并且告诉你去哪儿补", () => {
+    expect(describeAgentConfig(config({ baseUrl: "" })).hint).toContain("VITE_AGENT_BASE_URL");
+    expect(describeAgentConfig(config({ model: "" })).hint).toContain("VITE_AGENT_MODEL");
+    expect(describeAgentConfig(config({ apiKey: "" })).hint).toContain("VITE_AGENT_API_KEY");
+    for (const broken of [config({ baseUrl: "" }), config({ model: "" }), config({ apiKey: "" })]) {
+      expect(describeAgentConfig(broken).hint).toContain(".env.local");
+    }
+  });
+
+  it("走相对路径（dev server 代理 / 将来的薄 Node 层）时不需要 apiKey", () => {
+    expect(describeAgentConfig(config({ baseUrl: "/llm/v1", apiKey: "" }))).toEqual({ ready: true, hint: "" });
+  });
+
+  it("齐了就是 ready；提示文案可以换成应用自己的（比如指向自己的配置文件）", () => {
+    expect(describeAgentConfig(config())).toEqual({ ready: true, hint: "" });
+    expect(describeAgentConfig(config({ baseUrl: "" }), { fixHint: "去看 README" }).hint).toContain("去看 README");
+  });
+});
+
+describe("限额：五个数字，全部可配", () => {
+  it("不填就是框架默认值", () => {
+    expect(readAgentLimits({})).toEqual(DEFAULT_LIMITS);
+  });
+
+  it("填了就按填的来", () => {
+    expect(
+      readAgentLimits({
+        VITE_AGENT_MAX_TURNS: "3",
+        VITE_AGENT_CONTEXT_TOKENS: " 4096 ",
+        VITE_AGENT_RESERVE_FOR_OUTPUT: "512",
+        VITE_AGENT_COMPACT_RATIO: "0.5",
+        VITE_AGENT_KEEP_RECENT: "2",
+      }),
+    ).toEqual({ maxTurns: 3, contextTokens: 4096, reserveForOutput: 512, compactRatio: 0.5, keepRecent: 2 });
+    expect(readAgentLimits({ VITE_AGENT_MAX_TURNS: "abc" }).maxTurns).toBe(10);
+  });
+
+  it("压缩水位 = (预算 − 预留) × 比例，默认 5734", () => {
+    expect(compactAt(DEFAULT_LIMITS)).toBe(5734);
+    expect(compactAt({ ...DEFAULT_LIMITS, contextTokens: 4096, reserveForOutput: 512, compactRatio: 0.5 })).toBe(1792);
+  });
+
+  it("生效值能说成一句话，给面板挂着", () => {
+    expect(describeLimits(DEFAULT_LIMITS)).toBe(
+      "上下文 8192 · 预留输出 1024 · 约 5734 起压缩 · 压缩后留 6 条 · 每次最多 10 轮",
+    );
+  });
+
+  it("填错了当场指出来（压缩逻辑会跑成怪样子，不能等出问题才发现）", () => {
+    expect(checkAgentLimits(DEFAULT_LIMITS)).toEqual([]);
+    expect(checkAgentLimits({ ...DEFAULT_LIMITS, compactRatio: 5 }).join()).toContain("VITE_AGENT_COMPACT_RATIO");
+    expect(checkAgentLimits({ ...DEFAULT_LIMITS, maxTurns: 0 }).join()).toContain("VITE_AGENT_MAX_TURNS");
+    expect(checkAgentLimits({ ...DEFAULT_LIMITS, maxTurns: 1.5 }).join()).toContain("VITE_AGENT_MAX_TURNS");
+    expect(checkAgentLimits({ ...DEFAULT_LIMITS, keepRecent: -1 }).join()).toContain("VITE_AGENT_KEEP_RECENT");
+    expect(checkAgentLimits({ ...DEFAULT_LIMITS, contextTokens: 2048, reserveForOutput: 2048 }).join()).toContain(
+      "至少要留 1024",
+    );
+  });
+
+  it("限额不对时整份配置算不可用，hint 里点名是哪个变量", () => {
+    const readiness = describeAgentConfig(config({ limits: { ...DEFAULT_LIMITS, maxTurns: 0 } }));
+    expect(readiness.ready).toBe(false);
+    expect(readiness.hint).toContain("VITE_AGENT_MAX_TURNS");
+  });
+});
+
+describe("系统提示：应用的角色说明是「追加」，不是「替换」", () => {
+  it("留空就用框架规则；填了就接在后面，框架规则一个字不少", () => {
+    expect(composeSystemPrompt("")).toBe(DEFAULT_SYSTEM_PROMPT);
+    expect(composeSystemPrompt("   ")).toBe(DEFAULT_SYSTEM_PROMPT);
+
+    const composed = composeSystemPrompt("你是这个 Todo 应用里的助手。");
+    expect(composed.startsWith(DEFAULT_SYSTEM_PROMPT)).toBe(true);
+    expect(composed).toContain("## 这个应用");
+    expect(composed).toContain("你是这个 Todo 应用里的助手。");
+  });
+});

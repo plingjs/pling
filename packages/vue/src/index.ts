@@ -24,3 +24,4 @@ export { createPageelfVue, type PageelfVue } from "./adapter";
 export * from "./panel";
 export { default as AgentPanel } from "./components/AgentPanel.vue";
 export { default as AgentChat } from "./components/AgentChat.vue";
+export { default as AgentDock } from "./components/AgentDock.vue";

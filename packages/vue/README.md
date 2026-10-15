@@ -12,6 +12,7 @@ pageelf 的 **Vue 适配器**。职责是把 Vue 的「挂载 / 卸载 / 响应�
 | `adapter.ts` | **遗留**（001 时代）：已收敛成主路径之上的**兼容薄壳**（同一个 `PAGEELF_KEY`，旧的双注入 key 坑消失）；新代码用 `v-tool` / `useAgentState` |
 | `components/AgentPanel.vue` | 通用调试面板：动作 / 区域裁剪 / **模型看到的页面状态**（`stateViews`，含开发者写的说明） |
 | `components/AgentChat.vue` | 问答入口（渲染 `@pageelf/agent` 的事件流 + 确认闸门，纯展示） |
+| `components/AgentDock.vue` | **自接线的悬浮入口**：注册表 / 会话 / 事件流 / 闸门 / 水位 / 浮层都在里面 —— 页面里一个标签接完 |
 
 ```ts
 import { createPageelf, usePageelf, useAgentState, AgentPanel } from "@pageelf/vue";
@@ -20,7 +21,30 @@ const pageelf = createPageelf({ onWarn: myLogger.warn });
 app.use(pageelf.plugin);
 ```
 
-`v-tool` 两种写法：最常见的场景（元素本来就有 `@click` / `v-model`）只写一句说明；
+## 一个标签接完：`<AgentDock />`
+
+```vue
+<script setup lang="ts">
+import { AgentDock } from "@pageelf/vue";
+</script>
+
+<template>
+  <TodoApp />
+  <AgentDock :quick="['把「给猫买猫粮」标记为完成']" />
+</template>
+```
+
+它会自己去拿：页面能力（`usePageelf()`）、模型配置（应用级 `createPageelf({ agent })` 或
+`.env.local` 的 `VITE_AGENT_*`）、会话与事件流、确认闸门、上下文水位、悬浮按钮与抽屉。
+三档用法随需要停在哪一档都行：
+
+1. 零配置：`<AgentDock />` + `.env.local`；
+2. 显式：`createPageelf({ agent: { config, llm, gate } })` 或组件上 `:config` / `:gate`；
+3. 自己来：`<AgentChat>`（纯展示）+ `createAgentRuntime()`（`@pageelf/agent`）。
+
+## 元素级声明：`v-tool`
+
+两种写法：最常见的场景（元素本来就有 `@click` / `v-model`）只写一句说明；
 需要稳定 id、风险等级、注入行为时用对象。
 
 ```vue

@@ -1,0 +1,27 @@
+{
+  "name": "@pageelf/case-014-vue-todo-dock",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "接入成本案例：业务页面里只留一个 <AgentDock /> 标签 —— 接线（会话/事件流/确认/水位/悬浮入口）全部由框架承担",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@pageelf/agent": "workspace:*",
+    "@pageelf/core": "workspace:*",
+    "vue": "^3",
+    "@pageelf/vue": "workspace:*"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

@@ -19,8 +19,8 @@ scripts/    仓库守卫脚本           边界检查：框架不碰业务、业
 | 包 | 内容 | 教程/说明 |
 | --- | --- | --- |
 | `@pageelf/core` | 类型契约 / 注册表 / UI 原语 / 权限 / 单动作执行流水线（`createExecutor`）+ 简单循环（`createRuntime`）+ 状态有界序列化（`sanitizeState`） | `packages/core/README.md` |
-| `@pageelf/agent` | 会话循环（含**纯聊天模式**：不绑页面）/ 上下文组装 / 模型协议（id↔name）/ 确认闸门 / 钩子 / 观测 / 评测 / 脚本模型 / 真模型适配器（OpenAI 兼容 `/chat/completions`） | `packages/agent/README.md` |
-| `@pageelf/vue` | `createPageelf` / `v-tool`（含字符串简写 `v-tool="'说明'"`）/ `v-scope` / `useAgentState` / 目标解析 / 可见性裁剪 / `AgentPanel` / `AgentChat` | `packages/vue/README.md` |
+| `@pageelf/agent` | 会话循环（含**纯聊天模式**：不绑页面）/ 上下文组装 / 模型协议（id↔name）/ 确认闸门 / 钩子 / 观测 / 评测 / 脚本模型 / 真模型适配器（OpenAI 兼容 `/chat/completions`）/**模型配置**（`config.ts`：默认值←环境变量←显式，三层合并 + 限额校验 + 就绪提示）/**会话接线**（`runtime.ts`：`createAgentRuntime`） | `packages/agent/README.md` |
+| `@pageelf/vue` | `createPageelf` / `v-tool`（含字符串简写 `v-tool="'说明'"`）/ `v-scope` / `useAgentState` / 目标解析 / 可见性裁剪 / `AgentPanel` / `AgentChat` / **`AgentDock`**（自接线的悬浮入口：一个标签接完） | `packages/vue/README.md` |
 
 设计文档（`docs/`）：`VISION.md`（方向）· `ARCHITECTURE.md`（分层）· `AGENT-01.md`（agent 层）·
 `STATE-01.md`（状态暴露）· **`PERCEPTION-01.md`（感知/行为能力清单 + S1–S6 路线，进行中）**。
@@ -39,6 +39,7 @@ scripts/    仓库守卫脚本           边界检查：框架不碰业务、业
 | **状态暴露**：`useAgentState` + 有界序列化 + 每轮进 `<page_data>` | 010 |
 | **迁移成本量化**（无新框架能力）：存量项目接入要动几个文件 / 几行，用脚本量出来 | 011 |
 | **最小闭环**：接入 2 行 + 每元素一个 `v-tool`，聊天里一句话多步操作页面；`v-tool` 字符串简写 | 013 |
+| **接入成本收敛**：配置与会话接线进框架（`config.ts` / `runtime.ts`），页面里只剩一个 `<AgentDock />` 标签 | 014 |
 
 ## cases/ —— 业务案例
 
@@ -50,6 +51,11 @@ scripts/    仓库守卫脚本           边界检查：框架不碰业务、业
 | 011 | `cases/011-vue-legacy-migration` | **迁移演练**：造一个真实感的存量项目（Pinia + 自研组件库 + 13 个业务源码文件，零 pageelf 依赖），迁到 `src/` 并量化成本 | 同上（`v-tool` / `v-scope` / `useAgentState`）+ 迁移量化脚本 | 已完成（14 测试 + 教程） |
 | 012 | `cases/012-vue-todo-complete` | **基线对照 + 首次接入**：完整版 Todo（新增 / 勾选 / 内联编辑 / 删除 / 批量 / 筛选 / 搜索 / 优先级 / 持久化）保持零框架改动；外面加一层**纯聊天**入口（`agent.config.ts` 配模型，会话不绑页面） | `@pageelf/agent`（`createOpenAiLlm` + `createLlmChain` + `createLocalSession` 聊天模式）；**不含** `@pageelf/vue` | 已完成（56 测试 + 教程） |
 | 013 | `cases/013-vue-todo-agent` | **最小闭环**：012 的业务原样（逻辑零改动），4 个组件加 `v-tool`；聊天里一句话 → 连续多步 → 业务真的改变 | `@pageelf/vue`（`v-tool` + `AgentChat`）+ `@pageelf/agent`（`registry` + 确认闸门） | 已完成（57 测试 + 教程） |
+| 014 | `cases/014-vue-todo-dock` | **接入成本收敛**：013 的业务原样（组件逐字相同），把 `App.vue` 里的接线搬进框架 —— 页面里只剩一个 `<AgentDock />`；入口回到悬浮按钮 + 抽屉 | `@pageelf/vue` 的 `<AgentDock>` + `@pageelf/agent` 的 `createAgentRuntime` / `resolveAgentConfig` | 已完成（50 测试 + 教程；真模型 2 个默认跳过） |
+
+> 014 量的是**应用侧还得写多少**：`main.ts` 2 行 + 页面里 1 个标签；013 的
+> `src/agent/session.ts` 与 `agent.config.ts`（合计 ~280 行）都进了框架。
+> 悬浮入口回到 012 的形态（右下角按钮 + 抽屉），但接线一行都不用写。
 
 > 013 量的是**接入成本**：业务逻辑 0 行改动，4 个组件 +129 行（全是模板属性），
 > 接线 2 个文件；17 处声明 → 39 个动作。它同时逼出一个框架修复：

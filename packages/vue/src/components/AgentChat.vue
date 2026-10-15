@@ -51,6 +51,8 @@ function submit(): void {
   <section class="chat">
     <header>
       <strong>{{ title }}</strong>
+      <!-- 给外壳（如 <AgentDock>）放自己的控件：模型徽标、清空、收起… -->
+      <slot name="actions" />
       <span v-if="running" class="running">运行中…</span>
       <button v-if="running" type="button" class="stop" @click="emit('stop')">停止</button>
     </header>
@@ -89,6 +91,8 @@ function submit(): void {
         <button type="button" class="reject" @click="emit('reply', false)">拒绝</button>
       </div>
     </div>
+
+    <slot name="footer" />
 
     <form class="composer" @submit.prevent="submit">
       <input v-model="draft" :placeholder="placeholder" :disabled="running" />

@@ -8,6 +8,7 @@ import {
   type Primitive,
   type Registry,
 } from "@pageelf/core";
+import type { AgentConfigOverrides, AgentRuntimeOptions } from "@pageelf/agent";
 import { createScopeController, nearestScope, type ScopeController } from "./scope";
 import { resolveTarget, targetWarning } from "./target";
 
@@ -40,12 +41,29 @@ export interface ToolOptions {
 /** `v-scope` 的取值：字符串 = id；对象可带区域名 */
 export type ScopeValue = string | { id: string; label?: string };
 
+/**
+ * 问答入口（`<AgentDock />`）的接线 —— 都属于**应用级**，写一次。
+ *
+ * 全部可选：什么都不给就是「从 `.env.local` 读配置、闸门关着、循环跑在浏览器」。
+ * 给 `llm` 就换成自己的实现（测试用脚本模型；上线换成走薄 Node 层的那份）。
+ */
+export type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
+  /** 模型配置（只写想改的字段；没写的从 `.env.local` 的 `VITE_AGENT_*` 读） */
+  config?: AgentConfigOverrides;
+  /** 确认闸门：返回 true 时写动作要人工确认（面板上的「确认」开关另有一份） */
+  gate?: () => boolean;
+};
+
 export interface PageelfOptions {
   /**
    * 开发期告警出口，默认 `console.warn`。
    * 典型用法：接到自己的 logger / 调试面板；生产环境传 `() => {}` 静音。
    */
   onWarn?: (message: string) => void;
+  /** 用自己的注册表（老写法是第一个参数直接传 registry） */
+  registry?: Registry;
+  /** 问答入口的接线（见 `AgentSetup`） */
+  agent?: AgentSetup;
 }
 
 export interface PageelfElement {
@@ -55,6 +73,8 @@ export interface PageelfElement {
   scopes: ScopeController;
   /** 声明「当前活跃的作用域」（手动通道，自动通道之外仍保留） */
   setActiveScopes(scopes: Iterable<string>): void;
+  /** 应用级给的问答入口接线（`<AgentDock />` 会用它） */
+  agent?: AgentSetup;
 }
 
 export const PAGEELF_KEY: InjectionKey<PageelfElement> = Symbol("pageelf");
@@ -133,10 +153,29 @@ const NATIVE_RUN_VALUE: Partial<Record<Primitive, (args: Record<string, unknown>
  * 执行默认走 DOM 模拟；给了 `run` 则走注入。
  * 作用域默认继承最近的 `v-scope` 容器，可见性由 ScopeController 自动判定。
  */
+/**
+ * 建应用级实例。两种写法都行：
+ *
+ * ```ts
+ * createPageelf({ agent: { config } })          // 推荐：一个对象说清所有事
+ * createPageelf(myRegistry, { onWarn })         // 老写法：第一个参数传注册表
+ * ```
+ */
+export function createPageelf(options?: PageelfOptions): PageelfElement;
+export function createPageelf(registry: Registry | undefined, options?: PageelfOptions): PageelfElement;
 export function createPageelf(
-  registry: Registry = createRegistry(),
-  pageelfOptions: PageelfOptions = {},
+  // 注意别给 `first` 写默认值 `= {}`：JS 的默认参数在显式传 `undefined` 时也会生效，
+  // 那样 `createPageelf(undefined, { onWarn })` 里的配置就被 `{}` 顶掉了。
+  first: Registry | PageelfOptions | undefined,
+  second: PageelfOptions = {},
 ): PageelfElement {
+  const isRegistry = typeof (first as Registry | undefined)?.bind === "function" && typeof (first as Registry | undefined)?.snapshot === "function";
+  // `createPageelf(undefined, { onWarn })` 这种老写法：第一个参数没给，配置在第二个
+  const pageelfOptions: PageelfOptions = isRegistry ? second : ((first as PageelfOptions | undefined) ?? second);
+  const registry: Registry = isRegistry
+    ? (first as Registry)
+    : (pageelfOptions.registry ?? createRegistry());
+
   const warn = pageelfOptions.onWarn ?? ((message: string) => console.warn(message));
   const scopes = createScopeController();
   scopes.onChange(() => registry.setAutoScopes(scopes.activeScopes()));
@@ -335,6 +374,7 @@ export function createPageelf(
   const instance: PageelfElement = {
     registry,
     scopes,
+    ...(pageelfOptions.agent ? { agent: pageelfOptions.agent } : {}),
     plugin: {
       install(app: App) {
         app.directive("tool", toolDirective);

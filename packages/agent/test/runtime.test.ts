@@ -1,0 +1,127 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_LIMITS, type AgentConfig } from "../src/config";
+import { createAgentRuntime } from "../src/runtime";
+import { createReplayLlm } from "../src/replay";
+import { DEFAULT_CHAT_SYSTEM_PROMPT, DEFAULT_SYSTEM_PROMPT } from "../src/prompt";
+import { collectEvents, makeRegistry } from "./helpers";
+
+const config = (overrides: Partial<AgentConfig> = {}): AgentConfig => ({
+  baseUrl: "/llm/v1",
+  model: "test-model",
+  apiKey: "",
+  temperature: 0,
+  maxTokens: 256,
+  systemPrompt: "",
+  stream: false,
+  limits: { ...DEFAULT_LIMITS },
+  ...overrides,
+});
+
+describe("会话接线：一份配置 → 一条能用的会话", () => {
+  it("不传 registry = 纯聊天：底稿是聊天规则（不是操作规则），工具清单是空的", async () => {
+    const llm = createReplayLlm([{ content: "你好" }]);
+    const runtime = createAgentRuntime({ config: config(), llm });
+    await runtime.session.send("在吗");
+
+    const [messages, tools] = [llm.received[0]!, llm.toolsSeen[0]!];
+    expect(tools).toEqual([]);
+    expect(messages[0]!.content).toContain(DEFAULT_CHAT_SYSTEM_PROMPT);
+    expect(messages[0]!.content).not.toContain("只能使用「当前页面可执行的动作」");
+  });
+
+  it("纯聊天时，应用自己的角色说明也是追加在「聊天规则」之后", async () => {
+    const llm = createReplayLlm([{ content: "你好" }]);
+    const runtime = createAgentRuntime({ config: config({ systemPrompt: "你是这个应用里的助手。" }), llm });
+    await runtime.session.send("在吗");
+
+    const system = llm.received[0]![0]!.content!;
+    expect(system.startsWith(DEFAULT_CHAT_SYSTEM_PROMPT)).toBe(true);
+    expect(system).toContain("你是这个应用里的助手。");
+  });
+
+  it("传了 registry = 能操作页面：系统提示里带上动作清单，工具也跟着来", async () => {
+    const registry = makeRegistry([{ id: "add_todo", primitive: "click", description: "新增一条待办" }]);
+    const llm = createReplayLlm([{ content: "好" }]);
+    const runtime = createAgentRuntime({ config: config(), registry, llm });
+    await runtime.session.send("能干什么");
+
+    expect(llm.received[0]![0]!.content).toContain(DEFAULT_SYSTEM_PROMPT);
+    expect(llm.received[0]![0]!.content).toContain("add_todo（click / write）新增一条待办");
+    expect(llm.toolsSeen[0]!.map((tool) => tool.function.name)).toEqual(["add_todo"]);
+  });
+
+  it("应用自己的角色说明是追加在框架规则后面的", async () => {
+    const registry = makeRegistry([{ id: "a" }]);
+    const llm = createReplayLlm([{ content: "好" }]);
+    const runtime = createAgentRuntime({ config: config({ systemPrompt: "你是这个 Todo 应用里的助手。" }), registry, llm });
+    await runtime.session.send("你好");
+
+    const system = llm.received[0]![0]!.content!;
+    expect(system.startsWith(DEFAULT_SYSTEM_PROMPT)).toBe(true);
+    expect(system).toContain("你是这个 Todo 应用里的助手。");
+  });
+
+  it("默认闸门是关的：写动作直接执行，不弹确认", async () => {
+    const ran: string[] = [];
+    const registry = makeRegistry([{ id: "remove@t1", kind: "danger", onRun: () => void ran.push("removed") }]);
+    const events = collectEvents();
+    const runtime = createAgentRuntime({
+      config: config(),
+      registry,
+      llm: createReplayLlm([{ calls: [{ tool: "remove@t1" }] }, { content: "删了" }]),
+      onEvent: events.onEvent,
+    });
+
+    await runtime.session.send("删掉第一条");
+    expect(ran).toEqual(["removed"]);
+    expect(runtime.approvals.current()).toBeNull();
+  });
+
+  it("开了闸门：danger 动作停下来等确认，批了才执行", async () => {
+    const ran: string[] = [];
+    const registry = makeRegistry([{ id: "remove@t1", kind: "danger", onRun: () => void ran.push("removed") }]);
+    const pending: unknown[] = [];
+    let gate = false;
+    const runtime = createAgentRuntime({
+      config: config(),
+      registry,
+      gate: () => gate,
+      llm: createReplayLlm([{ calls: [{ tool: "remove@t1" }] }, { content: "删了" }]),
+      onApproval: (request) => pending.push(request),
+    });
+
+    gate = true;
+    const running = runtime.session.send("删掉第一条");
+    while (!runtime.approvals.current()) await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(runtime.approvals.current()!.request.kind).toBe("danger");
+    expect(ran).toEqual([]); // 没批之前什么都没做
+    runtime.approvals.reply(true);
+    await running;
+
+    expect(ran).toEqual(["removed"]);
+    expect(pending.length).toBeGreaterThan(0);
+  });
+
+  it("配置不全时 readiness 说清楚缺什么（业务侧据此提示，而不是给个 401）", () => {
+    const runtime = createAgentRuntime({ config: config({ baseUrl: "", model: "" }) });
+    expect(runtime.readiness.ready).toBe(false);
+    expect(runtime.readiness.hint).toContain("VITE_AGENT_BASE_URL");
+    expect(runtime.model).toBe("");
+  });
+
+  it("限额原样交给框架：填多小就压多小（这里只是确认它真的被用上了）", async () => {
+    const runtime = createAgentRuntime({
+      config: config({
+        limits: { maxTurns: 2, contextTokens: 1024, reserveForOutput: 0, compactRatio: 0.1, keepRecent: 0 },
+      }),
+      llm: createReplayLlm([{ content: "好" }]),
+    });
+    expect(runtime.limits.maxTurns).toBe(2);
+    expect(runtime.session.loop.history.budget).toBe(1024);
+    await runtime.session.send("啰".repeat(2_000));
+
+    // 水位 = (1024 − 0) × 0.1 = 102：这条长消息一进来就超过水位 → 下一轮开头会触发压缩
+    expect(runtime.session.loop.history.needsCompaction()).toBe(true);
+  });
+});

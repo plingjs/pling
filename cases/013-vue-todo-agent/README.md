@@ -45,6 +45,11 @@ PAGEELF_REAL_MODEL=1 pnpm --filter @pageelf/case-013-vue-todo-agent test real-mo
 - `把已完成的待办都清掉` —— danger 动作，开闸门时会停下来问你
 - `现在还有哪几条没完成？` —— 它答不准：这一版**没有**状态暴露，模型看不到列表数据
 
+## 下一版
+
+`cases/014-vue-todo-dock`：业务完全不动，把这里的 `App.vue` 接线搬进框架 ——
+页面里只剩一个 `<AgentDock />` 标签，入口是悬浮按钮 + 抽屉。
+
 ## 文档
 
 - `docs/TUTORIAL.md` —— 教程：介绍 / 快速上手 / 详细功能 / API / 已知限制

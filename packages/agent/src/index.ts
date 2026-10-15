@@ -22,6 +22,8 @@ export * from "./approval";
 export * from "./approval-queue";
 export * from "./protocol";
 export * from "./prompt";
+export * from "./config";
+export * from "./runtime";
 export * from "./history";
 export * from "./loop";
 export * from "./session";

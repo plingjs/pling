@@ -1,0 +1,204 @@
+import { mount, type VueWrapper } from "@vue/test-utils";
+import { defineComponent, nextTick } from "vue";
+import { describe, expect, it, vi } from "vitest";
+import { createReplayLlm, type SessionEvent } from "@pageelf/agent";
+import { createPageelf } from "../src/directive";
+import AgentDock from "../src/components/AgentDock.vue";
+
+/**
+ * `<AgentDock />`：一个标签接完。
+ *
+ * 这里验的就是「开发者什么都没接」那条路：注册表从 `usePageelf()` 拿、
+ * 模型从应用级 setup 拿、会话/事件流/闸门/水位全在组件里。
+ */
+
+const config = { baseUrl: "/llm/v1", model: "test-model" } as const;
+
+/** 宿组件：一个原生按钮 + 一个悬浮入口（真实项目里就是这个形状） */
+function host(options: { onRun?: () => void; danger?: boolean } = {}) {
+  return defineComponent({
+    template: `
+      <div>
+        <button
+          id="save"
+          :v-tool="null"
+          v-tool="{ id: 'save', desc: '保存一下', ${options.danger ? "kind: 'danger'," : ""} run: onRun }"
+          @click="onRun && onRun()"
+        >保存</button>
+        <AgentDock />
+      </div>
+    `,
+    components: { AgentDock },
+    setup: () => ({ onRun: options.onRun }),
+  });
+}
+
+function setup(options: { turns?: unknown[]; agent?: Record<string, unknown>; host?: { onRun?: () => void; danger?: boolean } } = {}) {
+  const pageelf = createPageelf({
+    onWarn: () => {},
+    agent: {
+      config,
+      llm: createReplayLlm((options.turns ?? [{ content: "好" }]) as never),
+      ...(options.agent ?? {}),
+    },
+  });
+  const wrapper = mount(host(options.host), { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+  return { pageelf, wrapper };
+}
+
+/** 不同宿组件挂出来的 wrapper 泛型不一样；测试里只用 find / findAll，按结构取类型 */
+type AnyWrap = Pick<VueWrapper, "find" | "findAll">;
+
+const launcher = (wrapper: AnyWrap) => wrapper.find(".dock__launcher");
+// 注意选 composer 里的那个 input：面板头部的「确认」复选框也是 input（踩过一次）
+const input = (wrapper: AnyWrap) => wrapper.find(".dock__chat .composer input");
+
+async function say(wrapper: AnyWrap, text: string): Promise<void> {
+  await input(wrapper).setValue(text);
+  await wrapper.find(".dock__chat form").trigger("submit");
+  await nextTick();
+}
+
+async function waitFor(read: () => boolean, timeoutMs = 2_000): Promise<void> {
+  const startedAt = Date.now();
+  while (!read()) {
+    if (Date.now() - startedAt > timeoutMs) throw new Error("等待超时");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
+
+describe("<AgentDock>：悬浮入口 + 自动接线", () => {
+  it("默认只是个悬浮按钮；点开才有面板", async () => {
+    const { wrapper } = setup();
+    expect(launcher(wrapper).text()).toContain("问助手");
+    expect(wrapper.find(".dock__panel").exists()).toBe(false);
+
+    await launcher(wrapper).trigger("click");
+    expect(wrapper.find(".dock__panel").exists()).toBe(true);
+    expect(wrapper.find(".dock__chat").text()).toContain("页面助手");
+
+    await wrapper.find(".dock__ghost:last-child").trigger("click");
+    expect(wrapper.find(".dock__panel").exists()).toBe(false);
+  });
+
+  it("一句话 → 模型调用页面动作 → 业务真的变了（开发者一行接线都没写）", async () => {
+    const onRun = vi.fn();
+    const { wrapper } = setup({
+      host: { onRun },
+      turns: [{ calls: [{ tool: "save" }] }, { content: "已经保存好了。" }],
+    });
+
+    await launcher(wrapper).trigger("click");
+    await say(wrapper, "帮我保存");
+    // 等跑完（多轮循环是异步的：调用 → 回填 → 再问一次模型）
+    await waitFor(() => wrapper.find(".dock__chat").text().includes("已经保存好了。"));
+
+    expect(onRun).toHaveBeenCalledOnce();
+    expect(wrapper.find(".dock__chat").text()).toContain("save");
+  });
+
+  it("推荐指令（quick）：点一下等于把那句话发出去", async () => {
+    const onRun = vi.fn();
+    const pageelf = createPageelf({
+      onWarn: () => {},
+      agent: {
+        config,
+        llm: createReplayLlm([{ calls: [{ tool: "save" }] }, { content: "好了" }] as never),
+      },
+    });
+    const Host = defineComponent({
+      template: `<div><button v-tool="{ id: 'save', desc: '保存', run: onRun }">保存</button><AgentDock :quick="['帮我保存']" /></div>`,
+      components: { AgentDock },
+      setup: () => ({ onRun }),
+    });
+    const wrapper = mount(Host, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+
+    await launcher(wrapper).trigger("click");
+    await wrapper.find(".dock__quick button").trigger("click");
+    await waitFor(() => onRun.mock.calls.length > 0);
+    expect(onRun).toHaveBeenCalledOnce();
+  });
+
+  it("没配置模型时不静默失败：把「缺什么、怎么补」当成一条回复贴出来", async () => {
+    const pageelf = createPageelf({ onWarn: () => {}, agent: { config: { baseUrl: "", model: "" } } });
+    const Host = defineComponent({
+      template: `<div><button v-tool="{ id: 'save', desc: '保存' }">保存</button><AgentDock /></div>`,
+      components: { AgentDock },
+    });
+    const wrapper = mount(Host, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+
+    await launcher(wrapper).trigger("click");
+    expect(wrapper.find(".dock__model").text()).toBe("未配置模型");
+
+    await say(wrapper, "帮我保存");
+    expect(wrapper.find(".dock__warn").text()).toContain("VITE_AGENT_BASE_URL");
+    expect(wrapper.find(".dock__chat").text()).toContain("VITE_AGENT_BASE_URL");
+  });
+
+  it("闸门开着：危险动作停下来等你点「批准本次」，批了才执行", async () => {
+    const onRun = vi.fn();
+    const pageelf = createPageelf({
+      onWarn: () => {},
+      agent: {
+        config,
+        gate: () => true, // 应用级开启闸门
+        llm: createReplayLlm([{ calls: [{ tool: "save" }] }, { content: "删了" }] as never),
+      },
+    });
+    const Host = defineComponent({
+      template: `<div><button v-tool="{ id: 'save', kind: 'danger', desc: '删除', run: onRun }">删</button><AgentDock /></div>`,
+      components: { AgentDock },
+      setup: () => ({ onRun }),
+    });
+    const wrapper = mount(Host, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+
+    await launcher(wrapper).trigger("click");
+    await say(wrapper, "删掉它");
+    await waitFor(() => wrapper.find(".confirm").exists());
+
+    expect(onRun).not.toHaveBeenCalled(); // 没批准之前什么都没做
+    expect(wrapper.find(".confirm").text()).toContain("危险操作");
+
+    const approve = wrapper.findAll(".confirm button").find((button) => button.text().includes("批准本次"))!;
+    await approve.trigger("click");
+    await waitFor(() => onRun.mock.calls.length > 0);
+    expect(onRun).toHaveBeenCalledOnce();
+  });
+
+  it("面板上的「确认」开关默认关着：写动作直接执行", async () => {
+    const onRun = vi.fn();
+    const { wrapper } = setup({
+      host: { onRun },
+      turns: [{ calls: [{ tool: "save" }] }, { content: "好了" }],
+    });
+
+    await launcher(wrapper).trigger("click");
+    expect((wrapper.find(".dock__gate input").element as HTMLInputElement).checked).toBe(false);
+    await say(wrapper, "保存一下");
+    await waitFor(() => onRun.mock.calls.length > 0);
+
+    expect(onRun).toHaveBeenCalledOnce();
+    expect(wrapper.find(".confirm").exists()).toBe(false);
+  });
+
+  it("会话事件可以外接（业务要审计 / 自己记日志时不用改组件）", async () => {
+    const events: SessionEvent[] = [];
+    const pageelf = createPageelf({
+      onWarn: () => {},
+      agent: { config, llm: createReplayLlm([{ calls: [{ tool: "save" }] }, { content: "好了" }] as never) },
+    });
+    const Host = defineComponent({
+      template: `<div><button v-tool="{ id: 'save', desc: '保存' }">保存</button><AgentDock @event="push" /></div>`,
+      components: { AgentDock },
+      setup: () => ({ push: (event: SessionEvent) => events.push(event) }),
+    });
+    const wrapper = mount(Host, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+
+    await launcher(wrapper).trigger("click");
+    await say(wrapper, "保存一下");
+    await waitFor(() => events.some((event) => event.type === "final"));
+
+    expect(events.filter((event) => event.type === "tool_result").map((event) => event.id)).toEqual(["save"]);
+    expect(events.at(-1)).toMatchObject({ type: "final", text: "好了" });
+  });
+});

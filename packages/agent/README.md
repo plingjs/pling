@@ -18,20 +18,48 @@ pageelf 的 **agent 层**：把「页面能力层」编排成一次真实的会�
 | `evaluate.ts` | 评测：`expectIncludes` / `expectTools` / `expectNotTools` |
 | `transcript.ts` | 事件流 → 展示行（各 UI 适配器共用） |
 | `llm/openai.ts` | 真模型适配器：任何 OpenAI 兼容的 `/chat/completions`（DeepSeek / Moonshot / Qwen / 自建网关 / 薄 Node 层） |
+| `config.ts` | 模型配置：默认值 ← 环境变量 ← 显式传的（三层合并）+ 限额校验 + 就绪提示 + 系统提示拼装 |
+| `runtime.ts` | 会话接线：一份配置 → 一条能用的会话（`createAgentRuntime`） |
+
+最省事的写法是 `createAgentRuntime()`：一份配置进去，会话 / 确认队列 / 观测 / 就绪状态都出来。
 
 ```ts
-import { createLocalSession, createAgentLoop, createApprovalQueue, createLlmChain } from "@pageelf/agent";
+import { createAgentRuntime, resolveAgentConfig } from "@pageelf/agent";
+
+const runtime = createAgentRuntime({
+  registry: pageelf.registry,                 // 来自 @pageelf/vue 的 createPageelf()
+  config: resolveAgentConfig({ env: import.meta.env }),   // 默认值 ← VITE_AGENT_* ← 显式传的
+  gate: () => confirmEnabled,                 // 写动作要不要人工确认
+});
+
+await runtime.session.send("把订单按金额从低到高排序");
+```
+
+想自己拼也可以（等价，低一层的零件）：
+
+```ts
+import { createLocalSession, createApprovalQueue, createLlmChain } from "@pageelf/agent";
 import { createPolicy } from "@pageelf/core";
 
 const approvals = createApprovalQueue({ timeoutMs: 60_000 });
 const session = createLocalSession({
-  registry: pageelf.registry,              // 来自 @pageelf/vue 的 createPageelf()
+  registry: pageelf.registry,
   policy: createPolicy(approvals.channel),
   llm: createLlmChain({ base, model, telemetry }).llm,
 });
-
-await session.send("把订单按金额从低到高排序");
 ```
+
+### 配置三层
+
+```
+框架默认值（baseUrl/model 故意留空）  ←  .env.local 的 VITE_AGENT_*  ←  代码里显式传的
+```
+
+- `readAgentConfig(env)` / `readAgentLimits(env)`：纯函数（浏览器读 `import.meta.env`，Node 读 `process.env`）；
+- `resolveAgentConfig({ env, config })`：三层合并，显式传的逐项覆盖（`limits` 也是逐项）；
+- `describeAgentConfig(config)` → `{ ready, hint }`：缺什么、去哪儿补（不静默失败）；
+- `composeSystemPrompt(role)`：应用的角色说明**追加**在框架规则之后（替换掉框架规则，模型会开始编 id）；
+- `compactAt` / `describeLimits` / `checkAgentLimits`：压缩水位与限额校验。
 
 ## 同一轮里的连续动作
 
