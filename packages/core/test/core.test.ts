@@ -170,4 +170,47 @@ describe("core tool-calling 循环", () => {
     expect(seenErrors).toContain("LOOP_DETECTED");
     expect(answer).toContain("最大轮数");
   });
+
+  it("「填内容 → 提交」连着四次不算打转；同一批里的重复提交才跳过", async () => {
+    // 语义与 @pageelf/agent 的循环对齐：判重只拦「原地打转」，
+    // 不能误伤天生要重复的流程（`composer_submit{}` 的参数每次都是空对象）。
+    const registry = createRegistry();
+    const ran: string[] = [];
+    registry.bind(
+      makeBinding({
+        descriptor: { id: "composer_text", primitive: "type", description: "填内容", kind: "write" },
+        run: async (args) => void ran.push(`text:${String(args.text)}`),
+      }),
+    );
+    registry.bind(
+      makeBinding({
+        descriptor: { id: "composer_submit", primitive: "click", description: "提交", kind: "write" },
+        run: async () => void ran.push("submit"),
+      }),
+    );
+
+    const batches = [
+      [{ name: "composer_text", arguments: '{"text":"A"}' }, { name: "composer_submit", arguments: "{}" }],
+      [{ name: "composer_text", arguments: '{"text":"B"}' }, { name: "composer_submit", arguments: "{}" }],
+      [
+        { name: "composer_text", arguments: '{"text":"C"}' },
+        { name: "composer_submit", arguments: "{}" },
+        { name: "composer_submit", arguments: "{}" },
+      ],
+      [{ name: "composer_text", arguments: '{"text":"D"}' }, { name: "composer_submit", arguments: "{}" }],
+    ];
+    let turn = 0;
+    const llm: Llm = async () => {
+      turn += 1;
+      const batch = batches[turn - 1];
+      if (!batch) return { content: "四条都加好了" };
+      return { toolCalls: batch.map((call, index) => ({ id: `c${turn}_${index}`, ...call })) };
+    };
+
+    const runtime = createRuntime({ registry, policy: createPolicy(async () => true), llm });
+    const answer = await runtime.run("连加四条");
+
+    expect(answer).toBe("四条都加好了");
+    expect(ran).toEqual(["text:A", "submit", "text:B", "submit", "text:C", "submit", "text:D", "submit"]);
+  });
 });

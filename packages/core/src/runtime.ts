@@ -91,7 +91,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   async function run(userInput: string): Promise<string> {
     const messages: LlmMessage[] = [{ role: "user", content: userInput }];
-    const signatures = new Map<string, number>();
+    /**
+     * 防失控：只拦「原地打转」，不拦「天生要重复的流程」（语义与 `@pageelf/agent` 的循环一致）。
+     *
+     * - 批内重复：同一次响应里把同一个调用发了多遍 —— 模型看不到第一条的结果，基本是幻觉；
+     *   只执行第一条（也不计错：它本来不会产生第二次副作用）。
+     * - 跨轮连续重复：中间做了别的事就重新计数。「填内容 → 提交」要重复提交；
+     *   只有连着 `loopThreshold` 次同样的调用、中间什么都没做，才算打转。
+     */
+    let batch = new Set<string>();
+    let lastSignature: string | null = null;
+    let streak = 0;
     let errors = 0;
 
     for (let turn = 0; turn < maxTurns; turn++) {
@@ -108,15 +118,25 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
       messages.push({ role: "assistant", content: result.content ?? "", toolCalls: result.toolCalls });
 
+      batch = new Set<string>();
       for (const call of result.toolCalls) {
         const signature = `${call.name}|${call.arguments}`;
-        const seen = (signatures.get(signature) ?? 0) + 1;
-        signatures.set(signature, seen);
+        let out: ExecResult;
 
-        const out: ExecResult =
-          seen >= loopThreshold
-            ? new ActionError("LOOP_DETECTED", `重复调用 ${seen} 次: ${call.name}`).toResult()
-            : await execute(call.name, call.arguments);
+        if (batch.has(signature)) {
+          out = new ActionError("LOOP_DETECTED", `同一批里重复调用，已跳过: ${call.name}`).toResult();
+        } else {
+          batch.add(signature);
+          streak = signature === lastSignature ? streak + 1 : 1;
+          lastSignature = signature;
+          out =
+            streak >= loopThreshold
+              ? new ActionError(
+                  "LOOP_DETECTED",
+                  `连续 ${streak} 次用完全相同的参数调用 ${call.name}，判定为原地打转`,
+                ).toResult()
+              : await execute(call.name, call.arguments);
+        }
 
         if ("error" in out) errors += 1;
         messages.push({ role: "tool", content: JSON.stringify(out), toolCallId: call.id, name: call.name });
