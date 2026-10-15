@@ -7,21 +7,17 @@ const { draft, draftPriority } = todos;
 </script>
 
 <template>
-    <!--
-      confirm: false = 「这个动作不用问用户」：纯视图（筛选 / 搜索 / 进编辑态）和可逆的小动作（勾选 / 编辑 / 新增）。
-      有损的（删除单条、批量清除、重置）**不标** —— 默认就要问（danger 更是每次都问）。
-    -->
   <form class="composer" @submit.prevent="todos.add()">
     <input
       v-model="draft"
       class="composer__input"
       placeholder="要做点什么？回车或点「添加」"
-      v-tool="{ id: 'composer_text', action: 'fill', confirm: false, desc: '输入要新增的待办内容（只填入输入框，还需要再提交）' }"
+      v-tool="{ id: 'composer_text', action: 'fill', desc: '输入要新增的待办内容（只填入输入框，还需要再提交）' }"
     />
     <select
       v-model="draftPriority"
       class="composer__priority"
-      v-tool="{ id: 'composer_priority', confirm: false, desc: '选择这条新待办的优先级（low / normal / high）' }"
+      v-tool="{ id: 'composer_priority', desc: '选择这条新待办的优先级（low / normal / high）' }"
     >
       <option v-for="option in PRIORITY_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
     </select>
@@ -29,7 +25,7 @@ const { draft, draftPriority } = todos;
       class="composer__submit"
       type="submit"
       :disabled="draft.trim() === ''"
-      v-tool="{ id: 'composer_submit', confirm: false, desc: '把输入框里的内容加进待办列表（输入框为空时不可用）' }"
+      v-tool="{ id: 'composer_submit', desc: '把输入框里的内容加进待办列表（输入框为空时不可用）' }"
     >
       添加
     </button>

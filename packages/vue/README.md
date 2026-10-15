@@ -72,15 +72,15 @@ import { AgentDock } from "@pageelf/vue";
 
 | 声明 | `approval` | 说明 |
 | --- | --- | --- |
-| 不写（默认） | 由 `kind` 决定 | `read` → 不问；`write` → 要问（答过「总是允许」后本会话同形状不再问）；`danger` → 每次都问 |
+| 不写（默认） | 看 `kind` | `read` / `write` → **不问**；`danger` → 每次都问 |
 | `kind: 'danger'` | `ask-always` | 破坏性、不可逆的动作 |
-| `confirm: false` | `none` | 担保不问：纯视图（筛选 / 搜索）、可逆的小动作（勾选 / 编辑 / 新增） |
-| `confirm: true` | `ask` | 要问（读操作也能标，比如「导出全量数据」） |
+| `confirm: true` | `ask` | 要问（写操作、读操作都能标，比如「导出全量数据」） |
 | `confirm: 'always'` | `ask-always` | 每次都问，且不给「总是允许」 |
+| `confirm: false` | `none` | 显式担保不问（默认本来就不问，一般用不上） |
 
 ```vue
-<!-- 勾选、进编辑态、筛选：高频且无害 —— 别反复打断用户 -->
-<input type="checkbox" @change="onToggle" v-tool="{ id: `toggle@${todo.id}`, confirm: false, desc: '标记完成' }" />
+<!-- 勾选、进编辑态、筛选：高频且无害 —— 默认就不问，什么都不用写 -->
+<input type="checkbox" @change="onToggle" v-tool="{ id: `toggle@${todo.id}`, desc: '标记完成' }" />
 
 <!-- 删除：不可逆 —— 每次都要人点头 -->
 <button @click="remove(todo.id)" v-tool="{ id: `remove@${todo.id}`, kind: 'danger', desc: '删除这条' }" />
@@ -89,9 +89,10 @@ import { AgentDock } from "@pageelf/vue";
 `confirm: false` 用在 `danger` 上也合法（开发者的担保），但注册期会告警：
 这条太容易是复制粘贴留下的，出了问题没人查得到。
 
-「不写」那一档的默认值可配：`.env.local` 的 `VITE_AGENT_DEFAULT_APPROVAL=kind`（默认，保守）或
-`=danger`（只有 danger 问）。它在**声明期**落到注册表上（`createPageelf` 读应用级配置，
-`<AgentDock :config>` 更近一层会再落一次），改的是快照里每个动作的 `approval`。
+「不写」那一档的默认值可配：`.env.local` 的 `VITE_AGENT_DEFAULT_APPROVAL=danger`（默认，只有 danger 问）
+或 `=kind`（保守：`write` 也要问，答过「总是允许」后本会话同形状不再问）。它在**声明期**落到注册表上
+（`createPageelf` 读应用级配置，`<AgentDock :config>` 更近一层会再落一次），改的是快照里每个动作的 `approval`。
+`confirm` 永远优先，`danger` 永远每次都问。
 
 状态暴露：只挑「对 agent 有意义的那几个值」，不要倒整个 store（见 `docs/STATE-01.md`）。
 

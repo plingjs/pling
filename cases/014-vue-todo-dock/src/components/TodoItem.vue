@@ -28,10 +28,6 @@ function onPriority(event: Event): void {
 </script>
 
 <template>
-    <!--
-      confirm: false = 「这个动作不用问用户」：纯视图（筛选 / 搜索 / 进编辑态）和可逆的小动作（勾选 / 编辑 / 新增）。
-      有损的（删除单条、批量清除、重置）**不标** —— 默认就要问（danger 更是每次都问）。
-    -->
   <li class="item" :class="[`item--${todo.priority}`, { 'is-done': todo.done, 'is-editing': editing }]">
     <input
       class="item__check"
@@ -40,7 +36,6 @@ function onPriority(event: Event): void {
       :aria-label="`标记「${todo.text}」为${todo.done ? '未完成' : '已完成'}`"
       v-tool="{
         id: `toggle@${todo.id}`,
-        confirm: false,
         desc: `把「${todo.text}」标记为${todo.done ? '未完成' : '已完成'}`,
       }"
       @change="onToggle"
@@ -53,7 +48,6 @@ function onPriority(event: Event): void {
         class="item__edit"
         v-tool="{
           id: `edit_text@${todo.id}`,
-          confirm: false,
           action: 'fill',
           desc: `编辑「${todo.text}」的文本（只填入编辑框，还需要再保存）`,
         }"
@@ -66,7 +60,7 @@ function onPriority(event: Event): void {
         type="button"
         @mousedown.prevent
         @click="todos.commitEdit()"
-        v-tool="{ id: `save_edit@${todo.id}`, confirm: false, desc: `保存编辑：把编辑框里的文本写回「${todo.text}」` }"
+        v-tool="{ id: `save_edit@${todo.id}`, desc: `保存编辑：把编辑框里的文本写回「${todo.text}」` }"
       >
         保存
       </button>
@@ -75,7 +69,7 @@ function onPriority(event: Event): void {
         type="button"
         @mousedown.prevent
         @click="todos.cancelEdit()"
-        v-tool="{ id: `cancel_edit@${todo.id}`, confirm: false, desc: `放弃编辑「${todo.text}」，文本保持不变` }"
+        v-tool="{ id: `cancel_edit@${todo.id}`, desc: `放弃编辑「${todo.text}」，文本保持不变` }"
       >
         取消
       </button>
@@ -87,7 +81,6 @@ function onPriority(event: Event): void {
         :title="`双击编辑：${todo.text}`"
         v-tool="{
           id: `start_edit@${todo.id}`,
-          confirm: false,
           desc: `编辑「${todo.text}」的文本（进入编辑态）`,
           run: () => todos.startEdit(todo.id),
         }"
@@ -101,7 +94,6 @@ function onPriority(event: Event): void {
         :aria-label="`「${todo.text}」的优先级`"
         v-tool="{
           id: `priority@${todo.id}`,
-          confirm: false,
           desc: `把「${todo.text}」的优先级改为所选值（low / normal / high）`,
         }"
         @change="onPriority"
@@ -114,7 +106,7 @@ function onPriority(event: Event): void {
         class="item__btn"
         type="button"
         @click="todos.startEdit(todo.id)"
-        v-tool="{ id: `edit@${todo.id}`, confirm: false, desc: `编辑「${todo.text}」的文本（进入编辑态）` }"
+        v-tool="{ id: `edit@${todo.id}`, desc: `编辑「${todo.text}」的文本（进入编辑态）` }"
       >
         编辑
       </button>

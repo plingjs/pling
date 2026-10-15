@@ -13,7 +13,7 @@ const config = (overrides: Partial<AgentConfig> = {}): AgentConfig => ({
   maxTokens: 256,
   systemPrompt: "",
   stream: false,
-  defaultApproval: "kind",
+  defaultApproval: "danger",
   limits: { ...DEFAULT_LIMITS },
   ...overrides,
 });
@@ -47,7 +47,8 @@ describe("会话接线：一份配置 → 一条能用的会话", () => {
     await runtime.session.send("能干什么");
 
     expect(llm.received[0]![0]!.content).toContain(DEFAULT_SYSTEM_PROMPT);
-    expect(llm.received[0]![0]!.content).toContain("add_todo（click / write / 需确认）新增一条待办");
+    // 默认模式下 write 不问，所以清单里没有「需确认」标记
+    expect(llm.received[0]![0]!.content).toContain("add_todo（click / write）新增一条待办");
     expect(llm.toolsSeen[0]!.map((tool) => tool.function.name)).toEqual(["add_todo"]);
   });
 

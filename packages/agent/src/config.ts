@@ -46,8 +46,8 @@ export interface AgentConfig {
   stream: boolean;
   /**
    * 动作**没写** `confirm` 时默认的确认策略（各动作仍可用 `confirm` 覆盖）：
-   *   `"kind"`（默认，fail-closed）read 不问 / write 要问 / danger 每次都问
-   *   `"danger"`                   只有 danger 问，write 直接执行
+   *   `"danger"`（默认）只有 danger 问，read / write 直接执行
+   *   `"kind"`          按风险等级，保守：read 不问 / write 要问 / danger 每次都问
    *
    * ⚠️ 这是**声明期**设定：由适配器在注册表上落定（`createPageelf` / `<AgentDock>`），
    * 影响的是快照里每个动作的 `approval`，不是运行时的开关。
@@ -77,7 +77,7 @@ export const DEFAULT_AGENT_CONFIG: AgentConfig = {
   maxTokens: 1024,
   systemPrompt: "",
   stream: true,
-  defaultApproval: "kind",
+  defaultApproval: "danger",
   limits: DEFAULT_LIMITS,
 };
 

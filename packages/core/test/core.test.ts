@@ -83,7 +83,8 @@ describe("core 执行流水线", () => {
 
   it("「始终允许」按动作**形状**记：授权一行 = 授权同一类动作的所有行", async () => {
     const calls: string[] = [];
-    const registry = createRegistry();
+    // 默认模式下 write 不问，所以这里显式要求确认（想验证的正是「始终允许」怎么记）
+    const registry = createRegistry({ defaultApproval: "kind" });
     for (const id of ["approve@order:SO-1", "approve@order:SO-2", "remove@order:SO-1"]) {
       registry.bind({
         descriptor: { id, primitive: "click", description: id, kind: id.startsWith("remove") ? "danger" : "write" },
@@ -233,10 +234,15 @@ describe("确认策略：声明说了算，kind 只做兜底", () => {
       run: async () => void ran.push(id),
     });
 
-  it("resolveApproval 的真值表：confirm 是覆盖，kind 是兜底", () => {
+  it("resolveApproval 的真值表：confirm 是覆盖，没写就按默认策略", () => {
+    // 默认策略 = "danger"：只有危险动作问，其余不打断用户
     expect(resolveApproval("read")).toBe("none");
-    expect(resolveApproval("write")).toBe("ask");
+    expect(resolveApproval("write")).toBe("none");
     expect(resolveApproval("danger")).toBe("ask-always");
+    // 想保守就用 "kind"（read 不问 / write 要问 / danger 每次都问）
+    expect(resolveApproval("read", undefined, "kind")).toBe("none");
+    expect(resolveApproval("write", undefined, "kind")).toBe("ask");
+    expect(resolveApproval("danger", undefined, "kind")).toBe("ask-always");
     // danger 只能更严不能更松：true 也照样每次都问
     expect(resolveApproval("danger", true)).toBe("ask-always");
     expect(resolveApproval("danger", "always")).toBe("ask-always");
@@ -248,8 +254,8 @@ describe("确认策略：声明说了算，kind 只做兜底", () => {
     expect(resolveApproval("read", "always")).toBe("ask-always");
   });
 
-  it("默认按 kind：read 不问 / write 问一次就记住 / danger 每次都问", async () => {
-    const registry = createRegistry();
+  it("保守模式（kind）：read 不问 / write 问一次就记住 / danger 每次都问", async () => {
+    const registry = createRegistry({ defaultApproval: "kind" });
     const ran: string[] = [];
     registry.bind(beat("look", { primitive: "scroll", kind: "read" }, ran));
     registry.bind(beat("save", { kind: "write" }, ran));
@@ -293,8 +299,8 @@ describe("确认策略：声明说了算，kind 只做兜底", () => {
     expect(asked).toEqual(["export", "transfer", "transfer"]);
   });
 
-  it("默认策略可配：danger 模式下 write 不问、danger 仍旧每次都问", async () => {
-    const registry = createRegistry({ defaultApproval: "danger" });
+  it("默认（danger 模式）：write 不问、danger 仍旧每次都问", async () => {
+    const registry = createRegistry();
     const ran: string[] = [];
     registry.bind(beat("save", { kind: "write" }, ran));
     registry.bind(beat("wipe", { kind: "danger" }, ran));
@@ -320,20 +326,24 @@ describe("确认策略：声明说了算，kind 只做兜底", () => {
     const registry = createRegistry();
     registry.bind(beat("save", { kind: "write" }, []));
 
-    expect(registry.defaultApproval).toBe("kind");
-    expect(registry.snapshot().actions[0]!.approval).toBe("ask");
-
-    registry.setDefaultApproval("danger");
+    expect(registry.defaultApproval).toBe("danger");
     expect(registry.snapshot().actions[0]!.approval).toBe("none");
+
+    registry.setDefaultApproval("kind");
+    expect(registry.snapshot().actions[0]!.approval).toBe("ask");
   });
 
   it("无确认通道：只有 approval=none 的动作能跑（fail-closed）", async () => {
-    const registry = createRegistry();
+    const registry = createRegistry({ defaultApproval: "kind" });
     const ran: string[] = [];
     registry.bind(beat("toggle", { kind: "write", confirm: false }, ran));
     registry.bind(beat("save", { kind: "write" }, ran));
 
-    const runtime = createRuntime({ registry, policy: createPolicy(null), llm: scripted([["toggle", "save"]]) });
+    const runtime = createRuntime({
+      registry,
+      policy: createPolicy(null),
+      llm: scripted([["toggle", "save"]])  // 默认模式下只有显式 confirm: false 的那个能跑
+    });
     await runtime.run("都来一遍");
 
     expect(ran).toEqual(["toggle"]);

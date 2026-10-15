@@ -12,7 +12,7 @@
 import { AgentDock } from "@pageelf/vue";
 import TodoApp from "../src/components/TodoApp.vue";
 
-const QUICK = ["把「给猫买猫粮」标记为完成，然后新增一条「周五团建」", "把已完成的待办都清掉"];
+const QUICK = ["把已完成的待办都清掉", "给我制定一天的待办计划"];
 </script>
 
 <template>

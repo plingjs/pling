@@ -128,19 +128,19 @@ export type Approval = "none" | "ask" | "ask-always";
  * 没写 `confirm` 的动作默认怎么办 —— 应用可以在配置里选（`VITE_AGENT_DEFAULT_APPROVAL`，
  * 或 `createPageelf({ agent: { config: { defaultApproval } } })`）：
  *
- *   "kind"    按风险等级（默认，fail-closed）：read 不问 / write 要问 / danger 每次都问
- *   "danger"  只有 danger 才问：write 直接执行
+ *   "danger"  （默认）只有 `danger` 才问：read / write 直接执行，不打断用户
+ *   "kind"    按风险等级，保守：read 不问 / write 要问 / danger 每次都问
  *             （适合「页面上的写操作都是可逆的小动作、不想被反复打断」的应用；
  *              代价是漏标一个破坏性动作就会静默执行 —— 那就用 `confirm: true` 标回来）
  *
  * 无论选哪个：`confirm` 永远优先，`danger` 永远每次都问。
  */
-export type DefaultApproval = "kind" | "danger";
+export type DefaultApproval = "danger" | "kind";
 
 export function resolveApproval(
   kind: Kind,
   confirm?: boolean | "always",
-  fallback: DefaultApproval = "kind",
+  fallback: DefaultApproval = "danger",
 ): Approval {
   if (confirm === false) return "none";
   if (confirm === "always") return "ask-always";

@@ -87,8 +87,8 @@ describe("v-tool 里的确认声明", () => {
     return action.approval;
   }
 
-  it("不写 = 按 kind：click 是 write → 要问", () => {
-    expect(approvalOf(`<button v-tool="{ id: 'save', desc: '保存' }">保存</button>`)).toBe("ask");
+  it("不写 = 按默认策略（danger）：click 是 write → 不打断", () => {
+    expect(approvalOf(`<button v-tool="{ id: 'save', desc: '保存' }">保存</button>`)).toBe("none");
   });
 
   it("confirm: false → 担保不问；confirm: true → 读操作也要问", () => {
@@ -105,19 +105,19 @@ describe("v-tool 里的确认声明", () => {
     );
   });
 
-  it("默认策略可配：createPageelf 的 config / <AgentDock> 的 :config 都能落到注册表", async () => {
+  it("默认策略可配：createPageelf 的 config 会落到注册表（想保守就选 kind）", async () => {
     const pageelf = createPageelf(undefined, {
       onWarn: () => {},
-      agent: { config: { defaultApproval: "danger" } },
+      agent: { config: { defaultApproval: "kind" } },
     });
     const wrapper = mount(defineComponent({ template: `<button v-tool="{ id: 'save', desc: '保存' }">保存</button>` }), {
       attachTo: document.body,
       global: { plugins: [pageelf.plugin] },
     });
 
-    expect(pageelf.registry.defaultApproval).toBe("danger");
-    // write 动作默认不问；要保命就显式 kind: 'danger' / confirm: true
-    expect(pageelf.registry.snapshot().actions[0]!.approval).toBe("none");
+    expect(pageelf.registry.defaultApproval).toBe("kind");
+    // kind 模式：write 要问；默认模式（danger）下它是 none
+    expect(pageelf.registry.snapshot().actions[0]!.approval).toBe("ask");
     wrapper.unmount();
   });
 

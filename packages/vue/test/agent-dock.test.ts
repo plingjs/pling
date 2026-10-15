@@ -168,14 +168,15 @@ describe("<AgentDock>：悬浮入口 + 自动接线", () => {
     expect(onRun).toHaveBeenCalledOnce();
   });
 
-  it("默认就是问：写动作停下来等「批准本次」，面板上没有确认开关", async () => {
+  it("声明了要问的动作：停下来等「批准本次」，面板上没有确认开关", async () => {
     const onRun = vi.fn();
     const pageelf = createPageelf({
       onWarn: () => {},
       agent: { config, llm: createReplayLlm([{ calls: [{ tool: "save" }] }, { content: "好了" }] as never) },
     });
     const Host = defineComponent({
-      template: `<div><button v-tool="{ id: 'save', desc: '保存', run: onRun }">保存</button><AgentDock /></div>`,
+      // confirm: true = 「这个写操作我要确认」（默认不问）
+      template: `<div><button v-tool="{ id: 'save', desc: '保存', confirm: true, run: onRun }">保存</button><AgentDock /></div>`,
       components: { AgentDock },
       setup: () => ({ onRun }),
     });

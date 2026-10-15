@@ -89,6 +89,22 @@ describe("demo 页面：业务 + 一个 <AgentDock />", () => {
     expect(texts(wrapper)).not.toContain("把周报发给团队");
   });
 
+  it("写操作也可以要求确认（confirm: true）：批量动作停下来等人点头", async () => {
+    // `toggle_all` 是 write（默认不问），但它一次改的是整张列表 —— 声明里写了 confirm: true
+    const { wrapper } = setup([{ calls: [{ tool: "toggle_all" }] }, { content: "好了" }]);
+    await wrapper.find(".dock__launcher").trigger("click");
+    await wrapper.find(".dock__chat .composer input").setValue("把所有待办标记为完成");
+    await wrapper.find(".dock__chat form").trigger("submit");
+
+    await waitFor(() => wrapper.find(".confirm").exists());
+    expect(wrapper.findAll("li.item.is-done")).toHaveLength(2); // 初始只有 2 条已完成，没批就什么都没做
+
+    const approve = wrapper.findAll(".confirm button").find((button) => button.text().includes("批准本次"))!;
+    await approve.trigger("click");
+
+    await waitFor(() => wrapper.findAll("li.item.is-done").length === 6);
+  });
+
   it("无害动作不问：勾选完成 / 新增一条都是直接执行", async () => {
     // 同一条任务链里 `toggle@t4` 与 `composer_*` 都声明了 `confirm: false`
     // （纯视图 / 可逆的小动作），所以全程不该出现确认面板 —— 用户不会被反复打断。

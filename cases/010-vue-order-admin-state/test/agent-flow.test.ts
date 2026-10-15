@@ -18,8 +18,12 @@ import OrderAdmin from "../src/components/OrderAdmin.vue";
  * 用脚本模型（replay）驱动 —— 循环逻辑、协议映射、权限、确认闸门全部真跑，
  * 只有「模型说什么」是录好的。这层测试不花钱、不联网、可重复。
  */
-function setup(options: { confirm?: boolean; autoReply?: boolean } = {}) {
-  const pageelf = createPageelf(undefined, { onWarn: () => {} });
+function setup(options: { confirm?: boolean; autoReply?: boolean; defaultApproval?: "kind" | "danger" } = {}) {
+  const pageelf = createPageelf(undefined, {
+    onWarn: () => {},
+    // 「按动作形状记住授权」的用例需要确认通道真的开着 → 显式要 kind 兜底
+    agent: { config: { defaultApproval: options.defaultApproval ?? "danger" } },
+  });
   const wrapper = mount(OrderAdmin, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
   const approvals = createApprovalQueue({ timeoutMs: 5_000 });
   const policy = options.confirm === false ? createPolicy(null) : createPolicy(approvals.channel);
@@ -138,7 +142,7 @@ describe("危险动作：确认闸门与 fail-closed", () => {
   });
 
   it("授权「这类动作」：批准 SO-1001 之后，审批 SO-1002 不再问", async () => {
-    const { wrapper, makeLoop, approvals, policy } = setup({ autoReply: false });
+    const { wrapper, makeLoop, approvals, policy } = setup({ autoReply: false, defaultApproval: "kind" });
     const { loop } = makeLoop([
       { calls: [{ tool: "approve@order:SO-1001" }] },
       { calls: [{ tool: "approve@order:SO-1002" }] },

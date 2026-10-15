@@ -96,12 +96,12 @@ export interface Registry {
 export interface RegistryOptions {
   /** 状态暴露的有界序列化上限（见 `sanitizeState`） */
   stateLimits?: StateLimits;
-  /** 没写 `confirm` 的动作默认怎么办，默认 `"kind"`（fail-closed） */
+  /** 没写 `confirm` 的动作默认怎么办，默认 `"danger"`（只有 danger 问） */
   defaultApproval?: DefaultApproval;
 }
 
 export function createRegistry(options: RegistryOptions = {}): Registry {
-  let defaultApproval: DefaultApproval = options.defaultApproval ?? "kind";
+  let defaultApproval: DefaultApproval = options.defaultApproval ?? "danger";
   const bindings = new Map<string, Binding>();
   const exposures = new Map<string, StateExposure>();
   const declarations = new Map<string, ScopeDeclaration>();

@@ -38,8 +38,8 @@ const QUICK = ["把「给猫买猫粮」标记为完成，然后新增一条「�
 </template>
 ```
 
-**业务逻辑一行没改**（组件和 013 的差别只有 7 处 `confirm: false` —— 那是本版新增的
-「这个动作不用问」声明，见下面「确认策略」一节），聊天入口回到 012 那种悬浮按钮 + 抽屉。
+**业务逻辑一行没改**（组件和 013 的差别只有 1 处 `confirm: true` —— 本版新增的确认声明，
+见下面「确认策略」一节），聊天入口回到 012 那种悬浮按钮 + 抽屉。
 
 ---
 
@@ -114,23 +114,23 @@ pnpm --filter @pageelf/case-014-vue-todo-dock dev
 
 | 声明 | 效果 | 什么时候用 |
 | --- | --- | --- |
-| 不写 | 按 `kind`：`read` 不问 / `write` 问（答过「总是允许」后本会话不再问）/ `danger` 每次都问 | 默认，fail-closed |
-| `confirm: false` | 担保不问 | 纯视图（筛选 / 搜索）、可逆的小动作（勾选 / 编辑 / 新增） |
-| `confirm: true` | 要问（读操作也能标） | 「导出全量数据」这类读但敏感的动作 |
+| 不写 | 按 `kind`：`read` 不问 / `write` 不问 / `danger` 每次都问 | **默认**：不打断用户 |
+| `confirm: true` | 要问（写操作 / 读操作都能标） | 「导出全量数据」「批量改整张列表」这类影响面大的动作 |
 | `confirm: "always"` | 每次都问，且不给「总是允许」 | 想把一个 `write` 提到 danger 的强度 |
+| `confirm: false` | 担保不问 | 显式表态用；默认本来就不问，所以一般不用写 |
 
-「不写」那一档的默认值本身可配：`.env.local` 里 `VITE_AGENT_DEFAULT_APPROVAL=kind`（默认）或
-`=danger`（只有 danger 问，写操作直接执行）—— 后者适合「页面上的写操作都是可逆小动作」的应用，
-代价是漏标一个破坏性动作就会静默执行。也可以写成
-`createPageelf({ agent: { config: { defaultApproval: 'danger' } } })` 或组件上 `:config`。
-`confirm` 永远优先，`danger` 永远每次都问。
+默认值是「只有 `danger` 才问」。想保守（`write` 也要问，答过「总是允许」后本会话同形状不再问）
+就配 `.env.local` 的 `VITE_AGENT_DEFAULT_APPROVAL=kind`，或
+`createPageelf({ agent: { config: { defaultApproval: 'kind' } } })` / 组件上 `:config`。
+`confirm` 永远优先，`danger` 永远每次都问 —— 这两条不随默认值变。
 
 为什么不做成面板上的复选框：那个开关的语义是**全局**的（关掉 = 连危险动作也静默执行），
 既是终端用户的「临时信任」，又和声明里的信息重复 —— 一个复选框能绕过策略，本身就是漏洞。
 
-本案例声明了 7 处 `confirm: false`（勾选 / 编辑 / 新增 / 筛选 / 搜索这类），
-`clear_completed` / `remove@id` / `reset_all` 保持默认或 `danger`：
-「把已完成的都清掉」会停下来问你，「勾掉一条再加一条」则一路做完。
+本案例只在 `toggle_all`（一次改整张列表的批量动作）上写了 `confirm: true`；
+`clear_completed` / `remove@id` / `reset_all` 是 `danger`，不用声明就每次都问。
+其余（勾选 / 编辑 / 新增 / 筛选 / 搜索）走默认 —— 不打断用户。
+「勾掉一条再加一条」一路做完，「把所有待办标记为完成」和「把已完成的都清掉」会停下来问你。
 
 ### 4. 面板上的东西（都能关掉/替换）
 

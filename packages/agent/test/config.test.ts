@@ -22,21 +22,21 @@ const config = (overrides: Partial<AgentConfig> = {}): AgentConfig => ({
   maxTokens: 512,
   systemPrompt: "你好",
   stream: true,
-  defaultApproval: "kind",
+  defaultApproval: "danger",
   limits: { ...DEFAULT_LIMITS },
   ...overrides,
 });
 
 describe("配置就是一个普通对象 + 一组环境变量", () => {
   it("未标注动作的默认确认策略可配：VITE_AGENT_DEFAULT_APPROVAL", () => {
-    expect(readAgentConfig({}).defaultApproval).toBe("kind");
-    expect(readAgentConfig({ VITE_AGENT_DEFAULT_APPROVAL: "danger" }).defaultApproval).toBe("danger");
-    // 写错一个字不该让应用起不来：退回默认（fail-closed）
-    expect(readAgentConfig({ VITE_AGENT_DEFAULT_APPROVAL: "写错了" }).defaultApproval).toBe("kind");
-    expect(resolveAgentConfig({ env: { VITE_AGENT_DEFAULT_APPROVAL: "danger" } }).defaultApproval).toBe("danger");
+    expect(readAgentConfig({}).defaultApproval).toBe("danger");
+    expect(readAgentConfig({ VITE_AGENT_DEFAULT_APPROVAL: "kind" }).defaultApproval).toBe("kind");
+    // 写错一个字不该让应用起不来：退回默认（不打断用户）
+    expect(readAgentConfig({ VITE_AGENT_DEFAULT_APPROVAL: "写错了" }).defaultApproval).toBe("danger");
+    expect(resolveAgentConfig({ env: { VITE_AGENT_DEFAULT_APPROVAL: "kind" } }).defaultApproval).toBe("kind");
     // 显式传的最优先
     expect(
-      resolveAgentConfig({ env: { VITE_AGENT_DEFAULT_APPROVAL: "danger" }, config: { defaultApproval: "kind" } })
+      resolveAgentConfig({ env: { VITE_AGENT_DEFAULT_APPROVAL: "kind" }, config: { defaultApproval: "kind" } })
         .defaultApproval,
     ).toBe("kind");
   });
