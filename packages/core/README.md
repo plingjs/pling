@@ -32,4 +32,7 @@ registry.expose({ key: "list", description: "列表状态", read: () => ({ shown
 `ACTION_UNAVAILABLE` 错误信息。这是必需的 —— 模型的世界观只有动作清单，一个按钮只是从清单里消失，
 它就会得出「这个页面没有这个功能」，然后转头告诉用户「做不到」。
 
+`unavailable` **同形状只留一条**（`remove@order:*` 是一类动作，42 行不该产生 42 条一样的原因），
+完整数量看 `unavailableTotal` —— 提示层再按形状折叠，最终只占几行 token。
+
 运行：`pnpm --filter @pageelf/core test`

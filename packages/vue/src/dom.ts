@@ -27,9 +27,9 @@ export function checkActionable(el: Element): { available: boolean; reason?: str
   // 层叠的「语义信号」：真实 UI 库打开模态时正是给背景加 inert / aria-hidden
   // （Element Plus、Ant Design 都这么做）。这一层不依赖布局，所以 jsdom 里也成立。
   const inert = el.closest("[inert]");
-  if (inert) return { available: false, reason: `元素在 inert 子树里，被 ${describeElement(inert)} 禁用` };
+  if (inert) return { available: false, reason: `元素在 inert 子树里，被 ${describeElement(inert)}禁用` };
   const ariaHidden = el.closest('[aria-hidden="true"]');
-  if (ariaHidden) return { available: false, reason: `元素在 aria-hidden 子树里，被 ${describeElement(ariaHidden)} 隐藏` };
+  if (ariaHidden) return { available: false, reason: `元素在 aria-hidden 子树里，被 ${describeElement(ariaHidden)}隐藏` };
   const hiddenAttr = el.closest("[hidden]");
   if (hiddenAttr) return { available: false, reason: `元素被 hidden 属性隐藏（${describeElement(hiddenAttr)}）` };
 

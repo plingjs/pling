@@ -5,10 +5,10 @@ pageelf 的 **Vue 适配器**。职责是把 Vue 的「挂载 / 卸载 / 响应�
 | 模块 | 职责 |
 | --- | --- |
 | `directive.ts` | `createPageelf()` / `usePageelf()` / `v-tool` / `v-scope` |
-| `scope.ts` | 作用域与可见性：容器声明、IntersectionObserver 自动裁剪、探索动作 |
+| `scope.ts` | 作用域与可见性：容器声明、IntersectionObserver 自动裁剪、探索动作、**层叠命中测试**（`coverOf`） |
 | `target.ts` | 动作目标解析（内层原生元素自动定位 / `target` 消歧 / 注册期告警） |
 | `state.ts` | `useAgentState()`：一行声明状态暴露（只读视图，随组件 / effectScope 注销） |
-| `dom.ts` | 框架无关的 DOM 原语执行 |
+| `dom.ts` | 框架无关的 DOM 原语执行 + **元素可用性判定**（`disabled` / `display:none` / 祖先 `inert`·`aria-hidden`·`hidden`，都带原因）+ `describeElement` |
 | `adapter.ts` | **遗留**（001 时代）：已收敛成主路径之上的**兼容薄壳**（同一个 `PAGEELF_KEY`，旧的双注入 key 坑消失）；新代码用 `v-tool` / `useAgentState` |
 | `components/AgentPanel.vue` | 通用调试面板：动作 / 区域裁剪 / **模型看到的页面状态**（`stateViews`，含开发者写的说明） |
 | `components/AgentChat.vue` | 问答入口（渲染 `@pageelf/agent` 的事件流 + 确认闸门，纯展示） |
@@ -116,6 +116,28 @@ import { AgentDock } from "@pageelf/vue";
 原因会出现在两处：快照的 `unavailable` 段（模型看得到「存在 + 为什么」），
 以及执行时的 `ACTION_UNAVAILABLE` 错误里。框架自己看出来的原因（`disabled` / `display: none` /
 已从页面移除）也走同一条路。
+
+### 遮罩与弹窗（层叠）：弹窗开着时，底下的动作点不到
+
+以前这是框架的一个真 bug：遮罩下的按钮几何上还在视口里 → 判成「可操作」→ 模型调用它时
+框架走的是 `element.click()`（合成事件，绕过命中测试）→ **真的生效了**，而人点同一处只会点到遮罩。
+
+现在两层判据，都不用写业务逻辑：
+
+```vue
+<!-- ① 弹窗打开时给背景加 inert + aria-hidden（真实 UI 库本来就这么做）→ 语义信号，不依赖布局 -->
+<section class="admin" :inert="editing ? true : undefined" :aria-hidden="editing ? 'true' : undefined">
+  ...原页面...
+</section>
+<EditDialog :order="editing" @save="saveEdit" @cancel="cancelEdit" />
+
+<!-- ② 弹窗自己的元素照常写 v-tool —— 它没被盖住，所以照常可用（这就是「活动层」） -->
+```
+
+判据②是几何的：元素中心点做命中测试（`scopes.coverOf`，默认 `document.elementFromPoint`），
+命中的不是自己 / 后代 / 祖先就算被盖住。**判不了就不判**（没有布局能力、尺寸为 0、中心在视口外），
+宁可不说，也不能把满屏动作误判成不可用。没有 `elementFromPoint` 的环境用
+`createPageelf(undefined, { scopes: { hitTest } })` 注入。
 
 ```ts
 // 组件里一行：模型每轮都会看到这几个值

@@ -365,7 +365,8 @@ export function createPageelf(
           description: `把页面滚动到「${label}」区域（该区域当前不在视口内时使用）`,
           kind: "read",
         },
-        isAvailable: () => !scopes.isScopeInView(id),
+        isAvailable: () =>
+          scopes.isScopeInView(id) ? { available: false, reason: `「${label}」区域当前已经在视口内，不用滚动` } : true,
         run: async () => {
           if (typeof el.scrollIntoView === "function") el.scrollIntoView({ block: "center", behavior: "smooth" });
         },
@@ -391,7 +392,11 @@ export function createPageelf(
             required: [],
           },
         },
-        isAvailable: () => scopes.isScopeInView(id) && scopes.hasMore(id),
+        isAvailable: () => {
+          if (!scopes.isScopeInView(id)) return { available: false, reason: `「${label}」区域当前不在视口内，先把它滚进来` };
+          if (!scopes.hasMore(id)) return { available: false, reason: `「${label}」区域的内容已经全部展示出来了` };
+          return true;
+        },
         run: async (args) => {
           const direction = args.direction === "prev" ? -1 : 1;
           const container = el as HTMLElement;

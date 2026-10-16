@@ -40,6 +40,7 @@ scripts/    仓库守卫脚本           边界检查：框架不碰业务、业
 | **迁移成本量化**（无新框架能力）：存量项目接入要动几个文件 / 几行，用脚本量出来 | 011 |
 | **最小闭环**：接入 2 行 + 每元素一个 `v-tool`，聊天里一句话多步操作页面；`v-tool` 字符串简写 | 013 |
 | **接入成本收敛**：配置与会话接线进框架（`config.ts` / `runtime.ts`），页面里只剩一个 `<AgentDock />` 标签 | 014 |
+| **层叠（S1②③）**：遮罩下的动作不可用且**原因可读**（祖先 `inert` / `aria-hidden` / `hidden` + 命中测试） | 015 |
 
 ## cases/ —— 业务案例
 
@@ -52,6 +53,7 @@ scripts/    仓库守卫脚本           边界检查：框架不碰业务、业
 | 012 | `cases/012-vue-todo-complete` | **基线对照 + 首次接入**：完整版 Todo（新增 / 勾选 / 内联编辑 / 删除 / 批量 / 筛选 / 搜索 / 优先级 / 持久化）保持零框架改动；外面加一层**纯聊天**入口（`agent.config.ts` 配模型，会话不绑页面） | `@pageelf/agent`（`createOpenAiLlm` + `createLlmChain` + `createLocalSession` 聊天模式）；**不含** `@pageelf/vue` | 已完成（56 测试 + 教程） |
 | 013 | `cases/013-vue-todo-agent` | **最小闭环**：012 的业务原样（逻辑零改动），4 个组件加 `v-tool`；聊天里一句话 → 连续多步 → 业务真的改变 | `@pageelf/vue`（`v-tool` + `AgentChat`）+ `@pageelf/agent`（`registry` + 确认闸门） | 已完成（57 测试 + 教程） |
 | 014 | `cases/014-vue-todo-dock` | **接入成本收敛**：013 的业务原样（逻辑零改动，只多了 1 处 `confirm: true` 声明），把 `App.vue` 里的接线搬进框架 —— 页面里只剩一个 `<AgentDock />`；入口回到悬浮按钮 + 抽屉 | `@pageelf/vue` 的 `<AgentDock>` + `@pageelf/agent` 的 `createAgentRuntime` / `resolveAgentConfig` + **声明式确认**（`v-tool` 的 `confirm`） | 已完成（52 测试 + 教程；真模型 2 个默认跳过） |
+| 015 | `cases/015-vue-order-admin-overlay` | **层叠**：010 的业务 + 一个真实编辑弹窗。弹窗打开时底层整片页面的动作不可用（连搜索 / 筛选也被盖住），原因可读；弹窗自己的动作照常可用 | `inert` / `aria-hidden` 语义信号 + `scopes.coverOf` 命中测试 + 快照 `unavailable`（同形状折叠）+ `v-tool` 的 `available` | 已完成（31 测试 + 教程） |
 
 > 014 量的是**应用侧还得写多少**：`main.ts` 2 行 + 页面里 1 个标签；013 的
 > `src/agent/session.ts` 与 `agent.config.ts`（合计 ~280 行）都进了框架。
@@ -127,6 +129,8 @@ scripts/    仓库守卫脚本           边界检查：框架不碰业务、业
 - **行内动作只暴露给「此刻可见」的行**：42 行列表默认只暴露 9 行（18 个行内动作），想操作特定行要先搜索 / 滚动把它带进可见区（009 的脚本任务因此都写成「先搜索、再操作」）。可见性已从「观察器回调缓存」改成**同步几何判定**（`packages/vue/src/scope.ts`，观察器只负责通知）：实测发现元素被复用 / 移动后缓存会过期，导致模型「刚搜出来就操作」拿到 `ACTION_NOT_FOUND`（3 次里挂 1 次）。另外循环每轮取快照前会 `await settle()`（默认一轮宏任务 + 一帧）等 Vue 把 DOM 更新落地。
 - **授权粒度可配置**：目前「始终允许」按动作形状记（`approve@order:`）；后续可加「按 kind 全量授权」档位（对应 Qwen Code 的 `ApprovalMode.AUTO_EDIT`）。
 - **确认闸门没有倒计时 UI**：超时按拒绝处理（逻辑已测），但面板不显示剩余时间。
-- **层叠（模态 / 抽屉 / 下拉）还没做（`docs/PERCEPTION-01.md` 的 S1②③）**：遮罩下的元素几何上「可见」，
-  会被判成可操作，点下去实际点到遮罩。已完成的是 S1①：不可用的动作**带原因**进快照与错误
-  （`Binding.isAvailable()` 可返回 `{ available: false, reason }`，`v-tool` 有 `available: () => boolean | string`）。
+- ~~**层叠（模态 / 抽屉 / 下拉）**~~ → **015 已做**：遮罩下的元素以前几何上「可见」、会被判成可操作
+  （点下去实际点到遮罩，而 `element.click()` 又真的生效，于是 agent 做到了人做不到的事）。
+  现在靠两层判据判成「存在但不可用 + 原因」：语义信号（祖先 `inert` / `aria-hidden` / `hidden`，
+  真实 UI 库打开模态就这么干）与几何信号（命中测试 `scopes.coverOf`）。**还没做的**：
+  跨 iframe / shadow DOM，以及「框架替你把弹窗关掉」（现在只如实告知，关弹窗由模型自己做）。

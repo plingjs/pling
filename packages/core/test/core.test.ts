@@ -394,10 +394,27 @@ describe("不可用的动作：不进清单，但要说清「存在 + 为什么�
     ]);
   });
 
-  it("快照带上限：不可用动作用 O(行 × 动作) 增长，不能无限塞给模型", () => {
+  it("同形状只留一条：42 行列表不该产生 42 条一模一样的原因", () => {
+    const registry = createRegistry();
+    for (let i = 0; i < 42; i += 1) {
+      registry.bind(
+        makeBinding({
+          descriptor: { id: `remove@row:r${i}`, primitive: "click", description: "删除这一行" },
+          isAvailable: () => ({ available: false, reason: "先选中一行" }),
+        }),
+      );
+    }
+
+    const snapshot = registry.snapshot();
+    expect(snapshot.unavailable).toHaveLength(1);
+    expect(snapshot.unavailable[0]).toMatchObject({ id: "remove@row:r0", reason: "先选中一行" });
+    expect(snapshot.unavailableTotal).toBe(42); // 数量仍然如实
+  });
+
+  it("形状很多时才有上限：封顶在 MAX_UNAVAILABLE_IN_SNAPSHOT", () => {
     const registry = createRegistry();
     for (let i = 0; i < MAX_UNAVAILABLE_IN_SNAPSHOT + 5; i += 1) {
-      registry.bind(makeBinding({ descriptor: { id: `remove@row:r${i}`, primitive: "click", description: "删除这一行" }, isAvailable: () => false }));
+      registry.bind(makeBinding({ descriptor: { id: `act_${i}`, primitive: "click", description: `动作 ${i}` }, isAvailable: () => false }));
     }
 
     const snapshot = registry.snapshot();

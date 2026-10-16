@@ -1,4 +1,5 @@
 import { ActionError } from "./errors";
+import { actionShapeOf } from "./ids";
 import type { LlmToolSchema } from "./llm";
 import { mergeParams } from "./primitives";
 import { sanitizeState, type StateLimits } from "./state";
@@ -68,7 +69,7 @@ export interface UnavailableView {
   reason?: string;
 }
 
-/** 快照里最多带几个不可用动作（再多也折叠不出新信息，见 renderUnavailable） */
+/** 快照里最多带几**类**不可用动作（同一形状只占一个名额，见 snapshot()） */
 export const MAX_UNAVAILABLE_IN_SNAPSHOT = 20;
 
 /** 页面快照：交给模型的「世界观」——当前可用的动作 + 暴露的状态 + 区域裁剪情况 */
@@ -81,8 +82,9 @@ export interface Snapshot {
   /** 已声明且可用的动作总数（未做任何裁剪），用于观察裁剪效果 */
   total: number;
   /**
-   * 已声明但此刻不可用的动作（是否带原因由声明方决定）。
-   * 有长度上限（`MAX_UNAVAILABLE_IN_SNAPSHOT`），完整数量看 `unavailableTotal`。
+   * 已声明但此刻不可用的动作（是否带原因由声明方决定）。**同一形状只留一条**
+   * （`remove@order:*` 是同一类动作，42 行不该产生 42 条一模一样的原因）；
+   * 有长度上限 `MAX_UNAVAILABLE_IN_SNAPSHOT`，完整数量看 `unavailableTotal`。
    */
   unavailable: UnavailableView[];
   /** 不可用动作的总数（含没进上面那个列表的） */
@@ -206,6 +208,7 @@ export function createRegistry(options: RegistryOptions = {}): Registry {
       const actions: ActionView[] = [];
       const stats = new Map<string, { total: number; visible: number }>();
       const unavailable: UnavailableView[] = [];
+      const unavailableShapes = new Set<string>();
       let total = 0;
       let unavailableTotal = 0;
 
@@ -213,7 +216,11 @@ export function createRegistry(options: RegistryOptions = {}): Registry {
         const availability = readAvailability(binding.isAvailable());
         if (!availability.available) {
           unavailableTotal += 1;
-          if (unavailable.length < MAX_UNAVAILABLE_IN_SNAPSHOT) {
+          // 同形状只留一条：42 行列表被遮罩盖住时是 126 个「一样的原因」，
+          // 全带上是纯浪费 —— 真正有用的信息是「这一**类**动作用不了，因为 X」。
+          const shape = actionShapeOf(binding.descriptor.id);
+          if (unavailable.length < MAX_UNAVAILABLE_IN_SNAPSHOT && !unavailableShapes.has(shape)) {
+            unavailableShapes.add(shape);
             unavailable.push({
               id: binding.descriptor.id,
               description: binding.descriptor.description,
