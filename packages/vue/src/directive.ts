@@ -1,5 +1,5 @@
 import { inject, type App, type Directive, type InjectionKey } from "vue";
-import { checkActionable, performPrimitive } from "./dom";
+import { checkActionable, describeElement, performPrimitive } from "./dom";
 import {
   createRegistry,
   resolveKind,
@@ -11,7 +11,7 @@ import {
 } from "@pageelf/core";
 import { resolveAgentConfig, type AgentConfigOverrides, type AgentRuntimeOptions } from "@pageelf/agent";
 import { readViteEnv } from "./env";
-import { createScopeController, nearestScope, type ScopeController } from "./scope";
+import { createScopeController, nearestScope, type ScopeController, type ScopeControllerOptions } from "./scope";
 import { resolveTarget, targetWarning } from "./target";
 
 export interface ToolOptions {
@@ -82,6 +82,11 @@ export interface PageelfOptions {
   onWarn?: (message: string) => void;
   /** 用自己的注册表（老写法是第一个参数直接传 registry） */
   registry?: Registry;
+  /**
+   * 可见性 / 层叠判定的注入点（`ScopeControllerOptions`）。
+   * 绝大多数项目不用写；测试与特殊渲染环境（没有 `elementFromPoint`）用它注入命中测试。
+   */
+  scopes?: ScopeControllerOptions;
   /** 问答入口的接线（见 `AgentSetup`） */
   agent?: AgentSetup;
 }
@@ -205,7 +210,7 @@ export function createPageelf(
     resolveAgentConfig({ env: readViteEnv(), config: pageelfOptions.agent?.config }).defaultApproval,
   );
 
-  const scopes = createScopeController();
+  const scopes = createScopeController(pageelfOptions.scopes);
   scopes.onChange(() => registry.setAutoScopes(scopes.activeScopes()));
 
   function unregister(el: Element): void {
@@ -286,6 +291,9 @@ export function createPageelf(
             const target = checkActionable(resolution.element);
             if (!target.available) return target;
           }
+          // 层叠：几何上在视口里、但被遮罩 / 弹窗压住 —— 点下去会点到别人（浏览器实测的经典翻车）
+          const cover = scopes.coverOf(currentTarget());
+          if (cover) return { available: false, reason: `被 ${describeElement(cover)}盖住（可能是打开的弹窗或遮罩）` };
           const declared = options.available?.();
           if (typeof declared === "string") return { available: false, reason: declared };
           if (declared === false) return { available: false, reason: "当前不满足这个动作的前置条件" };

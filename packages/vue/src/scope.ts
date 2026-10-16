@@ -48,9 +48,17 @@ export interface ScopeControllerOptions {
   /**
    * 可见性判定的真相来源：
    *   `"geometry"`（浏览器默认）—— 同步按几何位置判定；观察器只负责「变了就广播」。
-   *   `"observer"`（无布局环境默认）—— 沿用观察器回调缓存（jsdom、注入假观察器的测试）。
+  *   `"observer"`（无布局环境默认）—— 沿用观察器回调缓存（jsdom、注入假观察器的测试）。
    */
   visibility?: "geometry" | "observer";
+  /**
+   * 命中测试：某个视口坐标上最顶层的元素是谁（默认用 `document.elementFromPoint`）。
+   *
+   * 层叠判定必须用它，而不是「元素自己的矩形有没有相交」—— 遮罩盖在上面时，
+   * 被遮住的元素**几何上仍然在视口里**。命中测试才是浏览器里「点下去会点到谁」的真相。
+   * 显式注入它同时也表示「这个环境有布局」，因此在 jsdom 测试里也能验证层叠逻辑。
+   */
+  hitTest?: (x: number, y: number) => Element | null;
 }
 
 export interface ScopeController {
@@ -62,6 +70,11 @@ export interface ScopeController {
   isDeclared(scope: string): boolean;
   /** 该元素此刻是否在容器可视区内（未被观察过的元素默认可见） */
   isVisible(el: Element): boolean;
+  /**
+   * 该元素此刻是否被别人盖住（打开的弹窗 / 遮罩 / 悬浮层）。
+   * 盖住时返回那个元素（用来写原因），没被盖住 / 判不了时返回 null。
+   */
+  coverOf(el: Element): Element | null;
   /** 该作用域容器此刻是否在页面视口内 */
   isScopeInView(scope: string): boolean;
   /** 该作用域内是否还有没进入可视区的元素 */
@@ -98,9 +111,17 @@ export function createScopeController(options: ScopeControllerOptions = {}): Sco
   // 惰性求值：等真正要判可见性时，body 一定在了
   let geometryMode: boolean | null = options.visibility ? options.visibility === "geometry" : null;
   function useGeometry(): boolean {
-    if (geometryMode === null) geometryMode = Ctor !== null && hasLayout();
+    // 注入了命中测试 = 调用方保证这里有布局（jsdom 测试走这条路）
+    if (geometryMode === null) geometryMode = options.hitTest !== undefined || (Ctor !== null && hasLayout());
     return geometryMode;
   }
+
+  const hitTest =
+    options.hitTest ??
+    ((x: number, y: number): Element | null => {
+      const doc = (globalThis as { document?: Document }).document;
+      return typeof doc?.elementFromPoint === "function" ? doc.elementFromPoint(x, y) : null;
+    });
 
   const listeners = new Set<() => void>();
   /** scope id → 容器元素 */
@@ -146,6 +167,33 @@ export function createScopeController(options: ScopeControllerOptions = {}): Sco
     const width = view?.innerWidth ?? 0;
     if (height === 0 && width === 0) return true; // 没有视口概念 → 视为在视口内
     return r.bottom > 0 && r.top < height && r.right > 0 && r.left < width;
+  }
+
+  /**
+   * 层叠判定：「点下去会点到谁」。
+   *
+   * 拿元素中心点做命中测试：命中的是自己 / 自己的后代（比如按钮里套着 span）/ 自己的祖先
+   * （自定义组件根元素套着真正的原生元素）都算没被盖住；命中别的元素就是被盖住了 ——
+   * 典型是弹窗的遮罩。这一条是几何判定的补充，几何判定解决不了「在视口里但被压住」。
+   *
+   * 判不了就返回 null（不臆断）：
+   *   · 没有布局能力（jsdom 且没注入 hitTest）；
+   *   · 元素尺寸为 0（交给可见性裁剪）；
+   *   · 中心点不在视口内（滚出屏幕的元素，也交给可见性裁剪）。
+   */
+  function coverOfNow(el: Element): Element | null {
+    if (!useGeometry()) return null;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const view = el.ownerDocument?.defaultView;
+    if (view && (x < 0 || y < 0 || x > view.innerWidth || y > view.innerHeight)) return null;
+
+    const hit = hitTest(x, y);
+    if (!hit || hit === el || el.contains(hit) || hit.contains(el)) return null;
+    return hit;
   }
 
   function visibleNow(el: Element): boolean {
@@ -271,6 +319,8 @@ export function createScopeController(options: ScopeControllerOptions = {}): Sco
     },
 
     isVisible: visibleNow,
+
+    coverOf: coverOfNow,
 
     isScopeInView: scopeInViewNow,
 
