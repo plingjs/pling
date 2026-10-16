@@ -33,7 +33,7 @@
 ```bash
 pnpm install
 pnpm --filter @pageelf/case-015-vue-order-admin-overlay dev     # 打开 /demo/
-pnpm --filter @pageelf/case-015-vue-order-admin-overlay test    # 31 个用例
+pnpm --filter @pageelf/case-015-vue-order-admin-overlay test    # 42 个用例
 ```
 
 业务侧的全部改动只有两处（都在 `src/components/OrderAdmin.vue`）：
@@ -54,13 +54,36 @@ pnpm --filter @pageelf/case-015-vue-order-admin-overlay test    # 31 个用例
 <button @click="emit('save', note)" v-tool="{ id: 'dialog_save', desc: `保存 ${order.id} 的修改并关闭弹窗` }">保存</button>
 ```
 
-打开弹窗，看右栏第二行读数：底下的行内动作、连顶部的搜索 / 筛选 / 排序，全部变成
+打开弹窗，看演示控制台里「存在但不可用」那行读数：底下的行内动作、连顶部的搜索 / 筛选 / 排序，全部变成
 「存在但不可用」，原因是「元素在 inert 子树里，被 `<section.admin>` 禁用」。
 
-右栏的表演示模式是**脚本模型**（replay）驱动的，所以它读不懂语义、只能做替换：
+页面这一版的接线只剩一个标签（`demo/App.vue`）：
+
+```vue
+<OrderAdmin />
+<DemoConsole v-model:gate-enabled="gateEnabled" />   <!-- 讲课用的读数，删掉不影响业务 -->
+<AgentDock
+  title="让 agent 操作这个页面"
+  :quick="tasks.map((task) => task.label)"
+  :llm="llm"
+  :config="config"
+  :gate="() => gateEnabled"
+  @event="onEvent"
+/>
+```
+
+`DemoConsole.vue` 里是「模型此刻看到的状态」「存在但不可用的动作」「业务自己的审计日志」——
+**演示脚手架**，不是产品界面也不是业务代码。浮窗（`<AgentDock>`）里两个页签：
+**对话**（默认）与**最近操作**（框架从会话事件流里读出来的动作清单，一次一行，成功 / 失败都在）。
+两边看到的是同一批动作：浮窗那份是**框架视角**，`DemoConsole` 里的审计是**业务视角**
+（`recordActivity`，要上报 / 落库就接这里）。
+
+演示模式是**脚本模型**（replay）驱动的，所以它读不懂语义、只能做替换：
 你在这句话里给的订单号和备注文本会被替换进脚本（`demo/replay-args.ts`，有单测盯着）。
-脚本步骤之间留了约 0.6 秒的停顿 —— 否则弹窗唰地开完又关掉，人根本看不清
-（真模型不用这一步，它每一轮本来就有网络往返的延迟）。
+节奏在 `demo/pacing.ts` 里：脚本模型每次调用前停 600 ms（跨轮的「思考时间」，
+真模型不用这一步），两步动作之间至少隔 500 ms（交给**框架**的
+`LoopOptions.minActionIntervalMs` / `VITE_AGENT_MIN_ACTION_INTERVAL_MS`）——
+否则弹窗唰地开完又关掉，人根本看不清。测试把这两个数调成 0，同一条路径瞬间跑完。
 
 ## 详细功能
 

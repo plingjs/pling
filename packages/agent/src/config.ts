@@ -241,14 +241,23 @@ const FIX_HINT =
  *
  * 走相对路径（`/llm/v1`）时不需要 apiKey：请求先到 dev server 再转发，密钥留在服务端。
  * 这正是将来的薄 Node 层形态。
+ *
+ * `hasLlm`：应用自己注入了模型（脚本模型 / 走自己的薄 Node 层 / 无网络的演示）时，
+ * `baseUrl` / `apiKey` **都不需要** —— 压根没有「连哪儿」这回事。此时 `model` 只是个
+ * 显示与遥测用的标签，可以留空。限额该校验还是要校验。
  */
-export function describeAgentConfig(config: AgentConfig, options: { fixHint?: string } = {}): ConfigReadiness {
+export function describeAgentConfig(
+  config: AgentConfig,
+  options: { fixHint?: string; hasLlm?: boolean } = {},
+): ConfigReadiness {
   const hint = options.fixHint ?? FIX_HINT;
   const key = AGENT_ENV_KEYS;
-  if (!config.baseUrl) return { ready: false, hint: `没有配置模型地址（${key.baseUrl}）。${hint}` };
-  if (!config.model) return { ready: false, hint: `没有配置模型名（${key.model}）。${hint}` };
-  if (/^https?:\/\//i.test(config.baseUrl) && !config.apiKey) {
-    return { ready: false, hint: `直连 ${config.baseUrl} 需要 apiKey，但 ${key.apiKey} 是空的。${hint}` };
+  if (!options.hasLlm) {
+    if (!config.baseUrl) return { ready: false, hint: `没有配置模型地址（${key.baseUrl}）。${hint}` };
+    if (!config.model) return { ready: false, hint: `没有配置模型名（${key.model}）。${hint}` };
+    if (/^https?:\/\//i.test(config.baseUrl) && !config.apiKey) {
+      return { ready: false, hint: `直连 ${config.baseUrl} 需要 apiKey，但 ${key.apiKey} 是空的。${hint}` };
+    }
   }
   const problems = checkAgentLimits(config.limits);
   if (problems.length) return { ready: false, hint: `限额配置有问题：${problems.join("；")}。${hint}` };

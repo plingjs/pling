@@ -92,7 +92,8 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
     telemetry,
     config,
     model: config.model,
-    readiness: describeAgentConfig(config),
+    // 注入了模型就不要求 baseUrl / apiKey：没有「连哪儿」这回事（脚本模型 / 自己的薄 Node 层 / 无网络演示）
+    readiness: describeAgentConfig(config, { hasLlm: Boolean(options.llm) }),
     limits: config.limits,
     session: createLocalSession({
       ...(options.id ? { id: options.id } : {}),

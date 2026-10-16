@@ -118,6 +118,17 @@ describe("配置能不能用：不静默失败", () => {
     expect(describeAgentConfig(config())).toEqual({ ready: true, hint: "" });
     expect(describeAgentConfig(config({ baseUrl: "" }), { fixHint: "去看 README" }).hint).toContain("去看 README");
   });
+
+  it("注入了模型就不要求 baseUrl / apiKey（脚本模型 / 自己的薄 Node 层 / 无网络演示）", () => {
+    const bare = { baseUrl: "", model: "", apiKey: "" };
+    expect(describeAgentConfig(config(bare), { hasLlm: true })).toEqual({ ready: true, hint: "" });
+    // 没注入时该报的还是要报（别把这个开关变成「什么都放行」）
+    expect(describeAgentConfig(config(bare)).ready).toBe(false);
+    // 限额校验不受影响
+    const broken = describeAgentConfig(config({ ...bare, limits: { ...DEFAULT_LIMITS, maxTurns: 0 } }), { hasLlm: true });
+    expect(broken.ready).toBe(false);
+    expect(broken.hint).toContain("VITE_AGENT_MAX_TURNS");
+  });
 });
 
 describe("限额：五个数字，全部可配", () => {

@@ -136,6 +136,14 @@ describe("会话接线：一份配置 → 一条能用的会话", () => {
     expect(runtime.model).toBe("");
   });
 
+  it("注入了模型：一条 baseUrl 都不配也算就绪（脚本演示 / 自建薄 Node 层的形态）", () => {
+    const runtime = createAgentRuntime({
+      config: config({ baseUrl: "", model: "", apiKey: "" }),
+      llm: async () => ({ content: "好" }),
+    });
+    expect(runtime.readiness).toEqual({ ready: true, hint: "" });
+  });
+
   it("限额原样交给框架：填多小就压多小（这里只是确认它真的被用上了）", async () => {
     const runtime = createAgentRuntime({
       config: config({
