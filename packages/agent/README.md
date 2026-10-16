@@ -56,6 +56,12 @@ const session = createLocalSession({
 
 其中 `defaultApproval`（`VITE_AGENT_DEFAULT_APPROVAL=danger|kind`，默认 `danger`）决定**没写 `confirm` 的动作默认问不问**，
 是声明期设定：适配器读出来落到注册表上（`registry.setDefaultApproval`），不是运行时开关。
+
+`minActionIntervalMs`（`VITE_AGENT_MIN_ACTION_INTERVAL_MS`，默认 `0`）是**两次动作之间的最小间隔**：
+跨轮本来就有模型往返的延迟，但**同一批**里的动作（一次响应里的多个调用，比如「填备注 → 保存」）
+只隔一帧 —— 弹窗会「唰」地开完又关，人根本看不清发生了什么。填 300–800 比较像人在操作。
+**步 = 一次动作调用**，不是一次模型调用；每次 `send()` 的第一个动作**不等**（点了立刻要有反应），
+取消时立刻放行（用户都说停了，没必要等完）。只影响动作执行，不影响模型调用。
 ```
 
 - `readAgentConfig(env)` / `readAgentLimits(env)`：纯函数（浏览器读 `import.meta.env`，Node 读 `process.env`）；

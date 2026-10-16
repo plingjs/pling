@@ -246,4 +246,48 @@ describe("<AgentDock>：悬浮入口 + 自动接线", () => {
     expect(events.filter((event) => event.type === "tool_result").map((event) => event.id)).toEqual(["save"]);
     expect(events.at(-1)).toMatchObject({ type: "final", text: "好了" });
   });
+
+  it("「最近操作」页签：框架自己记每一步 —— 成功 / 失败都在，业务不用再接线", async () => {
+    const onRun = vi.fn();
+    const { wrapper } = setup({
+      host: { onRun },
+      // 一次成功（save）+ 一次模型猜错（ghost 不在动作清单里）：两种都要留痕
+      turns: [{ calls: [{ tool: "save" }, { tool: "ghost" }] }, { content: "做完了。" }],
+    });
+
+    await launcher(wrapper).trigger("click");
+    await say(wrapper, "保存一下");
+    await waitFor(() => wrapper.find(".dock__chat").text().includes("做完了。"));
+
+    // 徽标：两次动作，其中一次失败 → 标红
+    const badge = wrapper.find(".dock__tabs .dock__badge");
+    expect(badge.text()).toBe("2");
+    expect(badge.classes()).toContain("is-bad");
+
+    // 切到「最近操作」：对话区让位，动作一条一行
+    const activityTab = wrapper.findAll(".dock__tabs button").find((button) => button.text().includes("最近操作"))!;
+    await activityTab.trigger("click");
+    expect(wrapper.find(".dock__chat").exists()).toBe(false);
+
+    const rows = wrapper.findAll(".dock__activity li");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]!.text()).toContain("save");
+    expect(rows[0]!.text()).toContain("成功");
+    expect(rows[1]!.text()).toContain("ghost");
+    expect(rows[1]!.text()).toContain("失败");
+    expect(rows[1]!.find(".dock__state").classes()).toContain("is-bad");
+
+    // 切回来，聊天记录还在（页签只是换视图，不是另一条会话）
+    await wrapper.findAll(".dock__tabs button").find((button) => button.text().includes("对话"))!.trigger("click");
+    expect(wrapper.find(".dock__chat").text()).toContain("做完了。");
+  });
+
+  it("「最近操作」页签：还没有动作时给出解释，而不是空白", async () => {
+    const { wrapper } = setup();
+    await launcher(wrapper).trigger("click");
+    await wrapper.findAll(".dock__tabs button").find((button) => button.text().includes("最近操作"))!.trigger("click");
+
+    expect(wrapper.findAll(".dock__tabs .dock__badge")).toHaveLength(0);
+    expect(wrapper.find(".dock__activity").text()).toContain("还没有动作");
+  });
 });

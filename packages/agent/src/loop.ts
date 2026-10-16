@@ -42,6 +42,8 @@ const EMPTY_SNAPSHOT: Snapshot = {
 const NUDGE = "请直接给出最终回答，不要再调用动作。";
 const MAX_TURNS_NOTICE = "（已达到最大轮数，任务未在限定步数内完成）";
 
+const defaultSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
 export interface LoopOptions {
   /**
    * 页面注册表。**不传就是纯聊天**：不组装页面上下文、不注入动作、也不等页面落定。
@@ -71,6 +73,18 @@ export interface LoopOptions {
    * 见 `defaultSettle` 的注释：这是浏览器实测出来的竞态。
    */
   settle?: () => Promise<void>;
+  /**
+   * 两次动作之间至少隔多久（毫秒，默认 0 = 不等）—— 「人性化延迟」。
+   *
+   * 步 = **一次动作调用**。跨轮之间本来就有模型往返的延迟，但**同一批**里的动作
+   * （一次模型响应里的多个调用）只隔了一帧 —— 弹窗会「唰」地开完又关，人根本看不清
+   * （015 的真实反馈）。这里补上那点「别快得不像人」的时间。
+   *
+   * 本次 run 的第一个动作**不等**：点了按钮立刻有反应，否则会觉得「没点动」。
+   */
+  minActionIntervalMs?: number;
+  /** 睡眠实现（测试注入假实现，避免真的等） */
+  sleep?: (ms: number) => Promise<void>;
   /** 返回 true 表示请求取消（在下一个安全点退出）。要打断**在飞**的请求用 `loop.abort()` */
   shouldStop?: () => boolean;
   observe?: (id: string, args: Record<string, unknown>) => void | Promise<void>;
@@ -123,6 +137,8 @@ export function createAgentLoop(options: LoopOptions): AgentLoop {
     errorBudget = DEFAULT_ERROR_BUDGET,
     maxNudges = DEFAULT_MAX_NUDGES,
     settle = defaultSettle,
+    minActionIntervalMs = 0,
+    sleep = defaultSleep,
     shouldStop,
     observe,
     onEvent,
@@ -142,6 +158,26 @@ export function createAgentLoop(options: LoopOptions): AgentLoop {
 
   /** 该停了吗：外部要求（shouldStop）或本实例被 abort() */
   const stopped = (): boolean => aborted || (shouldStop?.() ?? false);
+
+  /**
+   * 「人性化延迟」的状态：上一次动作**结束**的时刻（本次 run 内）。
+   * `null` = 这次 run 还没做过动作 —— 第一个动作不等，点了立刻有反应。
+   */
+  let lastActionAt: number | null = null;
+
+  /**
+   * 等够最小间隔再执行下一个动作。
+   * 取消（`abort()`）时立刻放行：用户都说停了，没必要再等完这点时间。
+   */
+  async function pace(signal: AbortSignal): Promise<void> {
+    if (minActionIntervalMs <= 0 || lastActionAt === null) return;
+    const wait = lastActionAt + minActionIntervalMs - now();
+    if (wait <= 0) return;
+    await Promise.race([
+      sleep(wait),
+      new Promise<void>((resolve) => signal.addEventListener("abort", () => resolve(), { once: true })),
+    ]);
+  }
 
   const emit = (event: SessionEvent): void => {
     onEvent?.(event);
@@ -253,7 +289,11 @@ export function createAgentLoop(options: LoopOptions): AgentLoop {
       return { error: { code: "HOOK_BLOCKED", message: `动作 ${id} 被拦截: ${reason}` } };
     }
 
+    // 「人性化延迟」：同一批里的第二个动作不要贴着上一个的尾巴执行（见 LoopOptions.minActionIntervalMs）
+    await pace(controller?.signal ?? new AbortController().signal);
+
     const result = withActionableHint(await executor.execute(id, call.arguments), current);
+    lastActionAt = now();
     await hooks.firePostToolUse({ id, tool: call.name, args, turn, result });
 
     const ok = !("error" in result);
@@ -271,6 +311,7 @@ export function createAgentLoop(options: LoopOptions): AgentLoop {
     // 每次 run 都是新的开始：上一次的 abort 不该影响这一次（和 session.send 的语义对齐）
     aborted = false;
     controller = new AbortController();
+    lastActionAt = null; // 新的一次 run：第一个动作不等
     const signal = controller.signal;
 
     try {

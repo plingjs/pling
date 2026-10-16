@@ -12,7 +12,7 @@ pageelf 的 **Vue 适配器**。职责是把 Vue 的「挂载 / 卸载 / 响应�
 | `adapter.ts` | **遗留**（001 时代）：已收敛成主路径之上的**兼容薄壳**（同一个 `PAGEELF_KEY`，旧的双注入 key 坑消失）；新代码用 `v-tool` / `useAgentState` |
 | `components/AgentPanel.vue` | 通用调试面板：动作 / 区域裁剪 / **模型看到的页面状态**（`stateViews`，含开发者写的说明） |
 | `components/AgentChat.vue` | 问答入口（渲染 `@pageelf/agent` 的事件流 + 确认闸门，纯展示） |
-| `components/AgentDock.vue` | **自接线的悬浮入口**：注册表 / 会话 / 事件流 / 闸门 / 水位 / 浮层都在里面 —— 页面里一个标签接完 |
+| `components/AgentDock.vue` | **自接线的悬浮入口**：注册表 / 会话 / 事件流 / 闸门 / 水位 / 浮层都在里面；面板里两个页签（**对话** / **最近操作**）—— 页面里一个标签接完 |
 
 ```ts
 import { createPageelf, usePageelf, useAgentState, AgentPanel } from "@pageelf/vue";
@@ -48,6 +48,21 @@ import { AgentDock } from "@pageelf/vue";
 
 `gate` 只是**确认通道**的开关（返回 `false` 时所有动作直接执行，危险动作也不问），
 默认开着；「要不要问」是动作声明的事。要接自己的审批流就传 `policy`。
+
+### 面板里的两个页签
+
+界面的默认形态是**右下角一个悬浮按钮，点开是个浮窗**（`position: fixed`，不参与文档流 ——
+参与文档高度会跟可见性裁剪形成「滚动 → 内容变矮 → scrollTop 被夹回」的自咬回路）。
+浮窗里两个页签：
+
+- **对话**（默认）—— 聊天记录、输入框、确认闸门都在这里；
+- **最近操作** —— 从**会话事件流**里读出来的动作清单：一次动作一行，成功 / 失败（带错误码）/ 被拦截，
+  外加**步数徽标**（有失败标红）。
+
+「最近操作」是**框架自己就会给的**：`tool_call` 配 `tool_result`、`blocked` 就是拦截 ——
+业务不需要再接一根线。业务自己的审计日志仍然归业务（想要业务视角的落库 / 上报，
+接 `<AgentDock @event>` 或直接用 `createAgentRuntime()`，见 014 / 015 的 `recordActivity`）。
+两边看到的是同一批动作，只是各记各的。
 
 ## 元素级声明：`v-tool`
 

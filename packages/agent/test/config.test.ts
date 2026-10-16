@@ -23,6 +23,7 @@ const config = (overrides: Partial<AgentConfig> = {}): AgentConfig => ({
   systemPrompt: "你好",
   stream: true,
   defaultApproval: "danger",
+  minActionIntervalMs: 0,
   limits: { ...DEFAULT_LIMITS },
   ...overrides,
 });
@@ -39,6 +40,19 @@ describe("配置就是一个普通对象 + 一组环境变量", () => {
       resolveAgentConfig({ env: { VITE_AGENT_DEFAULT_APPROVAL: "kind" }, config: { defaultApproval: "kind" } })
         .defaultApproval,
     ).toBe("kind");
+  });
+
+  it("每步之间的最小间隔可配：VITE_AGENT_MIN_ACTION_INTERVAL_MS（默认 0 = 不等）", () => {
+    expect(readAgentConfig({}).minActionIntervalMs).toBe(0);
+    expect(readAgentConfig({ VITE_AGENT_MIN_ACTION_INTERVAL_MS: "600" }).minActionIntervalMs).toBe(600);
+    // 写错 / 负数都当成 0：不该变成「等一个负数」，也不该让应用起不来
+    expect(readAgentConfig({ VITE_AGENT_MIN_ACTION_INTERVAL_MS: "写错了" }).minActionIntervalMs).toBe(0);
+    expect(readAgentConfig({ VITE_AGENT_MIN_ACTION_INTERVAL_MS: "-100" }).minActionIntervalMs).toBe(0);
+    // 三层合并照旧：显式传的最优先
+    expect(
+      resolveAgentConfig({ env: { VITE_AGENT_MIN_ACTION_INTERVAL_MS: "600" }, config: { minActionIntervalMs: 200 } })
+        .minActionIntervalMs,
+    ).toBe(200);
   });
 
   it("默认配置故意留空 baseUrl / model：框架不替应用假定用哪家模型", () => {

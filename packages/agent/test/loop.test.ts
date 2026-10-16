@@ -476,3 +476,97 @@ describe("报错不能把「不可用」说成「不存在」", () => {
     expect(message).toContain("当前可用动作");
   });
 });
+
+/**
+ * 「人性化延迟」：**动作和动作之间**至少停多久。
+ *
+ * 015 的真实反馈：一次模型响应里「填备注 → 保存」两个动作只隔一帧，
+ * 弹窗唰地开完又关，人根本看不清发生了什么 —— 同一批里的动作之间是没有任何等待的。
+ *
+ * 语义是「上一个动作**结束**之后，下一个动作至少等这么久再开始」：
+ * 目的不是限速，而是让人看清刚刚发生了什么。
+ */
+describe("每步之间的最小间隔（minActionIntervalMs）", () => {
+  /** 假时钟 + 假睡眠：断言「等了多久」，不真的等 */
+  function pacing(minActionIntervalMs: number, actionCost: number, betweenActions = 0) {
+    let clock = 0;
+    const slept: number[] = [];
+    return {
+      slept,
+      now: () => clock,
+      async sleep(ms: number) {
+        slept.push(ms);
+        clock += ms;
+      },
+      /** 一轮动作执行本身耗时 */
+      advance: (ms: number) => (clock += ms),
+      /** 动作之间框架自己的开销（settle + 取快照） */
+      settle: async () => {
+        clock += betweenActions;
+      },
+      actionCost,
+    };
+  }
+
+  function makeLoop(pacer: ReturnType<typeof pacing>) {
+    const ran: string[] = [];
+    const { loop } = setup(
+      [
+        { calls: [{ tool: "a" }, { tool: "b" }, { tool: "c" }] },
+        { calls: [{ tool: "d" }] },
+        { content: "完成" },
+      ],
+      [
+        { id: "a", onRun: () => { ran.push("a"); pacer.advance(pacer.actionCost); } },
+        { id: "b", onRun: () => { ran.push("b"); pacer.advance(pacer.actionCost); } },
+        { id: "c", onRun: () => { ran.push("c"); pacer.advance(pacer.actionCost); } },
+        { id: "d", onRun: () => { ran.push("d"); pacer.advance(pacer.actionCost); } },
+      ],
+      {
+        minActionIntervalMs: 100,
+        now: pacer.now,
+        sleep: pacer.sleep,
+        settle: pacer.settle,
+        observe: async () => pacer.settle(),
+      },
+    );
+    return { loop, ran };
+  }
+
+  it("同一个 run 的第一个动作不等（点了立刻有反应），之后每个动作前都等", async () => {
+    const pacer = pacing(100, 0);
+    const { loop, ran } = makeLoop(pacer);
+    await loop.run("来一遍");
+
+    expect(ran).toEqual(["a", "b", "c", "d"]);
+    expect(pacer.slept).toEqual([100, 100, 100]);
+  });
+
+  it("是「最少间隔」而不是固定睡眠：中间已经花掉的时间算得进去", async () => {
+    const pacer = pacing(100, 0, 30);
+    const { loop } = makeLoop(pacer);
+    await loop.run("来一遍");
+    // 批内：动作自己的观察窗口（observe）算在动作里 → 每步补满 100；
+    // 跨轮：取快照前还有一次 settle（30ms）→ 那一步只补 70。
+    expect(pacer.slept).toEqual([100, 100, 70]);
+  });
+
+  it("动作本身很慢时不额外叠成越来越慢", async () => {
+    const pacer = pacing(100, 400); // 每个动作自己耗时 400ms
+    const { loop } = makeLoop(pacer);
+    await loop.run("来一遍");
+    // 停的还是「每步之间 100ms」，不会变成 500（否则长流程会越来越拖）
+    expect(pacer.slept).toEqual([100, 100, 100]);
+  });
+
+  it("默认 0：完全不等（老行为一点没变）", async () => {
+    const slept: number[] = [];
+    const { loop } = setup(
+      [{ calls: [{ tool: "a" }, { tool: "b" }] }, { content: "完成" }],
+      [{ id: "a" }, { id: "b" }],
+      { sleep: async (ms) => void slept.push(ms) },
+    );
+    await loop.run("来一遍");
+    expect(slept).toEqual([]);
+  });
+});

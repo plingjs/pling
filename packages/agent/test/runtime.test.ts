@@ -14,6 +14,7 @@ const config = (overrides: Partial<AgentConfig> = {}): AgentConfig => ({
   systemPrompt: "",
   stream: false,
   defaultApproval: "danger",
+  minActionIntervalMs: 0,
   limits: { ...DEFAULT_LIMITS },
   ...overrides,
 });

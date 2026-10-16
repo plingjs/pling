@@ -102,6 +102,7 @@ export function createAgentRuntime(options: AgentRuntimeOptions): AgentRuntime {
       ...(options.registry ? { registry: options.registry } : {}),
       ...(role ? { systemPrompt: composeSystemPrompt(role, basePrompt) } : {}),
       maxTurns: config.limits.maxTurns,
+      minActionIntervalMs: config.minActionIntervalMs,
       history: {
         maxTokens: config.limits.contextTokens,
         reserveForOutput: config.limits.reserveForOutput,

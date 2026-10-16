@@ -53,6 +53,17 @@ export interface AgentConfig {
    * 影响的是快照里每个动作的 `approval`，不是运行时的开关。
    */
   defaultApproval: DefaultApproval;
+  /**
+   * 两次动作之间至少隔多久（毫秒，默认 0 = 不等）。
+   *
+   * 为什么需要它：跨轮之间本来就有模型往返的延迟，但**同一批**里的动作
+   * （一次响应里的多个调用，比如「填备注 → 保存」）只隔了一帧 ——
+   * 弹窗会「唰」地开完又关，人根本看不清发生了什么（015 的实测反馈）。
+   *
+   * 取值建议：300–800 比较像人在操作；调大会让每次 run 明显变慢。
+   * 只影响动作执行，不影响模型调用。
+   */
+  minActionIntervalMs: number;
   limits: AgentLimits;
 }
 
@@ -78,6 +89,7 @@ export const DEFAULT_AGENT_CONFIG: AgentConfig = {
   systemPrompt: "",
   stream: true,
   defaultApproval: "danger",
+  minActionIntervalMs: 0,
   limits: DEFAULT_LIMITS,
 };
 
@@ -117,6 +129,7 @@ export const AGENT_ENV_KEYS = {
   systemPrompt: "VITE_AGENT_SYSTEM_PROMPT",
   stream: "VITE_AGENT_STREAM",
   defaultApproval: "VITE_AGENT_DEFAULT_APPROVAL",
+  minActionIntervalMs: "VITE_AGENT_MIN_ACTION_INTERVAL_MS",
   maxTurns: "VITE_AGENT_MAX_TURNS",
   contextTokens: "VITE_AGENT_CONTEXT_TOKENS",
   reserveForOutput: "VITE_AGENT_RESERVE_FOR_OUTPUT",
@@ -147,6 +160,8 @@ export function readAgentConfig(env: Record<string, unknown> = {}): AgentConfig 
     systemPrompt: readText(env[key.systemPrompt], DEFAULT_AGENT_CONFIG.systemPrompt),
     stream: readBool(env[key.stream], DEFAULT_AGENT_CONFIG.stream),
     defaultApproval: readApproval(env[key.defaultApproval], DEFAULT_AGENT_CONFIG.defaultApproval),
+    // 负数 / 写错都当成 0：配置里写错一个字不该让应用起不来，也不该变成「等一个负数」
+    minActionIntervalMs: Math.max(0, readNum(env[key.minActionIntervalMs], DEFAULT_AGENT_CONFIG.minActionIntervalMs)),
     limits: readAgentLimits(env),
   };
 }
