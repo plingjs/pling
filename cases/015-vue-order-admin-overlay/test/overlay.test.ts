@@ -5,6 +5,7 @@ import { createAgentLoop, createReplayLlm, type ReplayTurn } from "@pageelf/agen
 import { createPageelf } from "@pageelf/vue";
 import { nextTick } from "vue";
 import OrderAdmin from "../src/components/OrderAdmin.vue";
+import { DEFAULT_NOTE, applyInput } from "../demo/replay-args";
 
 /**
  * 层叠（S1②③）：**弹窗打开时，底下的动作点不到**。
@@ -186,5 +187,33 @@ describe("端到端：agent 在弹窗里干活", () => {
       wrapper.findAll("tbody tr").find((r) => r.attributes("data-order") === "SO-1001")!.findAll("td")[3]!.text(),
     ).toBe("待审批");
     expect(wrapper.find(".overlay").exists()).toBe(false);
+  });
+});
+
+describe("★ 照实测的输入跑一遍（用户说 A，就必须做 A）", () => {
+  it("「SO-1002 备注改为 约吃饭」→ 备注就是「约吃饭」，不是脚本里写死的那句", async () => {
+    const { pageelf, wrapper } = setup();
+
+    // 与 demo 的「编辑 SO-1002 的备注（弹窗）」任务同形（见 demo/App.vue）：
+    // 演示模式的脚本是替身模型，用户这句话里的目标必须替换进去。
+    const scripted = applyInput(
+      [
+        { content: "SO-1002 不在可见区，我先把它搜出来。", calls: [{ tool: "search_query", args: { text: "SO-1002" } }, { tool: "search_enter", args: { key: "Enter" } }] },
+        { content: "打开编辑弹窗。", calls: [{ tool: "edit@order:SO-1002" }] },
+        { content: "填上备注。", calls: [{ tool: "dialog_note", args: { text: DEFAULT_NOTE } }] },
+        { content: "保存并关闭弹窗。", calls: [{ tool: "dialog_save" }] },
+        { content: "备注已保存，弹窗已关闭。" },
+      ],
+      "SO-1002 备注改为 约吃饭",
+    );
+
+    const llm = createReplayLlm(scripted);
+    const loop = createAgentLoop({ registry: pageelf.registry, policy: createPolicy(async () => true), llm });
+    await loop.run("SO-1002 备注改为 约吃饭");
+    await nextTick();
+
+    const noteOf = wrapper.findAll("tbody tr").find((r) => r.attributes("data-order") === "SO-1002")!.findAll("td")[4]!.text();
+    expect(noteOf).toBe("约吃饭");
+    expect(noteOf).not.toBe(DEFAULT_NOTE);
   });
 });

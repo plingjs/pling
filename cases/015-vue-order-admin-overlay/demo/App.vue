@@ -1,12 +1,10 @@
 <script setup lang="ts">
 /**
- * 案例 010：状态暴露。
+ * 案例 015：层叠（弹窗打开时，底下的动作点不到）。
  *
- * 业务页面本身只多了**一处**改动（`src/components/OrderAdmin.vue` 里的 `useAgentState`）：
- * 让 agent 看到「列表此刻是什么样」（筛选 / 搜索 / 排序 / 筛剩几条），而不只是「能点什么」。
- *
- * 这个文件是业务侧接线的全部内容；脚本模型（replay）驱动，不联网、不花钱。
- * 状态暴露的取舍见 docs/STATE-01.md，动手教程见 docs/TUTORIAL.md。
+ * 业务页面（010 的订单后台 + 一个真实编辑弹窗）只多了两处：背景的 `:inert` / `:aria-hidden`
+ * 绑定，以及弹窗自己的 `v-tool`。这个文件是业务侧接线的全部内容；
+ * 脚本模型（replay）驱动，不联网、不花钱。层叠的取舍见 docs/TUTORIAL.md 与 docs/PERCEPTION-01.md。
  */
 import { computed, onUnmounted, ref } from "vue";
 import { createPolicy } from "@pageelf/core";
@@ -16,6 +14,7 @@ import {
   createApprovalQueue,
   createLocalSession,
   createReplayLlm,
+  type Llm,
   type PendingApproval,
   type ReplayTurn,
   type SessionEvent,
@@ -23,6 +22,7 @@ import {
 import { AgentChat, usePageelf } from "@pageelf/vue";
 import OrderAdmin from "../src/components/OrderAdmin.vue";
 import { activity, recordActivity } from "../src/data/activity";
+import { applyInput, DEFAULT_NOTE } from "./replay-args";
 
 const pageelf = usePageelf();
 
@@ -149,10 +149,10 @@ const tasks: DemoTurn[] = [
       // 打开弹窗之后，下面这两步都发生在弹窗**内部**：
       // 此刻底下的行内动作、甚至顶部的搜索和筛选，都已经不可用了（被 inert 盖住）。
       { content: "打开编辑弹窗。", calls: [{ tool: "edit@order:SO-1002" }] },
-      {
-        content: "填上备注并保存。",
-        calls: [{ tool: "dialog_note", args: { text: "重要客户，优先处理" } }, { tool: "dialog_save" }],
-      },
+      // 填和保存**分成两轮**：真实的人（和真模型）也会先填、看一眼，再保存；
+      // 挤在同一批里，弹窗会「唰」地开完又关掉，人根本看不清发生了什么。
+      { content: "填上备注。", calls: [{ tool: "dialog_note", args: { text: DEFAULT_NOTE } }] },
+      { content: "保存并关闭弹窗。", calls: [{ tool: "dialog_save" }] },
       { content: "备注已保存，弹窗已关闭。" },
     ],
   },
@@ -214,38 +214,29 @@ function currentState(): Record<string, unknown> {
   return (pageelf.registry.snapshot().state.list ?? {}) as Record<string, unknown>;
 }
 
-/** 输入里提到的订单号（`SO-1001` 这种） */
-const ORDER_ID = /SO-\d+/i;
-
-/**
- * 脚本模型读不懂语义，但可以**参数化**：把脚本里写死的订单号换成你说的那个。
- *
- * 没有这一步，输入「删除 SO-1042」会命中「删除」任务、然后去删写死的 SO-1001 ——
- * 说 A 做 B，比做不到更糟。真模型（M2）靠页面上下文自己挑 id，这段就该删掉。
- */
-function retarget(turns: readonly ReplayTurn[], orderId: string): ReplayTurn[] {
-  const swap = (value: string): string => value.replace(/SO-\d+/gi, orderId);
-  return turns.map((turn) => ({
-    ...(turn.content === undefined ? {} : { content: swap(turn.content) }),
-    ...(turn.calls === undefined
-      ? {}
-      : {
-          calls: turn.calls.map((call) => ({
-            ...call,
-            tool: swap(call.tool),
-            ...(call.args === undefined
-              ? {}
-              : { args: JSON.parse(swap(JSON.stringify(call.args))) as Record<string, unknown> }),
-          })),
-        }),
-  }));
-}
-
 function detailOf(result: unknown): string {
   if (result && typeof result === "object" && "error" in result) {
     return (result as { error: { code: string } }).error.code;
   }
   return ((result as { result?: { warning?: string } }).result?.warning) ?? "ok";
+}
+
+/**
+ * 「人性化延迟」：脚本模型跑得比人快太多 —— 弹窗唰地开了又关，人根本看不清发生了什么。
+ *
+ * 每一次模型调用（= 每一步动作之前）先停一下，让演示看起来像有人在操作。
+ * 真模型不需要这一步：每一轮本来就有网络往返的延迟。
+ */
+const STEP_DELAY_MS = 600;
+function createPacedLlm(turns: readonly ReplayTurn[]): Llm {
+  const base = createReplayLlm(turns);
+  let calls = 0;
+  return async (...args) => {
+    calls += 1;
+    // 第一步不等：点了按钮立刻有反应，不然会觉得「没点动」
+    if (calls > 1) await new Promise((resolve) => setTimeout(resolve, STEP_DELAY_MS));
+    return base(...args);
+  };
 }
 
 async function runScript(turns: ReplayTurn[], input: string): Promise<void> {
@@ -261,7 +252,7 @@ async function runScript(turns: ReplayTurn[], input: string): Promise<void> {
     id: "demo",
     registry: pageelf.registry,
     policy,
-    llm: createReplayLlm(turns),
+    llm: createPacedLlm(turns),
     telemetry,
     onEvent: (event) => {
       events.value = [...events.value, event];
@@ -286,13 +277,11 @@ function runTask(task: DemoTurn): Promise<void> {
 
 function onSend(text: string): void {
   const task = findTask(text);
-  const orderId = text.match(ORDER_ID)?.[0]?.toUpperCase();
   const base = task ? (typeof task.turns === "function" ? task.turns() : task.turns) : null;
   void runScript(
     base
-      ? orderId
-        ? retarget(base, orderId)
-        : base
+      ? // 脚本模型读不懂语义，只能把这句话里的目标（订单号、备注文本）替换进写死的脚本
+        applyInput(base, text)
       : [{ content: `（演示模式只认这些关键词：${tasks.map((t) => t.label).join("；")}）` }],
     text,
   );
