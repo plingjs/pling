@@ -6,7 +6,7 @@ pageelf 的 **agent 层**：把「页面能力层」编排成一次真实的会�
 | 模块 | 职责 |
 | --- | --- |
 | `loop.ts` | 会话循环：多步编排 · 原地打转检测（批内重复 / 跨轮连续重复）· 错误预算 · 空回复催答 · 配对保护 · 页面落定（settle） |
-| `prompt.ts` | 页面上下文组装：动作上限 / 超限告知 / 探索动作 / 不可信数据包裹 |
+| `prompt.ts` | 页面上下文组装：动作上限 / 超限告知 / **行数据（`renderRecords`）** / 探索动作 / 不可信数据包裹 |
 | `history.ts` | 三层上下文（system / summary / recent）+ 水位线压缩 + 结果截断 |
 | `protocol.ts` | 模型协议：id ↔ function name 映射（`approve@order:SO-1001` → `approve_order_SO-1001`） |
 | `approval.ts` / `approval-queue.ts` | 确认通道：三态 + 超时=拒绝 + `ask-always` 不给「始终允许」 |

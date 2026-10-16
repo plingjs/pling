@@ -31,6 +31,8 @@ export const DEFAULT_MAX_NUDGES = 2;
 /** 没有页面时的空快照：循环的其余部分（协议、错误提示）不用为「无页面」写特例 */
 const EMPTY_SNAPSHOT: Snapshot = {
   actions: [],
+  records: [],
+  recordsTotal: 0,
   state: {},
   stateViews: [],
   total: 0,

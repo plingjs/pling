@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Snapshot } from "@pageelf/core";
-import { DEFAULT_SYSTEM_PROMPT, renderPageContext, renderState } from "../src/prompt";
+import { DEFAULT_SYSTEM_PROMPT, renderPageContext, renderRecords, renderState } from "../src/prompt";
 import { makeRegistry } from "./helpers";
 
 function snapshotOf(actions: Parameters<typeof makeRegistry>[0]): Snapshot {
@@ -154,5 +154,60 @@ describe("不可用动作的上下文", () => {
     const registry = makeRegistry([{ id: "export_all", description: "导出全量数据", available: false }]);
     const context = renderPageContext(registry.snapshot());
     expect(context).toContain("export_all：此刻不可用（导出全量数据）");
+  });
+});
+
+describe("行数据（记录）段", () => {
+  const recordsOf = (rows: Array<{ id: string; fields?: Record<string, unknown>; label?: string }>, total?: number) =>
+    ({
+      ...snapshotOf([]),
+      records: rows.map((row) => ({ ...row, fields: row.fields ?? {}, source: "declared" as const })),
+      recordsTotal: total ?? rows.length,
+    }) as Snapshot;
+
+  it("一行一条，带字段；并明说「行内动作 id 里 : 后面那一截就是记录的 id」", () => {
+    const out = renderRecords(
+      recordsOf([
+        { id: "SO-1001", fields: { 客户: "华远科技", 金额: 3200, 状态: "待审批" } },
+        { id: "SO-1002", label: "订单 SO-1002", fields: { 金额: 180 } },
+      ]),
+    );
+    expect(out).toContain("## 这一页的行数据（共 2 条，此处列出 2 条）");
+    expect(out).toContain("- SO-1001：客户 华远科技；金额 3200；状态 待审批");
+    expect(out).toContain("- SO-1002（订单 SO-1002）：金额 180");
+    expect(out).toContain("remove@order:SO-1001 对应 SO-1001");
+  });
+
+  it("没有记录时整段不出现（不占一行 token，也不给模型一个空的世界观）", () => {
+    expect(renderRecords(recordsOf([]))).toBe("");
+    expect(renderPageContext(snapshotOf([]))).not.toContain("## 这一页的行数据");
+  });
+
+  it("超上限 / 超预算：少放几行，并且**报数**", () => {
+    const rows = Array.from({ length: 30 }, (_, index) => ({ id: `SO-${1000 + index}`, fields: { 金额: index } }));
+    const byCount = renderRecords(recordsOf(rows), 5);
+    expect(byCount).toContain("此处列出 5 条");
+    expect(byCount).toContain("还有 25 条没有列出");
+
+    const byChars = renderRecords(recordsOf(rows), 30, 60);
+    expect(byChars).toContain("还有");
+    expect(byChars.split("\n").length).toBeLessThan(10);
+  });
+
+  it("总数包含被裁剪掉的那些（模型不会以为「就这些」）", () => {
+    const snapshot = recordsOf([{ id: "SO-1001", fields: {} }], 42);
+    expect(renderRecords(snapshot)).toContain("共 42 条，此处列出 1 条");
+    expect(renderRecords(snapshot)).toContain("还有 41 条没有列出");
+  });
+
+  it("页面上下文里，记录段排在动作之后、不可用动作之前", () => {
+    const snapshot = {
+      ...recordsOf([{ id: "SO-1001", fields: { 金额: 3200 } }]),
+      unavailable: [{ id: "remove@order:SO-1001", description: "删除", reason: "被弹窗盖住" }],
+      unavailableTotal: 1,
+    } as Snapshot;
+    const context = renderPageContext(snapshot);
+    expect(context.indexOf("## 当前页面可执行的动作")).toBeLessThan(context.indexOf("## 这一页的行数据"));
+    expect(context.indexOf("## 这一页的行数据")).toBeLessThan(context.indexOf("## 存在但现在不可用的动作"));
   });
 });

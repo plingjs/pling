@@ -7,10 +7,12 @@ import {
   type Fidelity,
   type Kind,
   type Primitive,
+  type RecordDeclaration,
   type Registry,
 } from "@pageelf/core";
 import { resolveAgentConfig, type AgentConfigOverrides, type AgentRuntimeOptions } from "@pageelf/agent";
 import { readViteEnv } from "./env";
+import { normalizeRecordValue, recordSignature, rewireFields, toDeclaration, type RecordValue } from "./record";
 import { createScopeController, nearestScope, type ScopeController, type ScopeControllerOptions } from "./scope";
 import { resolveTarget, targetWarning } from "./target";
 
@@ -120,6 +122,14 @@ const states = new WeakMap<Element, Registered>();
 const scopeStates = new WeakMap<Element, Registered>();
 let autoId = 0;
 
+/** `v-record` 的登记状态：签名变了才重新登记（字段内容是实时读的） */
+interface RegisteredRecord extends Registered {
+  id: string;
+  declaration: RecordDeclaration;
+}
+
+const recordStates = new WeakMap<Element, RegisteredRecord>();
+
 function inferPrimitive(el: Element, options: ToolOptions): Primitive {
   if (options.action === "press") return "press";
   if (options.action === "click") return "click";
@@ -219,6 +229,40 @@ export function createPageelf(
       state.unbind();
       states.delete(el);
     }
+  }
+
+  function unregisterRecord(el: Element): void {
+    const state = recordStates.get(el);
+    if (!state) return;
+    state.unbind();
+    recordStates.delete(el);
+  }
+
+  /**
+   * 登记一行业务数据（`v-record`）。
+   *
+   * 它只往快照里加**读得到**的字段，不产生任何动作 —— 所以这里没有可用性、
+   * 没有保真度、没有告警之外的兜底：读不出来的数据宁可没有，也不能编。
+   */
+  function registerRecord(el: Element, raw: RecordValue): void {
+    const previous = recordStates.get(el);
+    const { record, problem } = normalizeRecordValue(raw);
+    if (!record) {
+      if (problem) warn(problem);
+      unregisterRecord(el);
+      return;
+    }
+    // 同一行、只是数据变了：改字段引用就够了，不必注销再登记（42 行列表每渲染一次都重登记太吵）
+    if (previous?.id === record.id && recordSignature(record) === previous.signature) {
+      rewireFields(previous.declaration, record.fields);
+      previous.declaration.label = record.label;
+      return;
+    }
+    unregisterRecord(el);
+
+    const declaration = toDeclaration(record, () => nearestScope(el));
+    const unbind = registry.declareRecord(declaration);
+    recordStates.set(el, { id: record.id, signature: recordSignature(record), declaration, unbind });
   }
 
   function register(el: Element, raw: ToolValue): void {
@@ -342,6 +386,25 @@ export function createPageelf(
   };
 
   /**
+   * 行级声明：把这一行的业务数据登记成模型读得到的记录。
+   *
+   * ```vue
+   * <tr v-for="order in orders" :key="order.id" v-record="order">
+   * ```
+   */
+  const recordDirective: Directive<HTMLElement, RecordValue> = {
+    mounted(el, binding) {
+      registerRecord(el, binding.value);
+    },
+    updated(el, binding) {
+      registerRecord(el, binding.value);
+    },
+    unmounted(el) {
+      unregisterRecord(el);
+    },
+  };
+
+  /**
    * 容器级作用域：子元素里的 `v-tool` 自动继承，无需逐个写 `scope`。
    * 同时为该区域自动生成两个「探索动作」：
    *   pageelf_reveal_<id> —— 页面不在这个区域时，把页面滚过去；
@@ -439,6 +502,7 @@ export function createPageelf(
     plugin: {
       install(app: App) {
         app.directive("tool", toolDirective);
+        app.directive("record", recordDirective);
         app.directive("scope", scopeDirective);
         app.provide(PAGEELF_KEY, instance);
       },

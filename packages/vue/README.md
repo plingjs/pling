@@ -8,6 +8,7 @@ pageelf 的 **Vue 适配器**。职责是把 Vue 的「挂载 / 卸载 / 响应�
 | `scope.ts` | 作用域与可见性：容器声明、IntersectionObserver 自动裁剪、探索动作、**层叠命中测试**（`coverOf`） |
 | `target.ts` | 动作目标解析（内层原生元素自动定位 / `target` 消歧 / 注册期告警） |
 | `state.ts` | `useAgentState()`：一行声明状态暴露（只读视图，随组件 / effectScope 注销） |
+| `record.ts` | `v-record` 的取值归一化（`{ data, id, label, fields }`）：一行数据 → 快照里的「记录」 |
 | `dom.ts` | 框架无关的 DOM 原语执行 + **元素可用性判定**（`disabled` / `display:none` / 祖先 `inert`·`aria-hidden`·`hidden`，都带原因）+ `describeElement` |
 | `adapter.ts` | **遗留**（001 时代）：已收敛成主路径之上的**兼容薄壳**（同一个 `PAGEELF_KEY`，旧的双注入 key 坑消失）；新代码用 `v-tool` / `useAgentState` |
 | `components/AgentPanel.vue` | 通用调试面板：动作 / 区域裁剪 / **模型看到的页面状态**（`stateViews`，含开发者写的说明） |
@@ -110,6 +111,37 @@ import { AgentDock } from "@pageelf/vue";
 `confirm` 永远优先，`danger` 永远每次都问。
 
 状态暴露：只挑「对 agent 有意义的那几个值」，不要倒整个 store（见 `docs/STATE-01.md`）。
+
+## 行级声明：`v-record`（让 agent 读得到「行」）
+
+动作是**元素级**的：42 行列表就是 126 个行内动作 id，只能靠可见性截断，
+而且模型只知道「能删 SO-1001」，不知道这一行金额多少、状态是什么。
+`v-record` 把 `v-for` 的那一行变成**读得到**的记录 —— 业务侧只有一行：
+
+```vue
+<tr v-for="order in orders" :key="order.id" v-record="order">
+<!-- id 取 order.id（没有就找 order.key），其余字段整行读进去 -->
+
+<tr v-record="{ data: order, id: order.code, label: `订单 ${order.code}`,
+                fields: { 客户: order.customer, 金额: order.amount } }">
+<!-- 显式主键 / 一句说明 / 只暴露这几个字段 -->
+```
+
+模型上下文里会多一段「这一页的行数据（共 42 条，此处列出 20 条）」，并明说
+「行内动作 id 里 `:` 后面那一截就是这些行的 id」—— 读（字段）与写（行内动作）因此对称。
+
+几点刻意的设计：
+
+- **只有声明，没有 DOM 兜底**：猜字段错了没有报错、只有幻觉（金额读成「¥3,200.00」、
+  状态与备注串行），还会把不该给模型看的字段读出去。动作不兜底是原则，数据更不该兜底。
+- **字段实时读**：登记的是引用，快照组装时才取值。数据变了模型就看到新值，
+  42 行也不会因为一次改动就重新登记。顺带 `unref` 一层 —— Vue 的 `ref` 套在普通对象里
+  不会自动解包，否则喂给模型的是 `{ __v_isRef: true, … }`。
+- **有界 + 报数**：每行最多 12 个键 / 120 字，整段默认最多 30 条（`recordLimits`），
+  裁掉的部分说「还有 N 条没有列出」。
+- **和 `v-scope` 同一条裁剪链**：列表滚出视口，这一行的数据也不进上下文。
+
+它是**读**：不产生任何可执行动作。
 
 ### 此刻不能用？把原因写进去：`available`
 

@@ -13,6 +13,8 @@ import { actionShapeOf, type Snapshot } from "@pageelf/core";
 export interface ContextOptions {
   /** 每次最多列出多少个动作，默认 40（其余靠作用域裁剪 / 搜索收敛） */
   maxActions?: number;
+  /** 「这一页的行数据」最多列几条，默认 20（其余只报数） */
+  maxRecords?: number;
   /** 是否附带页面状态（`expose` 出来的只读数据），默认 true */
   includeState?: boolean;
   /** 动作列表里最多列几个 id 作为「可用动作」示例，默认 30 */
@@ -21,6 +23,8 @@ export interface ContextOptions {
   maxUnavailable?: number;
   /** 状态段的字符预算，默认 1200；超预算就少放几组并**明说** */
   maxStateChars?: number;
+  /** 记录段的字符预算，默认 1500；超预算就少放几行并**明说** */
+  maxRecordChars?: number;
 }
 
 export const DEFAULT_SYSTEM_PROMPT = [
@@ -56,7 +60,15 @@ export const DEFAULT_CHAT_SYSTEM_PROMPT = [
 ].join("\n");
 
 export function renderPageContext(snapshot: Snapshot, options: ContextOptions = {}): string {
-  const { maxActions = 40, includeState = true, maxIdsInHint = 30, maxUnavailable = 6, maxStateChars = 1200 } = options;
+  const {
+    maxActions = 40,
+    maxRecords = 20,
+    includeState = true,
+    maxIdsInHint = 30,
+    maxUnavailable = 6,
+    maxStateChars = 1200,
+    maxRecordChars = 1500,
+  } = options;
 
   const shown = snapshot.actions.slice(0, maxActions);
   const list = shown.length
@@ -97,9 +109,55 @@ export function renderPageContext(snapshot: Snapshot, options: ContextOptions = 
 
   return (
     `\n\n## 当前页面可执行的动作（共 ${snapshot.actions.length} 个，此处列出 ${shown.length} 个）\n${list}${overflow}` +
+    renderRecords(snapshot, maxRecords, maxRecordChars) +
     renderUnavailable(snapshot, maxUnavailable) +
     `\n\n## 有内容未展示的区域\n${regions}` +
     state
+  );
+}
+
+/**
+ * 「这一页的行数据」段（S2）。
+ *
+ * 专治一个结构失衡：动作是元素级的（42 行列表 = 84 个 id），而模型**读不到行里的字段**，
+ * 于是它只能照着清单点名，没法「找出逾期且金额 > 3000 的那几条」。
+ * `v-record` 声明过的行会出现在这里 —— 读（字段）和写（行内动作）终于对称。
+ *
+ * 两个刻意的设计：
+ *   - 行内动作 id 里的 `:` 后面那一截**就是**记录的 id（`remove@order:SO-1001` ↔ `SO-1001`）；
+ *     明说这一点，模型才会把两边对上（见 015/016 的实测）。
+ *   - 超上限时**报数**：模型不知道「还有」，就会以为「就这些」。
+ */
+export function renderRecords(snapshot: Snapshot, maxItems = 20, maxChars = 1500): string {
+  const total = snapshot.recordsTotal;
+  if (total === 0) return "";
+
+  const lines: string[] = [];
+  let used = 0;
+  let omitted = 0;
+  for (const record of snapshot.records) {
+    if (lines.length >= maxItems) {
+      omitted += 1;
+      continue;
+    }
+    const fields = Object.entries(record.fields)
+      .map(([key, value]) => `${key} ${typeof value === "string" ? value : JSON.stringify(value)}`)
+      .join("；");
+    const line = `- ${record.id}${record.label ? `（${record.label}）` : ""}${fields ? `：${fields}` : ""}`;
+    if (used + line.length > maxChars && lines.length > 0) {
+      omitted += 1;
+      continue;
+    }
+    used += line.length;
+    lines.push(line);
+  }
+  const hidden = Math.max(omitted, total - lines.length);
+  const more = hidden > 0 ? `\n（还有 ${hidden} 条没有列出：先用搜索 / 筛选缩小范围，或滚动到这个区域）` : "";
+
+  return (
+    `\n\n## 这一页的行数据（共 ${total} 条，此处列出 ${lines.length} 条）\n` +
+    `行内动作 id 里「:」后面的那一截就是这些行的 id（如 remove@order:SO-1001 对应 SO-1001）。\n` +
+    `${lines.join("\n")}${more}`
   );
 }
 

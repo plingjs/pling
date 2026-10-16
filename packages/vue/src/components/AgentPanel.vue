@@ -99,6 +99,25 @@ async function run(id: string, primitive: Primitive): Promise<void> {
     </div>
 
     <!--
+      记录（行数据）：`v-record` 声明过的行。
+      没有声明时也给一句提示 —— 和状态一样，「告诉你缺什么」才是面板的一半价值。
+    -->
+    <div class="state">
+      <strong>模型看到的行数据（记录）</strong>
+      <div v-for="record in snapshot.records" :key="record.id" class="state-row">
+        <code>{{ record.id }}</code>
+        <span v-if="record.label" class="desc">{{ record.label }}</span>
+        <code class="value">{{ JSON.stringify(record.fields) }}</code>
+      </div>
+      <span v-if="snapshot.recordsTotal > snapshot.records.length" class="hint">
+        还有 {{ snapshot.recordsTotal - snapshot.records.length }} 条没有列出（超出上限或不在活跃区域）
+      </span>
+      <span v-if="!snapshot.recordsTotal" class="hint">
+        还没有行数据：在 v-for 的那一行上加 v-record="row"，模型就能读到字段（而不只是行内动作）
+      </span>
+    </div>
+
+    <!--
       状态暴露：让开发者看清「模型此刻还看到了什么」。
       没有 expose 任何东西时也给一句提示——面板的价值一半在于「告诉你缺什么」。
     -->

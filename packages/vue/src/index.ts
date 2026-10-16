@@ -18,6 +18,7 @@ export * from "./dom";
 export * from "./scope";
 export * from "./target";
 export * from "./directive";
+export * from "./record";
 export * from "./state";
 // 遗留模块（001）：兼容薄壳，刻意用具名导出而非 `export *`，避免旧 API 混进主路径的补全列表。
 export { createPageelfVue, type PageelfVue } from "./adapter";

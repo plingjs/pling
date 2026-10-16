@@ -4,8 +4,8 @@ pageelf 的**框架无关内核**。这一层不允许出现任何 Vue / React �
 
 | 模块 | 职责 |
 | --- | --- |
-| `types.ts` | `Binding` / `StateExposure` / `Adapter` / `Primitive` / `Kind` / `Fidelity` / `Availability` |
-| `registry.ts` | 动作注册表：`bind` / `expose` / `declareScope` / `snapshot`（`actions` + `unavailable` + `state` + `stateViews` + 作用域裁剪）（`createRegistry({ defaultApproval })` 决定没写 `confirm` 的动作默认问不问，默认 `danger`） |
+| `types.ts` | `Binding` / `StateExposure` / **`RecordDeclaration`（一行业务数据）** / `Adapter` / `Primitive` / `Kind` / `Fidelity` / `Availability` |
+| `registry.ts` | 动作注册表：`bind` / **`declareRecord`** / `expose` / `declareScope` / `snapshot`（`actions` + **`records`** + `unavailable` + `state` + `stateViews` + 作用域裁剪）（`createRegistry({ defaultApproval, recordLimits })` 决定没写 `confirm` 的动作默认问不问、行数据留几条） |
 | `state.ts` | 状态暴露的**有界序列化**：深度 / 数组 / 字段 / 字符串上限，裁掉必留说明，抗循环引用 |
 | `primitives.ts` | UI 原语参数表 + 校验（`click` / `type` / `select` / `scroll` / `navigate` / `press`） |
 | `policy.ts` | 权限决策：只看 `approval`（`none` / `ask` / `ask-always`），fail-closed |
@@ -34,5 +34,20 @@ registry.expose({ key: "list", description: "列表状态", read: () => ({ shown
 
 `unavailable` **同形状只留一条**（`remove@order:*` 是一类动作，42 行不该产生 42 条一样的原因），
 完整数量看 `unavailableTotal` —— 提示层再按形状折叠，最终只占几行 token。
+
+## 记录（行数据）
+
+```ts
+registry.declareRecord({ id: "SO-1001", fields: { 客户: "华远科技", 金额: 3200 } });
+registry.snapshot().records;      // [{ id, fields, source: "declared" }, …]
+registry.snapshot().recordsTotal; // 42（含被上限 / 区域裁掉没列的）
+```
+
+动作是**元素级**的（42 行列表 = 126 个 id），记录是**行级**的（O(字段)）——
+有它模型才能「基于数据判断」，而不是照着动作清单点名。字段在**组装快照时**才读
+（接受函数：适配器借此做实时读 + 解包框架的 ref），并走 `sanitizeState` 的有界序列化；
+条数上限默认 30（`createRegistry({ recordLimits })`），裁掉的部分**只报数、不静默**。
+
+它是**读**：不产生任何可执行动作，所以「未注册不兜底」不受影响。
 
 运行：`pnpm --filter @pageelf/core test`

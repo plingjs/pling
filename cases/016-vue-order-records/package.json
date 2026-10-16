@@ -1,0 +1,27 @@
+{
+  "name": "@pageelf/case-016-vue-order-records",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "业务案例：订单后台 + v-record（把 v-for 的行变成模型读得到的记录）",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts demo",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@pageelf/agent": "workspace:*",
+    "@pageelf/core": "workspace:*",
+    "@pageelf/vue": "workspace:*",
+    "vue": "^3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

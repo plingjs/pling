@@ -18,9 +18,9 @@ scripts/    仓库守卫脚本           边界检查：框架不碰业务、业
 
 | 包 | 内容 | 教程/说明 |
 | --- | --- | --- |
-| `@pageelf/core` | 类型契约 / 注册表 / UI 原语 / 权限 / 单动作执行流水线（`createExecutor`）+ 简单循环（`createRuntime`）+ 状态有界序列化（`sanitizeState`） | `packages/core/README.md` |
-| `@pageelf/agent` | 会话循环（含**纯聊天模式**：不绑页面）/ 上下文组装 / 模型协议（id↔name）/ 确认闸门 / 钩子 / 观测 / 评测 / 脚本模型 / 真模型适配器（OpenAI 兼容 `/chat/completions`）/**模型配置**（`config.ts`：默认值←环境变量←显式，三层合并 + 限额校验 + 就绪提示）/**会话接线**（`runtime.ts`：`createAgentRuntime`） | `packages/agent/README.md` |
-| `@pageelf/vue` | `createPageelf` / `v-tool`（含字符串简写 `v-tool="'说明'"`）/ `v-scope` / `useAgentState` / 目标解析 / 可见性裁剪 / `AgentPanel` / `AgentChat` / **`AgentDock`**（自接线的悬浮入口：一个标签接完；面板两个页签：对话 / **最近操作**） | `packages/vue/README.md` |
+| `@pageelf/core` | 类型契约 / 注册表（动作 + **记录 records**）/ UI 原语 / 权限 / 单动作执行流水线（`createExecutor`）+ 简单循环（`createRuntime`）+ 状态有界序列化（`sanitizeState`） | `packages/core/README.md` |
+| `@pageelf/agent` | 会话循环（含**纯聊天模式**：不绑页面）/ 上下文组装（动作 + **行数据 `renderRecords`** + 不可用 + 状态）/ 模型协议（id↔name）/ 确认闸门 / 钩子 / 观测 / 评测 / 脚本模型 / 真模型适配器（OpenAI 兼容 `/chat/completions`）/**模型配置**（`config.ts`：默认值←环境变量←显式，三层合并 + 限额校验 + 就绪提示）/**会话接线**（`runtime.ts`：`createAgentRuntime`） | `packages/agent/README.md` |
+| `@pageelf/vue` | `createPageelf` / `v-tool`（含字符串简写 `v-tool="'说明'"`）/ **`v-record`（把 `v-for` 的一行变成可读记录）** / `v-scope` / `useAgentState` / 目标解析 / 可见性裁剪 / `AgentPanel` / `AgentChat` / **`AgentDock`**（自接线的悬浮入口：一个标签接完；面板两个页签：对话 / **最近操作**） | `packages/vue/README.md` |
 
 设计文档（`docs/`）：`VISION.md`（方向）· `ARCHITECTURE.md`（分层）· `AGENT-01.md`（agent 层）·
 `STATE-01.md`（状态暴露）· **`PERCEPTION-01.md`（感知/行为能力清单 + S1–S6 路线，进行中）**。
@@ -42,6 +42,7 @@ scripts/    仓库守卫脚本           边界检查：框架不碰业务、业
 | **接入成本收敛**：配置与会话接线进框架（`config.ts` / `runtime.ts`），页面里只剩一个 `<AgentDock />` 标签 | 014 |
 | **层叠（S1②③）**：遮罩下的动作不可用且**原因可读**（祖先 `inert` / `aria-hidden` / `hidden` + 命中测试） | 015 |
 | **浮窗里的「最近操作」+ 每步最小间隔可配**（`minActionIntervalMs`：一批里的动作不贴着执行） | 015 的 demo（反馈来自实测） |
+| **记录（行数据）**：`v-record` → `v-for` 的每一行进快照（字段实时读、有界序列化、与区域同链裁剪）；读（字段）与写（行内动作）对称 | 016（S2a） |
 
 ## cases/ —— 业务案例
 
@@ -55,6 +56,7 @@ scripts/    仓库守卫脚本           边界检查：框架不碰业务、业
 | 013 | `cases/013-vue-todo-agent` | **最小闭环**：012 的业务原样（逻辑零改动），4 个组件加 `v-tool`；聊天里一句话 → 连续多步 → 业务真的改变 | `@pageelf/vue`（`v-tool` + `AgentChat`）+ `@pageelf/agent`（`registry` + 确认闸门） | 已完成（57 测试 + 教程） |
 | 014 | `cases/014-vue-todo-dock` | **接入成本收敛**：013 的业务原样（逻辑零改动，只多了 1 处 `confirm: true` 声明），把 `App.vue` 里的接线搬进框架 —— 页面里只剩一个 `<AgentDock />`；入口回到悬浮按钮 + 抽屉 | `@pageelf/vue` 的 `<AgentDock>` + `@pageelf/agent` 的 `createAgentRuntime` / `resolveAgentConfig` + **声明式确认**（`v-tool` 的 `confirm`） | 已完成（52 测试 + 教程；真模型 2 个默认跳过） |
 | 015 | `cases/015-vue-order-admin-overlay` | **层叠**：010 的业务 + 一个真实编辑弹窗。弹窗打开时底层整片页面的动作不可用（连搜索 / 筛选也被盖住），原因可读；弹窗自己的动作照常可用。demo 已改成**浮窗 + 演示控制台**：业务侧只剩一个 `<AgentDock />` | `inert` / `aria-hidden` 语义信号 + `scopes.coverOf` 命中测试 + 快照 `unavailable`（同形状折叠）+ `v-tool` 的 `available` + `AgentDock` 的「最近操作」页签 + `minActionIntervalMs` | 已完成（42 测试 + 教程） |
+| 016 | `cases/016-vue-order-records` | **记录（S2a）**：015 的业务 + **一行** `v-record="order"`。模型从「只能照着动作清单点名」变成**读得到每行的字段**，于是能回答「找出金额最高的那一笔」这种基于数据的问题。42 行 × 3 个行内动作 = 126 个 id（只能截断），记录则是 O(字段) 且明说「还有 N 条」 | `v-record`（傻瓜式 / 完整写法）+ core 的 `declareRecord` / `RecordLimits` + `renderRecords` + `<AgentPanel>` 的行数据读数 | 已完成（51 测试 + 教程） |
 
 > 014 量的是**应用侧还得写多少**：`main.ts` 2 行 + 页面里 1 个标签；013 的
 > `src/agent/session.ts` 与 `agent.config.ts`（合计 ~280 行）都进了框架。

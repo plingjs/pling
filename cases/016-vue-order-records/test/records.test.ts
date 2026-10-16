@@ -1,0 +1,147 @@
+import { mount } from "@vue/test-utils";
+import { describe, expect, it } from "vitest";
+import { nextTick } from "vue";
+import { createRegistry } from "@pageelf/core";
+import { renderPageContext, renderRecords } from "@pageelf/agent";
+import { createPageelf } from "@pageelf/vue";
+import OrderAdmin from "../src/components/OrderAdmin.vue";
+import { makeOrders } from "../src/data/orders";
+
+/**
+ * 016 的主角：`v-record` 把 `v-for` 的每一行变成模型**读得到**的记录。
+ *
+ * 业务只加了一行（`<tr v-record="order">`），换来的是：模型知道每一行的客户 / 金额 / 状态，
+ * 于是能「基于数据判断」（找出金额最高的那一笔），而不是只能照着动作清单点名。
+ */
+function setup(options: { recordLimits?: { maxRecords?: number } } = {}) {
+  const registry = createRegistry({ recordLimits: options.recordLimits });
+  const pageelf = createPageelf({ onWarn: () => {}, registry });
+  const wrapper = mount(OrderAdmin, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+  return { pageelf, wrapper };
+}
+
+const snapshotOf = (pageelf: ReturnType<typeof setup>["pageelf"]) => pageelf.registry.snapshot();
+const recordsOf = (pageelf: ReturnType<typeof setup>["pageelf"]) => snapshotOf(pageelf).records;
+
+describe("v-record：42 行的订单列表", () => {
+  it("每一行都进了快照，字段就是那一行的业务数据", () => {
+    const { pageelf } = setup({ recordLimits: { maxRecords: 100 } });
+    const rows = recordsOf(pageelf);
+
+    expect(rows).toHaveLength(42);
+    // 表格是按金额从高到低排的，DOM 顺序 = 记录顺序
+    expect(rows[0]).toMatchObject({ id: "SO-1042", source: "declared", scope: "orders" });
+    // note 一开始是 undefined：空字段不进上下文（省 token，也不给模型「空字符串 vs 没有」的歧义）
+    expect(Object.keys(rows[0]!.fields).sort()).toEqual(["amount", "customer", "status"]);
+    expect(rows.map((row) => row.id)).toContain("SO-1001");
+  });
+
+  it("默认只列 30 条，但总数照实报（读一眼够用，不能把上下文顶爆）", () => {
+    const { pageelf } = setup();
+    expect(recordsOf(pageelf)).toHaveLength(30);
+    expect(snapshotOf(pageelf).recordsTotal).toBe(42);
+  });
+
+  it("字段跟着业务变（实时读，不是登记那一刻的快照）", async () => {
+    const { pageelf, wrapper } = setup({ recordLimits: { maxRecords: 100 } });
+    const statusOf = (id: string) => recordsOf(pageelf).find((row) => row.id === id)!.fields.status;
+
+    expect(statusOf("SO-1001")).toBe("pending");
+    // 走业务自己的按钮（agent 不在场）：审批 SO-1001
+    await wrapper.find('tr[data-order="SO-1001"] button:nth-of-type(2)').trigger("click");
+    await nextTick();
+
+    expect(statusOf("SO-1001")).toBe("approved");
+  });
+
+  it("列表被搜索收窄时，记录跟着 DOM 一起收窄（看到的就是此刻这一页）", async () => {
+    const { pageelf, wrapper } = setup();
+
+    expect(recordsOf(pageelf)).toHaveLength(30);
+    await wrapper.find('input[placeholder="订单号 / 客户"]').setValue("SO-1005");
+    await wrapper.find('input[placeholder="订单号 / 客户"]').trigger("keydown.enter");
+    await nextTick();
+
+    expect(recordsOf(pageelf).map((row) => row.id)).toEqual(["SO-1005"]);
+    expect(snapshotOf(pageelf).recordsTotal).toBe(1);
+  });
+
+  it("区域滚出视口 → 行数据不进快照（但计入总数，模型不会以为「就这些」）", () => {
+    const { pageelf } = setup();
+    pageelf.scopes.setScopeInView("orders", false);
+
+    expect(recordsOf(pageelf)).toEqual([]);
+    expect(snapshotOf(pageelf).recordsTotal).toBe(42);
+  });
+});
+
+describe("模型上下文里的行数据", () => {
+  it("有「这一页的行数据」段，且明说行内动作 id 与记录 id 怎么对上", () => {
+    const { pageelf } = setup();
+    const context = renderPageContext(snapshotOf(pageelf));
+
+    expect(context).toContain("## 这一页的行数据（共 42 条，此处列出 20 条）");
+    expect(context).toContain("remove@order:SO-1001 对应 SO-1001");
+    expect(context).toMatch(/- SO-\d+：customer \S+；amount \d+；status \w+/);
+    expect(context).toContain("还有 22 条没有列出");
+  });
+
+  it("体量对照：动作清单是 O(行 × 动作)，行数据是 O(字段)（S2 的核心论点）", () => {
+    const { pageelf } = setup();
+    const snapshot = snapshotOf(pageelf);
+    const context = renderPageContext(snapshot);
+
+    // 42 行 × 3 个行内动作（+ 几个全局动作）：动作清单只能截断，模型看不到全貌
+    expect(snapshot.actions.length).toBeGreaterThan(120);
+    const hiddenActions = snapshot.actions.length - 40;
+    expect(context).toContain(`（还有 ${hiddenActions} 个动作没有列出`);
+
+    const actionsSection = context.slice(context.indexOf("## 当前页面可执行的动作"), context.indexOf("## 这一页的行数据"));
+    const recordsSection = renderRecords(snapshot);
+    // 同一件事（「这一页有什么」），行数据用更少的字把 20 行**连字段**说清楚
+    expect(recordsSection.length).toBeLessThan(actionsSection.length);
+    expect(recordsSection.split("\n").length).toBeLessThan(actionsSection.split("\n").length);
+  });
+
+  it("没有 v-record 的页面：整段不出现（不占 token，也不给一个空的世界观）", () => {
+    const pageelf = createPageelf({ onWarn: () => {} });
+    expect(renderPageContext(pageelf.registry.snapshot())).not.toContain("## 这一页的行数据");
+  });
+});
+
+async function waitFor(read: () => boolean, timeoutMs = 8_000): Promise<void> {
+  const startedAt = Date.now();
+  while (!read()) {
+    if (Date.now() - startedAt > timeoutMs) throw new Error("等待超时");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
+
+describe("演示页面：一条由「数据」驱动的任务", () => {
+  it("「审批金额最高的那一笔订单」：先按记录算出目标，再操作它", async () => {
+    const { default: App } = await import("../demo/App.vue");
+    const { pacing } = await import("../demo/pacing");
+    pacing.stepDelayMs = 0;
+    pacing.minActionIntervalMs = 0;
+
+    const pageelf = createPageelf({ onWarn: () => {} });
+    const wrapper = mount(App, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+
+    const top = [...makeOrders()].sort((a, b) => b.amount - a.amount)[0]!;
+    const statusOf = (id: string) =>
+      wrapper.findAll("tbody tr").find((row) => row.attributes("data-order") === id)?.findAll("td")[3]?.text();
+
+    await wrapper.find(".dock__launcher").trigger("click");
+    const button = wrapper.findAll(".dock__quick button").find((item) => item.text().includes("金额最高"))!;
+    await button.trigger("click");
+    await waitFor(() => wrapper.find(".dock__chat").text().includes(`${top.id} 已审批通过`));
+
+    // 业务真的变了：金额最高的那一笔（SO-1042）从「待审批」变成「已通过」
+    expect(statusOf(top.id)).toBe("已通过");
+
+    // 浮窗「最近操作」里能看到它：数据驱动决策 → 搜索 → 审批
+    await wrapper.findAll(".dock__tabs button").find((item) => item.text().includes("最近操作"))!.trigger("click");
+    const ids = wrapper.findAll(".dock__activity li code").map((code) => code.text());
+    expect(ids).toContain(`approve@order:${top.id}`);
+  });
+});

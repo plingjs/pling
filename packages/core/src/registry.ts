@@ -3,7 +3,17 @@ import { actionShapeOf } from "./ids";
 import type { LlmToolSchema } from "./llm";
 import { mergeParams } from "./primitives";
 import { sanitizeState, type StateLimits } from "./state";
-import type { Approval, Binding, DefaultApproval, Fidelity, JsonSchema, Kind, Primitive, StateExposure } from "./types";
+import type {
+  Approval,
+  Binding,
+  DefaultApproval,
+  Fidelity,
+  JsonSchema,
+  Kind,
+  Primitive,
+  RecordDeclaration,
+  StateExposure,
+} from "./types";
 import { readAvailability, resolveApproval, resolveKind } from "./types";
 
 /** 对模型可见的 action 视图（快照元素） */
@@ -72,9 +82,45 @@ export interface UnavailableView {
 /** 快照里最多带几**类**不可用动作（同一形状只占一个名额，见 snapshot()） */
 export const MAX_UNAVAILABLE_IN_SNAPSHOT = 20;
 
+/**
+ * 一条记录投影给模型的样子（字段已经过有界序列化）。
+ *
+ * `source` 是给**人**看的（面板 / 审计）：`declared` = 开发者声明的，
+ * `derived` = 框架自己推出来的（S2b：从行内动作的 id 形状里认出「这里有一批行」）。
+ * 模型不需要知道这个区别，但「没人保证过的东西」必须能被看出来。
+ */
+export interface RecordView {
+  id: string;
+  label?: string;
+  fields: Record<string, unknown>;
+  scope?: string;
+  source: "declared" | "derived";
+}
+
+/** 记录的裁剪上限：42 行列表不能把上下文顶爆 */
+export interface RecordLimits {
+  /** 快照里最多列几条记录，默认 30（其余只报数） */
+  maxRecords?: number;
+  /** 单条记录的字段序列化上限（比状态更紧：字段数 × 行数） */
+  fields?: StateLimits;
+}
+
+export const DEFAULT_RECORD_LIMITS: Required<RecordLimits> = {
+  maxRecords: 30,
+  // 深度 1 就够：一行就是一层键值；字符串压到 120，别让一条备注吃掉整段预算
+  fields: { maxDepth: 2, maxKeys: 12, maxString: 120 },
+};
+
 /** 页面快照：交给模型的「世界观」——当前可用的动作 + 暴露的状态 + 区域裁剪情况 */
 export interface Snapshot {
   actions: ActionView[];
+  /**
+   * 这一页的「行」：一行业务数据一条（`v-record` 声明 / S2b 由动作形状派生）。
+   * 按作用域裁剪 + 条数上限，完整数量看 `recordsTotal`。
+   */
+  records: RecordView[];
+  /** 已声明的记录总数（含被裁剪掉没进上面列表的） */
+  recordsTotal: number;
   /** 状态（key → 有界序列化后的值）：直接拼进模型上下文 */
   state: Record<string, unknown>;
   /** 同上，但带上说明——给面板 / 审计看，人需要知道「这组状态是什么」 */
@@ -96,6 +142,8 @@ export interface Snapshot {
 export interface Registry {
   /** 绑定元素（随组件生命周期注册 / 注销），返回解绑函数 */
   bind(binding: Binding): () => void;
+  /** 声明一行业务数据（随组件生命周期注册 / 注销），返回取消声明函数 */
+  declareRecord(record: RecordDeclaration): () => void;
   /** 暴露状态，返回取消暴露函数 */
   expose(exposure: StateExposure): () => void;
   /** 声明一个作用域（标签 / 探索动作），返回取消声明函数 */
@@ -122,13 +170,17 @@ export interface Registry {
 export interface RegistryOptions {
   /** 状态暴露的有界序列化上限（见 `sanitizeState`） */
   stateLimits?: StateLimits;
+  /** 记录（行数据）的裁剪上限 */
+  recordLimits?: RecordLimits;
   /** 没写 `confirm` 的动作默认怎么办，默认 `"danger"`（只有 danger 问） */
   defaultApproval?: DefaultApproval;
 }
 
 export function createRegistry(options: RegistryOptions = {}): Registry {
   let defaultApproval: DefaultApproval = options.defaultApproval ?? "danger";
+  const recordLimits: Required<RecordLimits> = { ...DEFAULT_RECORD_LIMITS, ...options.recordLimits };
   const bindings = new Map<string, Binding>();
+  const records = new Map<string, RecordDeclaration>();
   const exposures = new Map<string, StateExposure>();
   const declarations = new Map<string, ScopeDeclaration>();
   const listeners = new Set<() => void>();
@@ -163,6 +215,20 @@ export function createRegistry(options: RegistryOptions = {}): Registry {
       emit();
       return () => {
         bindings.delete(id);
+        emit();
+      };
+    },
+
+    declareRecord(record) {
+      // 同一个 id 重复声明：**先到先得**，不抛异常。
+      // 它是只读数据，不该因为业务给不出唯一主键（v-for 的 :key 不唯一这类小毛病）
+      // 就把整页渲染搞崩 —— 适配器会在开发期告警，模型那边只是少看到一个字段。
+      if (records.has(record.id)) return () => {};
+      records.set(record.id, record);
+      emit();
+      return () => {
+        if (records.get(record.id) !== record) return; // 已经被别人顶掉 / 已经注销过
+        records.delete(record.id);
         emit();
       };
     },
@@ -206,11 +272,34 @@ export function createRegistry(options: RegistryOptions = {}): Registry {
 
     snapshot() {
       const actions: ActionView[] = [];
+      const recordViews: RecordView[] = [];
       const stats = new Map<string, { total: number; visible: number }>();
       const unavailable: UnavailableView[] = [];
       const unavailableShapes = new Set<string>();
       let total = 0;
       let unavailableTotal = 0;
+
+      for (const record of records.values()) {
+        const scope = record.resolveScope ? record.resolveScope() : record.scope;
+        // 与动作同一条裁剪链：区域不活跃 → 这行数据也不进快照（但仍计入总数）
+        if (scope !== undefined && !isScopeActive(scope)) continue;
+        if (recordViews.length >= recordLimits.maxRecords) continue;
+        let fields: Record<string, unknown>;
+        try {
+          const raw = typeof record.fields === "function" ? record.fields() : (record.fields ?? {});
+          fields = (sanitizeState(raw, recordLimits.fields) ?? {}) as Record<string, unknown>;
+        } catch (error) {
+          // 读失败也不能拖垮整个快照（和状态一个道理）
+          fields = { "（读取失败）": error instanceof Error ? error.message : String(error) };
+        }
+        recordViews.push({
+          id: record.id,
+          ...(record.label === undefined ? {} : { label: record.label }),
+          fields,
+          scope,
+          source: "declared",
+        });
+      }
 
       for (const binding of bindings.values()) {
         const availability = readAvailability(binding.isAvailable());
@@ -297,7 +386,17 @@ export function createRegistry(options: RegistryOptions = {}): Registry {
         });
       }
 
-      return { actions, state, stateViews, total, unavailable, unavailableTotal, scopes };
+      return {
+        actions,
+        records: recordViews,
+        recordsTotal: records.size,
+        state,
+        stateViews,
+        total,
+        unavailable,
+        unavailableTotal,
+        scopes,
+      };
     },
 
     toolSchemas() {
