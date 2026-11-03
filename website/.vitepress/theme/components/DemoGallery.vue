@@ -19,7 +19,8 @@ interface FlagshipCard extends DemoCopy {
 const { lang } = useData();
 const isZh = computed(() => lang.value.startsWith("zh"));
 const localePrefix = computed(() => (isZh.value ? "/zh" : ""));
-const props = withDefaults(defineProps<{ group?: "flagship" | "recipes" }>(), { group: "flagship" });
+const props = withDefaults(defineProps<{ group?: "flagship" | "recipes" | "compatibility" }>(), { group: "flagship" });
+const COMPATIBILITY_IDS = new Set(["react16-legacy-todo"]);
 
 const COPY: Record<string, { en: DemoCopy; zh: DemoCopy }> = {
   quickstart: {
@@ -95,10 +96,13 @@ const cards = computed<FlagshipCard[]>(() => {
         return leftRank - rightRank || left.id.localeCompare(right.id);
       });
   }
+  if (props.group === "compatibility") {
+    return all.filter((card) => COMPATIBILITY_IDS.has(card.id));
+  }
   return ordered
     .map((id) => all.find((card) => card.id === id))
     .filter((card): card is FlagshipCard => Boolean(card))
-    .concat(all.filter((card) => !ordered.includes(card.id) && !card.id.startsWith("recipe-")));
+    .concat(all.filter((card) => !ordered.includes(card.id) && !card.id.startsWith("recipe-") && !COMPATIBILITY_IDS.has(card.id)));
 });
 </script>
 

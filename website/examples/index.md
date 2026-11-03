@@ -23,6 +23,14 @@ These five cover the product from different angles: the smallest working integra
 
 <DemoGallery />
 
+## React 16.3 compatibility example
+
+This separate example runs on real `react@16.3.0` and uses the pre-Hooks
+`@plingjs/react/legacy` entry. It proves the old-version path with runnable Todo
+behavior, source, and the same model-backed assistant as the modern adapter.
+
+<DemoGallery group="compatibility" />
+
 ## Fourteen runnable recipes
 
 Each recipe below has its own page, source tree, local command, and failure path. The model gateway and local access service start with the same command.

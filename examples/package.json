@@ -16,15 +16,20 @@
   "dependencies": {
     "@plingjs/agent": "workspace:*",
     "@plingjs/core": "workspace:*",
+    "@plingjs/react": "workspace:*",
     "@plingjs/server": "workspace:*",
     "@plingjs/surface": "workspace:*",
     "@plingjs/vue": "workspace:*",
+    "react": "16.3.0",
+    "react-dom": "16.3.0",
     "vue": "^3",
     "vue-router": "^4",
     "ws": "^8.18.0"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5",
+    "@types/react": "^16.14.70",
+    "@types/react-dom": "^16.9.25",
     "typescript": "^5",
     "vite": "^6"
   }

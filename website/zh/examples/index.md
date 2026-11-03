@@ -24,6 +24,14 @@ locale: zh
 
 <DemoGallery />
 
+## React 16.3 兼容性示例
+
+这个独立示例真实运行在 `react@16.3.0` 上，使用 Hooks 出现之前的
+`@plingjs/react/legacy` 入口。它用可运行的 Todo、完整源码和同一套模型助手，
+验证旧版本 React 的接入路径。
+
+<DemoGallery group="compatibility" />
+
 ## 十四项可运行方案
 
 每项方案都有独立页面、源码目录、本地命令与失败路径。模型网关和本地 access service 由同一条命令启动。

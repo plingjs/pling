@@ -89,6 +89,11 @@ function serveTutorialPreviews() {
 export default defineConfig({
   base: "/demos/",
   define: previewModel ? { "import.meta.env.VITE_AGENT_MODEL": JSON.stringify(previewModel) } : undefined,
+  esbuild: {
+    jsx: "transform",
+    jsxFactory: "React.createElement",
+    jsxFragment: "React.Fragment",
+  },
   envDir: ENV_ROOT,
   plugins: [vue(), serveTutorialPreviews()],
   root: DEMOS_ROOT,
