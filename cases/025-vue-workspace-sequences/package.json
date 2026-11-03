@@ -1,0 +1,27 @@
+{
+  "name": "@plingjs/case-025-vue-workspace-sequences",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "业务案例：工单工作台 + 单元素操作序列（S6b-2：hover / 拖拽 / 上传 / 日期选择器 / 图表点选）",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts demo",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "@plingjs/vue": "workspace:*",
+    "vue": "^3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

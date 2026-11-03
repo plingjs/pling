@@ -1,0 +1,27 @@
+{
+  "name": "@plingjs/case-037-vue-function-tools",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "业务案例：订单后台 + useAgentTool（没有 DOM 元素的函数级工具：批量审批 / 导出 / 同步 CRM）",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts demo",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "@plingjs/vue": "workspace:*",
+    "vue": "^3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

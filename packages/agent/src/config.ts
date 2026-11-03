@@ -4,16 +4,17 @@
  * 这一层**由框架提供**，不是每个应用自己写 —— 它是「接入 agent」的最小契约：
  * 一个普通对象 + 一组环境变量（`VITE_AGENT_*`）。应用要做的只有两件事：
  *   1. 把 `.env.local` 填上（照抄 `.env.example`）；
- *   2. 想覆盖时显式传一个 config（`createPageelf({ agent: { config } })` / `<AgentDock :config>`）。
+ *   2. 想覆盖时显式传一个 config（`createPling({ agent: { config } })` / `<AgentDock :config>`）。
  *
  * 全是**纯函数**（env 从参数进来）：浏览器读 `import.meta.env`、Node 侧读 `process.env`、
  * 测试直接传一个对象 —— 同一份实现，三种用法。
  */
-import type { DefaultApproval } from "@pageelf/core";
+import type { DefaultApproval } from "@plingjs/core";
+import type { MessageParams } from "@plingjs/ui";
 import { DEFAULT_SYSTEM_PROMPT } from "./prompt";
 
 /**
- * 会话的「限额」—— 直接对应 `@pageelf/agent` 的两组参数：
+ * 会话的「限额」—— 直接对应 `@plingjs/agent` 的两组参数：
  *   `maxTurns`  → `LoopOptions.maxTurns`（一次 send 内最多几次模型往返）
  *   其余四个     → `HistoryOptions`（上下文预算 / 压缩水位 / 保留条数）
  *
@@ -27,6 +28,16 @@ export interface AgentLimits {
   compactRatio: number;
   /** 压缩时保留最近几条原文 */
   keepRecent: number;
+}
+
+/** 模型调用的重试预算。字段与 `@plingjs/server` 的 `retry` 同名，便于两层一起理解。 */
+export interface AgentRetryConfig {
+  /** 最多重试次数，不含首次请求；0 = 关闭。默认 3，范围 0–5 */
+  maxRetries: number;
+  /** 指数退避基数，默认 500ms */
+  baseDelayMs: number;
+  /** 单次退避上限，默认 4000ms */
+  maxDelayMs: number;
 }
 
 export interface AgentConfig {
@@ -49,7 +60,7 @@ export interface AgentConfig {
    *   `"danger"`（默认）只有 danger 问，read / write 直接执行
    *   `"kind"`          按风险等级，保守：read 不问 / write 要问 / danger 每次都问
    *
-   * ⚠️ 这是**声明期**设定：由适配器在注册表上落定（`createPageelf` / `<AgentDock>`），
+   * ⚠️ 这是**声明期**设定：由适配器在注册表上落定（`createPling` / `<AgentDock>`），
    * 影响的是快照里每个动作的 `approval`，不是运行时的开关。
    */
   defaultApproval: DefaultApproval;
@@ -64,6 +75,8 @@ export interface AgentConfig {
    * 只影响动作执行，不影响模型调用。
    */
   minActionIntervalMs: number;
+  /** 客户端（浏览器 / Node）的重试预算；网关自身还有一层，耗尽会通过 `retryExhausted` 通知这里 */
+  retry: AgentRetryConfig;
   limits: AgentLimits;
 }
 
@@ -74,6 +87,12 @@ export const DEFAULT_LIMITS: AgentLimits = {
   reserveForOutput: 1024,
   compactRatio: 0.8,
   keepRecent: 6,
+};
+
+export const DEFAULT_RETRY: AgentRetryConfig = {
+  maxRetries: 3,
+  baseDelayMs: 500,
+  maxDelayMs: 4_000,
 };
 
 /**
@@ -90,6 +109,7 @@ export const DEFAULT_AGENT_CONFIG: AgentConfig = {
   stream: true,
   defaultApproval: "danger",
   minActionIntervalMs: 0,
+  retry: DEFAULT_RETRY,
   limits: DEFAULT_LIMITS,
 };
 
@@ -130,12 +150,24 @@ export const AGENT_ENV_KEYS = {
   stream: "VITE_AGENT_STREAM",
   defaultApproval: "VITE_AGENT_DEFAULT_APPROVAL",
   minActionIntervalMs: "VITE_AGENT_MIN_ACTION_INTERVAL_MS",
+  maxRetries: "VITE_AGENT_MAX_RETRIES",
+  retryBaseDelayMs: "VITE_AGENT_RETRY_BASE_DELAY_MS",
+  retryMaxDelayMs: "VITE_AGENT_RETRY_MAX_DELAY_MS",
   maxTurns: "VITE_AGENT_MAX_TURNS",
   contextTokens: "VITE_AGENT_CONTEXT_TOKENS",
   reserveForOutput: "VITE_AGENT_RESERVE_FOR_OUTPUT",
   compactRatio: "VITE_AGENT_COMPACT_RATIO",
   keepRecent: "VITE_AGENT_KEEP_RECENT",
 } as const;
+
+export function readAgentRetry(env: Record<string, unknown> = {}): AgentRetryConfig {
+  const key = AGENT_ENV_KEYS;
+  return {
+    maxRetries: readNum(env[key.maxRetries], DEFAULT_RETRY.maxRetries),
+    baseDelayMs: readNum(env[key.retryBaseDelayMs], DEFAULT_RETRY.baseDelayMs),
+    maxDelayMs: readNum(env[key.retryMaxDelayMs], DEFAULT_RETRY.maxDelayMs),
+  };
+}
 
 export function readAgentLimits(env: Record<string, unknown> = {}): AgentLimits {
   const key = AGENT_ENV_KEYS;
@@ -162,6 +194,7 @@ export function readAgentConfig(env: Record<string, unknown> = {}): AgentConfig 
     defaultApproval: readApproval(env[key.defaultApproval], DEFAULT_AGENT_CONFIG.defaultApproval),
     // 负数 / 写错都当成 0：配置里写错一个字不该让应用起不来，也不该变成「等一个负数」
     minActionIntervalMs: Math.max(0, readNum(env[key.minActionIntervalMs], DEFAULT_AGENT_CONFIG.minActionIntervalMs)),
+    retry: readAgentRetry(env),
     limits: readAgentLimits(env),
   };
 }
@@ -171,7 +204,10 @@ export function readAgentConfig(env: Record<string, unknown> = {}): AgentConfig 
  * 显式传的只覆盖给了的字段（`limits` 也一样逐项覆盖），所以「只想改一个数字」不用抄整份配置。
  */
 /** 覆盖用的配置：想改哪个就给哪个（`limits` 也是逐项覆盖），不用抄整份 */
-export type AgentConfigOverrides = Partial<Omit<AgentConfig, "limits">> & { limits?: Partial<AgentLimits> };
+export type AgentConfigOverrides = Partial<Omit<AgentConfig, "limits" | "retry">> & {
+  limits?: Partial<AgentLimits>;
+  retry?: Partial<AgentRetryConfig>;
+};
 
 export function resolveAgentConfig(
   options: { env?: Record<string, unknown>; config?: AgentConfigOverrides } = {},
@@ -179,7 +215,25 @@ export function resolveAgentConfig(
   const fromEnv = readAgentConfig(options.env ?? {});
   const explicit = options.config ?? {};
   const limits = { ...fromEnv.limits, ...(explicit.limits ?? {}) };
-  return { ...fromEnv, ...explicit, limits };
+  const retry = { ...fromEnv.retry, ...(explicit.retry ?? {}) };
+  return { ...fromEnv, ...explicit, limits, retry };
+}
+
+export function checkAgentRetry(retry: AgentRetryConfig): string[] {
+  const problems: string[] = [];
+  const key = AGENT_ENV_KEYS;
+  if (!Number.isInteger(retry.maxRetries) || retry.maxRetries < 0 || retry.maxRetries > 5) {
+    problems.push(`${key.maxRetries} 要是 0–5 的整数（当前 ${retry.maxRetries}）`);
+  }
+  const delay = (name: string, value: number): void => {
+    if (!Number.isFinite(value) || value < 0) problems.push(`${name} 必须是非负数（当前 ${value}）`);
+  };
+  delay(key.retryBaseDelayMs, retry.baseDelayMs);
+  delay(key.retryMaxDelayMs, retry.maxDelayMs);
+  if (retry.maxDelayMs < retry.baseDelayMs) {
+    problems.push(`${key.retryMaxDelayMs} 不能小于 ${key.retryBaseDelayMs}（当前 ${retry.maxDelayMs} < ${retry.baseDelayMs}）`);
+  }
+  return problems;
 }
 
 /**
@@ -226,10 +280,21 @@ export function describeLimits(limits: AgentLimits): string {
   ].join(" · ");
 }
 
+export type ConfigReadinessCode =
+  | "MODEL_BASE_URL_MISSING"
+  | "MODEL_NAME_MISSING"
+  | "MODEL_API_KEY_MISSING"
+  | "LIMITS_INVALID"
+  | "RETRY_INVALID";
+
 export interface ConfigReadiness {
   ready: boolean;
   /** `ready === false` 时：一句话说清缺什么 / 哪里不对、去哪儿改 */
   hint: string;
+  /** Stable diagnostic code for localized UI copy. Kept optional for backward compatibility. */
+  code?: ConfigReadinessCode;
+  /** Non-sensitive interpolation values for the localized diagnostic. */
+  params?: MessageParams;
 }
 
 const FIX_HINT =
@@ -253,14 +318,47 @@ export function describeAgentConfig(
   const hint = options.fixHint ?? FIX_HINT;
   const key = AGENT_ENV_KEYS;
   if (!options.hasLlm) {
-    if (!config.baseUrl) return { ready: false, hint: `没有配置模型地址（${key.baseUrl}）。${hint}` };
-    if (!config.model) return { ready: false, hint: `没有配置模型名（${key.model}）。${hint}` };
+    if (!config.baseUrl) {
+      return {
+        ready: false,
+        hint: `没有配置模型地址（${key.baseUrl}）。${hint}`,
+        code: "MODEL_BASE_URL_MISSING",
+        params: { env: key.baseUrl },
+      };
+    }
+    if (!config.model) {
+      return {
+        ready: false,
+        hint: `没有配置模型名（${key.model}）。${hint}`,
+        code: "MODEL_NAME_MISSING",
+        params: { env: key.model },
+      };
+    }
     if (/^https?:\/\//i.test(config.baseUrl) && !config.apiKey) {
-      return { ready: false, hint: `直连 ${config.baseUrl} 需要 apiKey，但 ${key.apiKey} 是空的。${hint}` };
+      return {
+        ready: false,
+        hint: `直连 ${config.baseUrl} 需要 apiKey，但 ${key.apiKey} 是空的。${hint}`,
+        code: "MODEL_API_KEY_MISSING",
+        params: { env: key.apiKey, baseUrl: config.baseUrl },
+      };
     }
   }
   const problems = checkAgentLimits(config.limits);
-  if (problems.length) return { ready: false, hint: `限额配置有问题：${problems.join("；")}。${hint}` };
+  if (problems.length) {
+    return {
+      ready: false,
+      hint: `限额配置有问题：${problems.join("；")}。${hint}`,
+      code: "LIMITS_INVALID",
+    };
+  }
+  const retryProblems = checkAgentRetry(config.retry);
+  if (retryProblems.length) {
+    return {
+      ready: false,
+      hint: `重试配置有问题：${retryProblems.join("；")}。${hint}`,
+      code: "RETRY_INVALID",
+    };
+  }
   return { ready: true, hint: "" };
 }
 
@@ -272,5 +370,5 @@ export function describeAgentConfig(
  */
 export function composeSystemPrompt(role: string, base: string = DEFAULT_SYSTEM_PROMPT): string {
   const trimmed = role.trim();
-  return trimmed ? `${base}\n\n## 这个应用\n${trimmed}` : base;
+  return trimmed ? `${base}\n\n## This application\n${trimmed}` : base;
 }

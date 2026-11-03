@@ -1,4 +1,4 @@
-# 案例 010 教程 · 状态暴露（让 agent 看到页面此刻是什么样）
+# 状态暴露：让 agent 看到页面此刻是什么样
 
 > 前置：案例 009 已经跑通「一句话 → agent 操作页面」。这一版只解决一个问题：
 > **动作告诉模型「能点什么」，状态告诉模型「现在是什么样」——后者一直缺着。**
@@ -20,14 +20,14 @@
 
 ```bash
 pnpm install
-pnpm --filter @pageelf/case-010-vue-order-admin-state dev     # 打开 /demo/
-pnpm --filter @pageelf/case-010-vue-order-admin-state test    # 24 个用例
+pnpm --filter @plingjs/case-010-vue-order-admin-state dev     # 打开 /demo/
+pnpm --filter @plingjs/case-010-vue-order-admin-state test    # 24 个用例
 ```
 
 业务侧的全部改动就是这一处（`src/components/OrderAdmin.vue`）：
 
 ```ts
-import { useAgentState } from "@pageelf/vue";
+import { useAgentState } from "@plingjs/vue";
 
 useAgentState(
   "list",
@@ -147,7 +147,7 @@ useAgentState("user", () => ({ loggedIn: !!store.state.user.token, name: store.s
 ```ts
 // main.ts
 const app = createApp(App);
-app.use(pageelf.plugin);
+app.use(pling.plugin);
 app.use(pinia);
 
 app.runWithContext(() => {
@@ -184,7 +184,7 @@ useAgentState("list", () => ({ status: status.value, shown: sorted.value.length,
 
 ## API 参考
 
-来自 `@pageelf/vue`：
+来自 `@plingjs/vue`：
 
 ```ts
 function useAgentState(
@@ -194,7 +194,7 @@ function useAgentState(
 ): void;
 ```
 
-来自 `@pageelf/core`：
+来自 `@plingjs/core`：
 
 ```ts
 interface StateExposure { key: string; description?: string; read(): unknown }
@@ -203,7 +203,7 @@ createRegistry({ stateLimits?: StateLimits })  // 调整有界序列化的阈值
 sanitizeState(value, limits?): unknown         // 单独可用（比如自己拼上下文）
 ```
 
-来自 `@pageelf/agent`：
+来自 `@plingjs/agent`：
 
 ```ts
 renderPageContext(snapshot, { maxStateChars?, includeState? })  // 状态段的字符预算 / 整个关掉

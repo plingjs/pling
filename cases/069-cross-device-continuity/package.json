@@ -1,0 +1,27 @@
+{
+  "name": "@plingjs/case-069-cross-device-continuity",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "跨设备任务连续性：服务端裁决检查点与租约，另一台设备可跟随或显式接管",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "tsx ./scripts/dev.mjs",
+    "continuity": "tsx ./server.mjs",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/continuity-http": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "@plingjs/vanilla": "workspace:*"
+  },
+  "devDependencies": {
+    "@plingjs/agent": "workspace:*",
+    "jsdom": "^25",
+    "tsx": "^4",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

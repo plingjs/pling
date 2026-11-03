@@ -1,0 +1,26 @@
+{
+  "name": "@plingjs/case-064-vue-feedback-guide-namespaces",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "反馈 id 与指引目标的命名空间：两个 Vue 岛复用局部 required / focus 身份",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/core": "workspace:*",
+    "@plingjs/vue": "workspace:*",
+    "vue": "^3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

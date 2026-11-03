@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { Snapshot } from "@pageelf/core";
-import { AgentPanel, type ExecutedEvent } from "@pageelf/vue";
+import type { Snapshot } from "@plingjs/core";
+import { AgentPanel, type ExecutedEvent } from "@plingjs/vue";
 import { ref } from "vue";
 import OrderAdmin from "../src/components/OrderAdmin.vue";
 import { recordActivity } from "../src/data/activity";
@@ -32,12 +32,12 @@ async function composeApproveFirst(execute: Execute, snapshot: Snapshot): Promis
   <main class="layout">
     <OrderAdmin />
     <!--
-      面板来自框架包 @pageelf/vue；业务专属的东西通过插槽 / 事件接进去。
+      面板来自框架包 @plingjs/vue；业务专属的东西通过插槽 / 事件接进去。
       面板固定视口高度、自己滚动：它随可见性增减内容，参与文档高度会造成
       「滚动 → 面板变矮 → 文档变矮 → scrollTop 被夹回」的自咬回路。
     -->
     <div class="panel-col">
-      <AgentPanel title="agent 面板（来自 @pageelf/vue）" @executed="onExecuted">
+      <AgentPanel title="agent 面板（来自 @plingjs/vue）" @executed="onExecuted">
         <template #compose="{ execute, snapshot }">
           <strong>组合示例（业务侧注入）：</strong>
           <button type="button" @click="composeSearch(execute)">输入关键词 → 回车搜索</button>

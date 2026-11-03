@@ -1,0 +1,31 @@
+{
+  "name": "@plingjs/case-042-vue-order-mcp",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "进程外 Agent（042）：业务页面通过 loopback WebSocket 暴露 pling.surface/0.1，本地 MCP server 让 Codex / Claude 等第三方 Agent 发现并调用能力；审批仍由页面侧真人确认",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "mcp": "node mcp-server.mjs",
+    "smoke": "node scripts/mcp-smoke.mjs",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "@plingjs/surface": "workspace:*",
+    "@plingjs/vue": "workspace:*",
+    "vue": "^3",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

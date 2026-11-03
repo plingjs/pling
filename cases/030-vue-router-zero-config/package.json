@@ -1,0 +1,28 @@
+{
+  "name": "@plingjs/case-030-vue-router-zero-config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Vue Router 零配置页面身份：只 app.use(router)，Pling 挂载时自动探测 $router",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "vue": "^3",
+    "vue-router": "^4",
+    "@plingjs/vue": "workspace:*"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

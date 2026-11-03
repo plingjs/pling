@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { ConfirmRequest } from "@pageelf/core";
+import type { ConfirmRequest } from "@plingjs/core";
 import { ApprovalQueue } from "../src/approval-queue";
 
 const request: ConfirmRequest = {

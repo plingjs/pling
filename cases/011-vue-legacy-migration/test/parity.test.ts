@@ -2,7 +2,7 @@ import { mount, type VueWrapper } from "@vue/test-utils";
 import { createPinia, type Pinia } from "pinia";
 import { describe, expect, it } from "vitest";
 import { nextTick, type Plugin } from "vue";
-import { createPageelf } from "@pageelf/vue";
+import { createPling } from "@plingjs/vue";
 import LegacyWorkspace from "../legacy/components/OrderWorkspace.vue";
 import MigratedWorkspace from "../src/components/OrderWorkspace.vue";
 import { useActivityStore } from "../src/stores/activityStore";
@@ -25,8 +25,8 @@ async function mountVariant(kind: "legacy" | "migrated"): Promise<Variant> {
   const plugins: Plugin[] = [pinia];
 
   if (kind === "migrated") {
-    const pageelf = createPageelf(undefined, { onWarn: (message) => warnings.push(message) });
-    plugins.push(pageelf.plugin);
+    const pi = createPling(undefined, { onWarn: (message) => warnings.push(message) });
+    plugins.push(pi.plugin);
   }
 
   const wrapper = mount(Component, { attachTo: document.body, global: { plugins } });

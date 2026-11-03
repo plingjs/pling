@@ -7,12 +7,12 @@ import type { Filter, Priority, Todo } from "../types";
 // 好处是测试可以直接 `createTodos({ initial, persist: false })`，不用挂组件。
 // 以后要换 Pinia，改的也只是这个文件 + 一处 provide —— 组件只认 `useTodos()`。
 
-const STORAGE_KEY = "pageelf:case-012:todos";
+const STORAGE_KEY = "pling:case-012:todos";
 
 const SEED: Omit<Todo, "createdAt">[] = [
   { id: "t1", text: "读完《设计数据密集型应用》第 3 章", done: false, priority: "high" },
   { id: "t2", text: "把周报发给团队", done: true, priority: "normal" },
-  { id: "t3", text: "评审 pageelf 012 的接口设计", done: false, priority: "high" },
+  { id: "t3", text: "评审支付接口设计", done: false, priority: "high" },
   { id: "t4", text: "给猫买猫粮", done: false, priority: "low" },
   { id: "t5", text: "预约牙医", done: false, priority: "normal" },
   { id: "t6", text: "退掉上个月多买的显示器支架", done: true, priority: "low" },

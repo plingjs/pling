@@ -1,8 +1,8 @@
-# 案例 013 教程 · 最小闭环：接入框架、给元素挂动作、聊天里连续操作
+# 最小闭环：接入、声明动作、连续操作
 
 > 目标读者：想把 agent 接进自己 Vue 项目的前端工程师。
 > 本案例只做**最基本最常用**的那一层：**能看见的、写过的**元素，agent 才能操作。
-> 状态暴露 / 作用域裁剪 / 自动派生都还没做（见文末「已知限制」）。
+> 状态暴露、作用域裁剪与自动派生不在本案例的最小路径内，见文末「已知限制」。
 
 ---
 
@@ -39,8 +39,8 @@
 ```bash
 pnpm install
 cp .env.example .env.local     # 填 VITE_AGENT_API_KEY，然后重启 dev server（vite 只在启动时读 env）
-pnpm --filter @pageelf/case-013-vue-todo-agent dev      # 打开 /demo/
-pnpm --filter @pageelf/case-013-vue-todo-agent test     # 57 个用例
+pnpm --filter @plingjs/case-013-vue-todo-agent dev      # 打开 /demo/
+pnpm --filter @plingjs/case-013-vue-todo-agent test     # 57 个用例
 ```
 
 页面左半边是正常 Todo，右半边是问答入口。点「试一句」里的按钮，或者自己打字。
@@ -50,10 +50,10 @@ pnpm --filter @pageelf/case-013-vue-todo-agent test     # 57 个用例
 **第 1 步：装上插件**（`demo/main.ts`，全文就这两行）
 
 ```ts
-import { createPageelf } from "@pageelf/vue";
+import { createPling } from "@plingjs/vue";
 
-const pageelf = createPageelf();
-createApp(App).use(pageelf.plugin).mount("#app");
+const pling = createPling();
+createApp(App).use(pling.plugin).mount("#app");
 ```
 
 **第 2 步：在可操作的元素上写一句说明**
@@ -76,7 +76,7 @@ createApp(App).use(pageelf.plugin).mount("#app");
 **第 3 步：把 registry 交给会话**（`src/agent/session.ts`，节选）
 
 ```ts
-const agent = createPageAgent({ registry: pageelf.registry, gate: () => gateEnabled.value });
+const agent = createPageAgent({ registry: pling.registry, gate: () => gateEnabled.value });
 agent.session.send("把「给猫买猫粮」标记为完成，然后新增一条「周五团建」");
 ```
 
@@ -205,7 +205,7 @@ for each turn:
   脚本模型能证明「循环是对的」，证明不了「模型看见这份清单会怎么做」，这一层补的就是它。
 
   ```bash
-  PAGEELF_REAL_MODEL=1 pnpm --filter @pageelf/case-013-vue-todo-agent test real-model
+  PLING_REAL_MODEL=1 pnpm --filter @plingjs/case-013-vue-todo-agent test real-model
   ```
 
   实测（`deepseek-chat`）：「把「给猫买猫粮」标记为完成，然后新增一条「周五团建」」
@@ -246,8 +246,8 @@ function composeSystemPrompt(role: string): string {
 
 | API | 作用 |
 | --- | --- |
-| `createPageelf(options?)` | 建实例：`{ plugin, registry, scopes, setActiveScopes }` |
-| `app.use(pageelf.plugin)` | 注册 `v-tool` / `v-scope` 指令 |
+| `createPling(options?)` | 建实例：`{ plugin, registry, scopes, setActiveScopes }` |
+| `app.use(pling.plugin)` | 注册 `v-tool` / `v-scope` 指令 |
 | `v-tool="'说明'"` | 字符串简写：说明一句，id 自动生成 |
 | `v-tool="{ id?, desc, kind?, action?, key?, scope?, fidelity?, target?, autoTarget?, run? }"` | 完整声明 |
 | `v-scope="{ id, label? }"` | 容器级作用域（本案例未使用，见已知限制） |
@@ -271,7 +271,7 @@ function composeSystemPrompt(role: string): string {
 
 | 参数 | 说明 |
 | --- | --- |
-| `registry` | 必填，`createPageelf()` 给的那个 |
+| `registry` | 必填，`createPling()` 给的那个 |
 | `config` | 模型 / 限额配置，默认读 `agent.config.ts` |
 | `llm` | 注入模型（测试用脚本模型，上线换成走薄 Node 层的实现） |
 | `gate` | `() => boolean`：确认闸门开关 |
@@ -282,15 +282,15 @@ function composeSystemPrompt(role: string): string {
 
 ## 已知限制（诚实清单）
 
-- **没有状态暴露**：模型看不到列表数据，只有动作说明。所以「还有几条没完成」这类问题它答不准。
-  这是下一版要做的事（`useAgentState`）。
+- **没有状态暴露**：模型看不到列表数据，只有动作说明。所以「还有几条没完成」这类问题它答不准；
+  需要这类只读视图时应显式使用 `useAgentState`。
 - **动作数会随行数线性增长**：39 个动作 = 6 行。100 行待办就是 500 个动作，token 吃不消。
   需要作用域裁剪（`v-scope`）或记录级动作（`remove@order:SO-1001` 那种把行当参数）。
 - **本案例没有用作用域裁剪**：所有行内动作始终暴露（离线/不可见也暴露）。已知取舍，为了先跑通最小闭环。
 - **保真度**：全是原生元素 + DOM 模拟（`run` 注入用在一处：双击进入编辑）。
   自定义组件库的消歧（`target` 选择器）在 005/007 里验过，本案例没有重复。
-- **层叠/遮罩还没处理**：弹窗打开时，被遮住的原生按钮几何上仍然「可见」，会被判成可操作（S1 待做）。
-- **忘了 `app.use(pageelf.plugin)`**：Vue 只会打印 `Failed to resolve directive: tool`，
+- **本案例没有演示层叠与弹窗**：框架的可见性机制会处理遮挡，但这条最小路径只保留一个平面页面。
+- **忘了 `app.use(pling.plugin)`**：Vue 只会打印 `Failed to resolve directive: tool`，
   页面照常能用，但 agent 一个动作都看不到 —— 这是最容易踩的坑。
 - **单轮里的多步不是「一步一个回合」**：模型可能一次返回 4 个 call（本案例就这样），
   也可能分 4 轮慢慢来，取决于模型。框架两边都能跑。

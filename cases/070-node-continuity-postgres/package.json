@@ -1,0 +1,21 @@
+{
+  "name": "@plingjs/case-070-node-continuity-postgres",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "生产适配器参考：Postgres 事务版 ContinuityBackend、行锁并发接管、CAS 冲突与一致性套件",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/continuity-http": "workspace:*"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.11",
+    "@types/node": "^26.6.5",
+    "typescript": "^5",
+    "vitest": "^2"
+  }
+}

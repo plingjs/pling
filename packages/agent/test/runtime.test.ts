@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_LIMITS, type AgentConfig } from "../src/config";
+import { DEFAULT_LIMITS, DEFAULT_RETRY, type AgentConfig } from "../src/config";
 import { createAgentRuntime } from "../src/runtime";
 import { createReplayLlm } from "../src/replay";
+import { HookRegistry } from "../src/hooks";
 import { DEFAULT_CHAT_SYSTEM_PROMPT, DEFAULT_SYSTEM_PROMPT } from "../src/prompt";
+import { errorFromStatus } from "../src/retry";
 import { collectEvents, makeRegistry } from "./helpers";
 
 const config = (overrides: Partial<AgentConfig> = {}): AgentConfig => ({
@@ -15,11 +17,34 @@ const config = (overrides: Partial<AgentConfig> = {}): AgentConfig => ({
   stream: false,
   defaultApproval: "danger",
   minActionIntervalMs: 0,
+  retry: { ...DEFAULT_RETRY },
   limits: { ...DEFAULT_LIMITS },
   ...overrides,
 });
 
 describe("会话接线：一份配置 → 一条能用的会话", () => {
+  it("hooks：传进来的是同一份；不传也有一份空的，且真正接进循环", async () => {
+    const hooks = new HookRegistry();
+    const runtime = createAgentRuntime({ config: config(), hooks, llm: createReplayLlm([{ content: "好" }]) });
+    expect(runtime.hooks).toBe(hooks);
+
+    const empty = createAgentRuntime({ config: config(), llm: createReplayLlm([{ content: "好" }]) });
+    expect(empty.hooks).toBeInstanceOf(HookRegistry);
+
+    const ran: string[] = [];
+    const guarded = new HookRegistry();
+    guarded.addPreToolUse(({ id }) => (id === "save" ? { blocked: true, reason: "统一风控" } : undefined));
+    const registry = makeRegistry([{ id: "save", onRun: () => void ran.push("saved") }]);
+    const guardedRuntime = createAgentRuntime({
+      config: config(),
+      registry,
+      hooks: guarded,
+      llm: createReplayLlm([{ calls: [{ tool: "save" }] }, { content: "被拦了" }]),
+    });
+    await guardedRuntime.session.send("保存");
+    expect(ran).toEqual([]);
+  });
+
   it("不传 registry = 纯聊天：底稿是聊天规则（不是操作规则），工具清单是空的", async () => {
     const llm = createReplayLlm([{ content: "你好" }]);
     const runtime = createAgentRuntime({ config: config(), llm });
@@ -28,7 +53,7 @@ describe("会话接线：一份配置 → 一条能用的会话", () => {
     const [messages, tools] = [llm.received[0]!, llm.toolsSeen[0]!];
     expect(tools).toEqual([]);
     expect(messages[0]!.content).toContain(DEFAULT_CHAT_SYSTEM_PROMPT);
-    expect(messages[0]!.content).not.toContain("只能使用「当前页面可执行的动作」");
+    expect(messages[0]!.content).not.toContain("Available actions on this page");
   });
 
   it("纯聊天时，应用自己的角色说明也是追加在「聊天规则」之后", async () => {
@@ -49,7 +74,7 @@ describe("会话接线：一份配置 → 一条能用的会话", () => {
 
     expect(llm.received[0]![0]!.content).toContain(DEFAULT_SYSTEM_PROMPT);
     // 默认模式下 write 不问，所以清单里没有「需确认」标记
-    expect(llm.received[0]![0]!.content).toContain("add_todo（click / write）新增一条待办");
+    expect(llm.received[0]![0]!.content).toContain("add_todo (click / write) 新增一条待办");
     expect(llm.toolsSeen[0]!.map((tool) => tool.function.name)).toEqual(["add_todo"]);
   });
 
@@ -62,6 +87,25 @@ describe("会话接线：一份配置 → 一条能用的会话", () => {
     const system = llm.received[0]![0]!.content!;
     expect(system.startsWith(DEFAULT_SYSTEM_PROMPT)).toBe(true);
     expect(system).toContain("你是这个 Todo 应用里的助手。");
+  });
+
+  it("界面语言为中文时在系统提示末尾追加中文回答约束，并跟随运行时切换", async () => {
+    let locale = "en-US";
+    const llm = createReplayLlm([{ content: "First" }, { content: "第二句" }]);
+    const runtime = createAgentRuntime({
+      config: config(),
+      llm,
+      responseLocale: () => locale,
+    });
+
+    await runtime.session.send("hello");
+    expect(llm.received[0]![0]!.content).not.toContain("application UI is currently in Chinese");
+
+    locale = "zh-CN";
+    await runtime.session.send("你好");
+    const system = llm.received[1]![0]!.content!;
+    expect(system).toContain("The application UI is currently in Chinese.");
+    expect(system).toMatch(/in Chinese unless the user's most recent message is in another language/);
   });
 
   it("默认提供确认通道：danger 动作停下来等确认，批了才执行", async () => {
@@ -157,5 +201,26 @@ describe("会话接线：一份配置 → 一条能用的会话", () => {
 
     // 水位 = (1024 − 0) × 0.1 = 102：这条长消息一进来就超过水位 → 下一轮开头会触发压缩
     expect(runtime.session.loop.history.needsCompaction()).toBe(true);
+  });
+
+  it("重试预算真的接到调用链，并在 telemetry 留下耗尽原因", async () => {
+    let calls = 0;
+    const runtime = createAgentRuntime({
+      config: config({ retry: { maxRetries: 1, baseDelayMs: 0, maxDelayMs: 0 } }),
+      llm: async () => {
+        calls += 1;
+        throw errorFromStatus(504, JSON.stringify({ error: { retryable: true, message: "upstream down" } }));
+      },
+    });
+
+    await runtime.session.send("你好").catch(() => undefined);
+
+    expect(calls).toBe(2);
+    const summary = runtime.telemetry.summary();
+    expect(summary.retries).toBe(1);
+    expect(summary.retryExhausted).toBe(1);
+    const failure = runtime.telemetry.events.find((event) => event.type === "llm" && !event.ok);
+    expect(failure).toMatchObject({ status: 504, retryable: false, retryExhausted: true });
+    expect(failure && "reason" in failure ? failure.reason : "").toContain("upstream down");
   });
 });

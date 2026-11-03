@@ -7,8 +7,8 @@
 
 ```bash
 pnpm install
-pnpm --filter @pageelf/case-010-vue-order-admin-state dev     # 打开 /demo/
-pnpm --filter @pageelf/case-010-vue-order-admin-state test    # 状态暴露 + agent 闭环 + 业务回归
+pnpm --filter @plingjs/case-010-vue-order-admin-state dev     # 打开 /demo/
+pnpm --filter @plingjs/case-010-vue-order-admin-state test    # 状态暴露 + agent 闭环 + 业务回归
 ```
 
 右栏顶部实时显示**模型此刻看到的状态**（和模型系统消息里 `<page_data>` 的内容是同一份）。
@@ -18,7 +18,7 @@ pnpm --filter @pageelf/case-010-vue-order-admin-state test    # 状态暴露 + a
 2. 点「当前列表是什么状态？」→ 回答直接引用这几个值；
 3. 点「确保列表是未筛选状态」→ 看到列表被筛过，才动手清（**干净时 0 个动作**，不瞎折腾）。
 
-## 这一版证明了什么
+## 本案例验证了什么
 
 | 能力 | 对应文件 |
 | --- | --- |

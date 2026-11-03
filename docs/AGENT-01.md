@@ -1,21 +1,21 @@
 # AGENT-01 · agent 层规划与 M1 落地
 
 > 日期：2026-10-14
-> 范围：`@pageelf/agent` 骨架 + `cases/009` 闭环（M1）
+> 范围：`@plingjs/agent` 骨架 + `cases/009` 闭环（M1）
 > 参考基线：`opensource/lesson13-production`（Node Agent 运行时，同一范式的成熟实现）
 
 ## 0. 一句话
 
 页面能力层（`v-tool` / `v-scope` / 原语 / 保真度 / 权限）已经跑通，缺的是**编排**：
 谁来组上下文、谁来管历史、谁来调模型、谁来拦确认、谁来记观测、谁来跑评测。
-这一层就是 `@pageelf/agent`。
+这一层就是 `@plingjs/agent`。
 
 ## 1. 分层与职责（定稿）
 
 ```
-@pageelf/core    契约与执行：注册表 · 原语 · 权限 · 单动作流水线（createExecutor）
-@pageelf/agent   编排：会话循环 · 上下文组装 · 模型协议 · 确认闸门 · 钩子 · 观测 · 评测
-@pageelf/vue     界面：指令 · 调试面板 · 问答入口 <AgentChat> · 转录映射
+@plingjs/core    契约与执行：注册表 · 原语 · 权限 · 单动作流水线（createExecutor）
+@plingjs/agent   编排：会话循环 · 上下文组装 · 模型协议 · 确认闸门 · 钩子 · 观测 · 评测
+@plingjs/vue     界面：指令 · 调试面板 · 问答入口 <AgentChat> · 转录映射
 apps/proxy       薄 Node 层（M4）：鉴权 → 企业后端 → 模型 + 审计 + 密钥
 ```
 
@@ -38,7 +38,7 @@ AgentSession（对外契约：send / cancel / reset / status / events）
 
 ## 3. 从 lesson13 移植了什么（TS 重写 + 浏览器语义）
 
-| lesson13 | pageelf | 备注 |
+| lesson13 | Pling | 备注 |
 | --- | --- | --- |
 | `agent.js` 循环 | `loop.ts` | 多步编排、原地打转检测、错误预算、空回复催答 |
 | `permissions.js` + `approval_flow.js` | `approval.ts` + `approval-queue.ts` | 三态确认、超时=拒绝、`ask-always` 不给「始终允许」 |
@@ -68,7 +68,7 @@ AgentSession（对外契约：send / cancel / reset / status / events）
 
 ## 4.5 「始终允许」的粒度：按**动作形状**，不按 id
 
-浏览器实测暴露的问题：pageelf 的 id 是**元素级**的，42 行列表 = 84 个 id。
+浏览器实测暴露的问题：Pling 的 id 是**元素级**的，42 行列表 = 84 个 id。
 如果会话内授权按 id 记，用户点一次「始终允许」只授权了一行 —— 等于没用。
 
 于是引入 `actionShapeOf(id)`（`packages/core/src/ids.ts`）：
@@ -111,12 +111,13 @@ toggle_sort           →  toggle_sort
 
 - `settle`：每轮取快照前让出「一轮宏任务 + 一帧」，保证 DOM 更新与布局已经落地。
   `LoopOptions.settle` 可注入，测试传 `async () => {}` 关掉。
-- **可见性改判几何**：`@pageelf/vue` 的 `scope.ts` 现在用同步的 `getBoundingClientRect()`
+- **可见性改判几何**：`@plingjs/vue` 的 `scope.ts` 现在用同步的 `getBoundingClientRect()`
   算「元素此刻是否在容器可视区」，观察器只负责「变了就广播」。正确性不再建立在异步回调上。
 
-> 推论：行内动作**只暴露给此刻可见的行**。所以「审批 / 删除某一行的某个订单」必须先
-> 搜索 / 筛选把它带进可见区——这正是 006 的探索动作与「搜索优于滚动」要解决的问题。
-> 009 的脚本任务因此都写成「先搜索、再操作」。
+> 推论（006–022 时的行为）：行内动作只暴露给此刻可见的行，所以「审批 / 删除某一行的某个订单」
+> 必须先搜索 / 筛选把它带进可见区。S12（034）起改进了这一条：活跃区域内、但滚在视口外的行
+> 仍会以 `recordIds` + `offscreenRecordActions` 保留身份，执行前由适配器 `reveal` 自动滚动。
+> 不可见的全局动作仍然要靠探索动作带回可见区；「知道 id 就直接填，不知道才搜索」成为新的默认。
 
 ## 5. M1 的验收（已达成）
 
@@ -133,21 +134,21 @@ toggle_sort           →  toggle_sort
   排序改变首行、搜索只剩一行、筛选后状态全为待审批、删除必须过确认闸门。
 - 未声明元素：模型只能拿到 `ACTION_NOT_FOUND` + 可用动作清单，业务毫发无损。
 
-## 6. 未做 / 已知问题（按优先级）
+## 6. 剩余 / 已知问题（按优先级）
 
-1. **接真模型（M2）**：`createOpenAiLlm`（OpenAI 兼容）+ 流式 SSE + dev proxy 规避 CORS + 超时。
-   面板里已有现成的挂点（`createLlmChain`），只差一个 `base`。
-2. **确认闸门没有倒计时 UI**：队列支持超时（默认拒绝），但 `<AgentChat>` 只显示按钮，没有剩余时间提示。
-3. **快照组装只做了「截断 + 告知」**：还没有「按信息量排序」（全局动作优先、同类行内动作折叠）。
-   错误提示里的 id 清单已经折叠了同形状动作（42 行 → 1 个 `approve@order:<id>`），动作列表还没有。
-4. **没有模型回退**：主模型熔断后换备用模型（lesson13 的「还欠」里也列了这一条）。
-5. **验证后置条件（verify）**：`low` 保真度目前只是如实回报，不判定效果。
-6. **`validation` 的宽容转换**：模型把 `3` 写成 `"3"` 时目前会直接失败，M2 再补。
-7. **`RemoteSession` 未实现**：契约已定，M4 补 Node 薄层 + 浏览器侧执行器。
+1. **确认闸门没有倒计时 UI**：队列支持超时（默认拒绝），但 `<AgentChat>` 只显示按钮，没有剩余时间提示。
+2. **动作清单没有按信息量排序**：同类行内动作已折叠（018），视口外行也能按记录 id 引用（034）；
+   还没做的是让全局动作优先于长列表行内动作进入前 N 条。截断仍按注册顺序。
+3. **没有模型回退**：`createLlmChain` 提供重试、指数退避、熔断与观测，但没有「主模型熔断后切备用模型」的策略。
+4. **远端会话未实现**：`AgentSession` 接口已定义，但仓库目前只提供 `createLocalSession`；没有可用的 `RemoteSession` 或 `createRemoteSession` 实现。
+
+以下能力已落地，不再列在缺口里：OpenAI 兼容模型调用与流式 SSE（M2）、`expect` 后置条件与
+`EXPECTATION_FAILED`（S4）、参数类型宽容转换（`packages/core/src/params.ts`）、
+动作 id ↔ function name 映射与撞名去重、Pinia / Vuex 白名单状态视图。
 
 ## 7. 里程碑
 
-- **M1（本期，已完成）**：`@pageelf/agent` 骨架 + 脚本模型闭环 + `cases/009`
-- **M2**：真模型直连（OpenAI 兼容 + 流式 + 重试熔断接线）+ 5 条自然语言任务真机跑通
-- **M3**：确认闸门倒计时 + 面板增强（动作卡片可折叠、token/成本展示）+ 跨路由导航
-- **M4**：薄 Node 层 + `RemoteSession`（循环上移，密钥/鉴权/审计落服务端）
+- **M1（已完成）**：`@plingjs/agent` 骨架 + 脚本模型闭环 + `cases/009`
+- **M2（已完成）**：OpenAI 兼容模型直连 + 流式 + 重试 / 熔断 / 观测；真模型用例与脚本模型共用评测契约
+- **M3（大部分完成）**：跨路由导航、调试面板与 token / 成本观测已落地；确认队列有超时，但聊天界面仍未显示倒计时
+- **M4（部分完成）**：薄 Node 网关与跨设备连续性服务端参考已落地；把 agent 循环整体搬到 Node 层的远端会话仍未实现

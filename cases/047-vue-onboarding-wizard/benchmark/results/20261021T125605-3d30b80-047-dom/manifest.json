@@ -1,0 +1,20 @@
+{
+  "benchmark": "BENCH-02",
+  "repeats": 1,
+  "fixtureHash": "f65734986f64",
+  "gitSha": "3d30b80f8b92a9160a65a4a270ae257e9456bd57",
+  "dirty": true,
+  "model": {
+    "provider": "model.jirengu.com",
+    "name": "qwen38",
+    "temperature": 0,
+    "maxTokens": 1024,
+    "maxTurns": 24
+  },
+  "systemPromptHash": "d528bacae8bc8e96f9999e8223f1dea8a6491903abd009f633d936a1eccd6669",
+  "arms": [
+    "dom-playwright"
+  ],
+  "taskManifestHash": "ee764b79c2d410c72f3521b22e1179ea7a2a956dccc45c349bf37aa3eb8c4642",
+  "startedAt": "2026-10-21T12:55:31.335Z"
+}

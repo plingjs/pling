@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 量化「存量项目接入 pageelf 到底动了多少」。
+ * 量化「存量项目接入 pi 到底动了多少」。
  *
  * 思路很土但很硬：`legacy/` 是迁移前的原文，`src/` 是迁移后的结果，
  * 逐文件做行级 diff，把「被改动的文件数 / 新增行 / 删改行 / 净代码行 / 新增声明点」数出来。
@@ -183,7 +183,7 @@ const pct = (part, whole) => `${((part / whole) * 100).toFixed(0)}%`;
 function report(result) {
   const b = result.business;
   const lines = [];
-  lines.push("pageelf 迁移量化 · 011-vue-legacy-migration");
+  lines.push("Pling 迁移量化 · 011-vue-legacy-migration");
   lines.push("=".repeat(56));
   lines.push("");
   lines.push("① 业务代码改造（legacy/ → src/）");

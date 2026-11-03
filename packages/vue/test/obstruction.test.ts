@@ -1,7 +1,7 @@
 import { mount } from "@vue/test-utils";
 import { defineComponent, ref } from "vue";
 import { afterEach, describe, expect, it } from "vitest";
-import { createPageelf } from "../src/directive";
+import { createPling } from "../src/directive";
 import { createScopeController } from "../src/scope";
 
 /**
@@ -25,11 +25,11 @@ afterEach(() => {
 
 describe("语义信号：inert / aria-hidden / hidden", () => {
   function reasonOf(html: string): string | undefined {
-    const pageelf = createPageelf(undefined, { onWarn: () => {} });
+    const pi = createPling(undefined, { onWarn: () => {} });
     const Component = defineComponent({ template: html });
-    const wrapper = mount(Component, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+    const wrapper = mount(Component, { attachTo: document.body, global: { plugins: [pi.plugin] } });
 
-    const snapshot = pageelf.registry.snapshot();
+    const snapshot = pi.registry.snapshot();
     expect(snapshot.actions).toHaveLength(0);
     const reason = snapshot.unavailable[0]!.reason;
     wrapper.unmount();
@@ -54,13 +54,13 @@ describe("语义信号：inert / aria-hidden / hidden", () => {
   });
 
   it("没有这些标记时不受影响（不能误伤）", () => {
-    const pageelf = createPageelf(undefined, { onWarn: () => {} });
+    const pi = createPling(undefined, { onWarn: () => {} });
     const Component = defineComponent({
       template: `<div><button v-tool="{ id: 'save', desc: '保存' }">保存</button></div>`,
     });
-    const wrapper = mount(Component, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+    const wrapper = mount(Component, { attachTo: document.body, global: { plugins: [pi.plugin] } });
 
-    expect(pageelf.registry.snapshot().actions.map((a) => a.id)).toEqual(["save"]);
+    expect(pi.registry.snapshot().actions.map((a) => a.id)).toEqual(["save"]);
     wrapper.unmount();
   });
 });
@@ -98,6 +98,13 @@ describe("几何信号：命中测试（coverOf）", () => {
     expect(controller.coverOf(button)).toBeNull();
   });
 
+  it("命中的是框架自己的 UI（data-pling-ui）→ 不算遮挡", () => {
+    const { controller, button, backdrop } = setup();
+    backdrop.setAttribute("data-pling-ui", "");
+
+    expect(controller.coverOf(button)).toBeNull();
+  });
+
   it("尺寸为 0 / 中心点不在视口内 → 不判（交给可见性裁剪）", () => {
     const { controller, button, setHit } = setup();
     setHit(document.body); // body 是祖先 → null；下面换成真正会被挡住的情形
@@ -122,7 +129,7 @@ describe("几何信号：命中测试（coverOf）", () => {
 describe("弹窗打开时，底层动作从清单里消失但原因可读", () => {
   it("背景动作被遮罩盖住 → 进 unavailable 并说明被谁盖住；弹窗内的动作照常可用", async () => {
     let cover: Element | null = null;
-    const pageelf = createPageelf(undefined, { onWarn: () => {}, scopes: { hitTest: () => cover } });
+    const pi = createPling(undefined, { onWarn: () => {}, scopes: { hitTest: () => cover } });
 
     const Component = defineComponent({
       setup: () => ({ open: ref(false) }),
@@ -134,13 +141,13 @@ describe("弹窗打开时，底层动作从清单里消失但原因可读", () =
           </div>
         </div>`,
     });
-    const wrapper = mount(Component, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+    const wrapper = mount(Component, { attachTo: document.body, global: { plugins: [pi.plugin] } });
 
     const rowDelete = wrapper.find(".row-delete").element;
     rowDelete.getBoundingClientRect = () => rect(100);
 
     // 弹窗还没开：只有背景那一行
-    expect(pageelf.registry.snapshot().actions.map((a) => a.id)).toEqual(["remove@row:t1"]);
+    expect(pi.registry.snapshot().actions.map((a) => a.id)).toEqual(["remove@row:t1"]);
 
     // 打开弹窗：遮罩盖住了底下那一行
     (wrapper.vm as unknown as { open: boolean }).open = true;
@@ -148,16 +155,16 @@ describe("弹窗打开时，底层动作从清单里消失但原因可读", () =
     wrapper.find(".modal-save").element.getBoundingClientRect = () => rect(300);
     cover = wrapper.find(".modal").element;
 
-    const snapshot = pageelf.registry.snapshot();
+    const snapshot = pi.registry.snapshot();
     expect(snapshot.actions.map((a) => a.id)).toEqual(["save_row"]);
     expect(snapshot.unavailable[0]).toMatchObject({ id: "remove@row:t1" });
-    expect(snapshot.unavailable[0]!.reason).toContain("被 <div.modal>（保存）盖住");
+    expect(snapshot.unavailable[0]!.reason).toContain("Covered by <div.modal> (保存)");
 
     // 关掉弹窗：动作回来
     cover = null;
     (wrapper.vm as unknown as { open: boolean }).open = false;
     await wrapper.vm.$nextTick();
-    expect(pageelf.registry.snapshot().actions.map((a) => a.id)).toEqual(["remove@row:t1"]);
+    expect(pi.registry.snapshot().actions.map((a) => a.id)).toEqual(["remove@row:t1"]);
 
     wrapper.unmount();
   });

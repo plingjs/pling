@@ -9,19 +9,19 @@
  * 同一个道理：这份文件可以直接删掉，业务页面一行都不用改。
  */
 import { computed, onUnmounted, ref } from "vue";
-import { usePageelf } from "@pageelf/vue";
+import { usePling } from "@plingjs/vue";
 import { activity } from "../src/data/activity";
 
 /** 确认闸门开关由外层持有（浮窗要读它）—— 控制台只负责把它摆出来 */
 const props = defineProps<{ gateEnabled: boolean }>();
 const emit = defineEmits<{ "update:gateEnabled": [enabled: boolean] }>();
 
-const pageelf = usePageelf();
+const pi = usePling();
 const open = ref(true);
 
 /** 状态不是响应式对象：靠注册表的变更信号把「模型看到的那份状态」接进依赖追踪 */
 const tick = ref(0);
-const off = pageelf.registry.onChange(() => {
+const off = pi.registry.onChange(() => {
   tick.value += 1;
 });
 onUnmounted(off);
@@ -29,17 +29,17 @@ onUnmounted(off);
 /** 展示给开发者看：和模型系统消息里 <page_data> 的内容是同一份 */
 const stateJson = computed(() => {
   void tick.value;
-  return JSON.stringify(pageelf.registry.snapshot().state);
+  return JSON.stringify(pi.registry.snapshot().state);
 });
 
 /** 同一份快照里的「存在但此刻不可用」—— 肉眼确认层叠判定的地方（模型看到的就是它） */
 const unavailableCount = computed(() => {
   void tick.value;
-  return pageelf.registry.snapshot().unavailableTotal;
+  return pi.registry.snapshot().unavailableTotal;
 });
 const unavailableText = computed(() => {
   void tick.value;
-  const items = pageelf.registry.snapshot().unavailable;
+  const items = pi.registry.snapshot().unavailable;
   if (!items.length) return "（没有）";
   return items.map((item) => `${item.id}：${item.reason ?? "此刻不可用"}`).join("；");
 });
@@ -49,11 +49,11 @@ const recentAudit = computed(() => activity.slice(0, 8));
 /** 016 的主角：`v-record` 登记的行数据 —— 模型看到的字段就是这些 */
 const records = computed(() => {
   void tick.value;
-  return pageelf.registry.snapshot().records;
+  return pi.registry.snapshot().records;
 });
 const recordsTotal = computed(() => {
   void tick.value;
-  return pageelf.registry.snapshot().recordsTotal;
+  return pi.registry.snapshot().recordsTotal;
 });
 const recordsText = computed(() => {
   const shown = records.value.slice(0, 3).map((record) => {

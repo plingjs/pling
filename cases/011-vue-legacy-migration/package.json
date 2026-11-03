@@ -1,9 +1,9 @@
 {
-  "name": "@pageelf/case-011-vue-legacy-migration",
+  "name": "@plingjs/case-011-vue-legacy-migration",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "迁移演练：一个存量 Vue 项目（Pinia + 十几个组件）接入 pageelf，实测「到底要动几处」",
+  "description": "迁移演练：一个存量 Vue 项目（Pinia + 十几个组件）接入 Pling，实测「到底要动几处」",
   "scripts": {
     "test": "vitest run",
     "dev": "vite --config ./vite.config.ts --open /demo/",
@@ -12,9 +12,9 @@
     "measure": "node scripts/measure-migration.mjs"
   },
   "dependencies": {
-    "@pageelf/agent": "workspace:*",
-    "@pageelf/core": "workspace:*",
-    "@pageelf/vue": "workspace:*",
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "@plingjs/vue": "workspace:*",
     "pinia": "^2.2.0",
     "vue": "^3"
   },

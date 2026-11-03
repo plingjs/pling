@@ -9,7 +9,7 @@
  * 业务组件依旧一行没改 —— 元素上只有 `v-tool`，那是上一版加的。
  * 模型配置也不在这里：`.env.local` 里的 `VITE_AGENT_*` 就是（框架自己读）。
  */
-import { AgentDock } from "@pageelf/vue";
+import { AgentDock } from "@plingjs/vue";
 import TodoApp from "../src/components/TodoApp.vue";
 
 const QUICK = ["把已完成的待办都清掉", "给我制定一天的待办计划"];

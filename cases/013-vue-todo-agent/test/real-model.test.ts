@@ -1,14 +1,14 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import { nextTick } from "vue";
-import { createAgentRuntime, resolveAgentConfig, type AgentConfig, type SessionEvent } from "@pageelf/agent";
-import { createPageelf } from "@pageelf/vue";
+import { createAgentRuntime, resolveAgentConfig, type AgentConfig, type SessionEvent } from "@plingjs/agent";
+import { createPling } from "@plingjs/vue";
 import TodoApp from "../src/components/TodoApp.vue";
 
 /**
  * 真模型验证 —— **默认跳过**。跑法（会真的花 token）：
  *
- *   PAGEELF_REAL_MODEL=1 pnpm --filter @pageelf/case-013-vue-todo-agent test real-model
+ *   PLING_REAL_MODEL=1 pnpm --filter @plingjs/case-013-vue-todo-agent test real-model
  *
  * 为什么值得留一个：脚本模型（replay）能证明「循环是对的」，证明不了
  * 「模型看见这份清单会怎么做」。这一步是拿真模型验证提示词与清单的质量。
@@ -32,7 +32,7 @@ const config: AgentConfig = {
   stream: false,
 };
 
-const enabled = envFlag("PAGEELF_REAL_MODEL") && Boolean(config.apiKey);
+const enabled = envFlag("PLING_REAL_MODEL") && Boolean(config.apiKey);
 
 /**
  * jsdom 的 `AbortController` 和 Node 的 `fetch` 不是同一个 realm 的类 ——
@@ -52,12 +52,12 @@ describe.skipIf(!enabled)("真模型：一句话 → 连续多步 → 列表真�
     "「标记完成 + 新增一条」",
     async () => {
       localStorage.clear();
-      const pageelf = createPageelf(undefined, { onWarn: () => {} });
-      const wrapper = mount(TodoApp, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+      const pi = createPling(undefined, { onWarn: () => {} });
+      const wrapper = mount(TodoApp, { attachTo: document.body, global: { plugins: [pi.plugin] } });
 
       const events: SessionEvent[] = [];
       const agent = createAgentRuntime({
-        registry: pageelf.registry,
+        registry: pi.registry,
         config,
         gate: () => false,
         onEvent: (event) => events.push(event),
@@ -86,12 +86,12 @@ describe.skipIf(!enabled)("真模型：一句话 → 连续多步 → 列表真�
     "「把已完成的待办都清掉」：自己找到 danger 动作并执行",
     async () => {
       localStorage.clear();
-      const pageelf = createPageelf(undefined, { onWarn: () => {} });
-      const wrapper = mount(TodoApp, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+      const pi = createPling(undefined, { onWarn: () => {} });
+      const wrapper = mount(TodoApp, { attachTo: document.body, global: { plugins: [pi.plugin] } });
 
       const events: SessionEvent[] = [];
       const agent = createAgentRuntime({
-        registry: pageelf.registry,
+        registry: pi.registry,
         config,
         gate: () => false,
         onEvent: (event) => events.push(event),

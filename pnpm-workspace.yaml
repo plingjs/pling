@@ -1,8 +1,17 @@
 packages:
   - "packages/*"
+  - "services/*"
   - "cases/*"
+  - "examples"
+  - "examples/apps/*"
+  - "examples/recipes/*"
   - "archive/*"
+  - "website"
 
 allowBuilds:
   esbuild: true
   vue-demi: true
+  workerd: true
+
+minimumReleaseAgeExclude:
+  - "@electric-sql/pglite@0.5.11"

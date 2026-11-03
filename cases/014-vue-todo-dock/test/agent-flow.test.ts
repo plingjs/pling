@@ -1,15 +1,15 @@
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it } from "vitest";
 import { nextTick } from "vue";
-import { createPolicy } from "@pageelf/core";
+import { createPolicy } from "@plingjs/core";
 import {
   autoApprove,
   createAgentLoop,
   createApprovalQueue,
   createReplayLlm,
   type ReplayTurn,
-} from "@pageelf/agent";
-import { createPageelf } from "@pageelf/vue";
+} from "@plingjs/agent";
+import { createPling } from "@plingjs/vue";
 import TodoApp from "../src/components/TodoApp.vue";
 
 /**
@@ -31,8 +31,8 @@ async function waitFor<T>(read: () => T | null | undefined, timeoutMs = 2_000): 
 }
 
 function setup() {
-  const pageelf = createPageelf(undefined, { onWarn: () => {} });
-  const wrapper = mount(TodoApp, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+  const pi = createPling(undefined, { ui: { locale: "zh-CN" }, onWarn: () => {} });
+  const wrapper = mount(TodoApp, { attachTo: document.body, global: { plugins: [pi.plugin] } });
 
   // 多数用例关心的是「循环 + 业务」，确认闸门单独测 → 这里直接放行。
   // 注意是 `autoApprove`（框架给的标准决策），不是自己写个 `() => true` 之类的简化版：
@@ -41,11 +41,11 @@ function setup() {
 
   const makeLoop = (turns: readonly ReplayTurn[]) => {
     const llm = createReplayLlm(turns);
-    const loop = createAgentLoop({ registry: pageelf.registry, policy, llm });
+    const loop = createAgentLoop({ registry: pi.registry, policy, llm });
     return { loop, llm };
   };
 
-  return { pageelf, wrapper, makeLoop };
+  return { pi, wrapper, makeLoop };
 }
 
 const texts = (wrapper: ReturnType<typeof setup>["wrapper"]) =>
@@ -136,12 +136,12 @@ describe("一句话 → 多步操作", () => {
 
 describe("确认闸门拦得住危险动作", () => {
   it("开着闸门：删除会停下来等确认，批准之前页面一点没变", async () => {
-    const pageelf = createPageelf(undefined, { onWarn: () => {} });
-    const wrapper = mount(TodoApp, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+    const pi = createPling(undefined, { ui: { locale: "zh-CN" }, onWarn: () => {} });
+    const wrapper = mount(TodoApp, { attachTo: document.body, global: { plugins: [pi.plugin] } });
     const approvals = createApprovalQueue({ timeoutMs: 5_000 });
     const policy = createPolicy(approvals.channel);
     const llm = createReplayLlm([{ calls: [{ tool: "remove@t4" }] }, { content: "删掉了。" }]);
-    const loop = createAgentLoop({ registry: pageelf.registry, policy, llm });
+    const loop = createAgentLoop({ registry: pi.registry, policy, llm });
 
     const running = loop.run("删掉给猫买猫粮");
     const pending = await waitFor(() => approvals.current());

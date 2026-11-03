@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { SessionEvent } from "../src/types";
 import { toTranscriptLine, toTranscriptLines, type TranscriptLine } from "../src/transcript";
 
 /** 断言辅助：确认拿到的是「结果行」并取出 detail */
@@ -41,11 +42,91 @@ describe("事件流 → 展示行", () => {
     ).toMatchObject({ ok: false, detail: "PERMISSION_DENIED" });
   });
 
-  it("被钩子拦截的动作也算失败", () => {
-    expect(toTranscriptLine({ type: "blocked", id: "a", tool: "a", reason: "风控" })).toMatchObject({
-      ok: false,
-      detail: "被拦截：风控",
+  it("被钩子拦截的动作单独一类：它压根没执行，跟「执行失败」不是一回事", () => {
+    expect(toTranscriptLine({ type: "blocked", id: "a", tool: "a", reason: "风控" })).toEqual({
+      kind: "blocked",
+      id: "a",
+      text: "被拦截：风控",
     });
+  });
+
+  it("English locale localizes every framework-generated transcript line", () => {
+    const options = { locale: "en-US" };
+    expect(toTranscriptLine({ type: "cancelled" }, options)).toEqual({
+      kind: "cancelled",
+      text: "Cancelled",
+    });
+    expect(
+      toTranscriptLine({ type: "blocked", id: "a", tool: "a", reason: "risk" }, options),
+    ).toEqual({ kind: "blocked", id: "a", text: "Blocked: risk" });
+    expect(
+      toTranscriptLine(
+        {
+          type: "tool_result",
+          id: "a",
+          tool: "a",
+          result: { result: { ok: true, fidelity: "low" } },
+        },
+        options,
+      ),
+    ).toMatchObject({ detail: "ok (fidelity low)" });
+
+    const handoff = (status: "requested" | "completed" | "cancelled" | "timeout") =>
+      toTranscriptLine(
+        { type: "handoff", id: "upload", tool: "upload", status, reason: "choose a file" },
+        options,
+      );
+    expect(handoff("requested")).toMatchObject({ text: "Take over (upload): choose a file" });
+    expect(handoff("completed")).toMatchObject({ text: "Manual step completed: upload" });
+    expect(handoff("cancelled")).toMatchObject({ text: "Manual step cancelled: upload" });
+    expect(handoff("timeout")).toMatchObject({ text: "Manual step timed out: upload" });
+    expect(
+      toTranscriptLine({ type: "error", code: "LLM_FAILED", message: "Failed to fetch" }, options),
+    ).toEqual({ kind: "error", text: "LLM_FAILED: Model request failed — Failed to fetch" });
+    expect(
+      toTranscriptLine({ type: "error", code: "NEW_SAFE_ERROR", message: "try later" }, options),
+    ).toEqual({ kind: "error", text: "NEW_SAFE_ERROR: Unknown error — try later" });
+  });
+});
+
+/**
+ * 对话里**不刷动作流水**。
+ *
+ * 用户看到的应该是「它在动」（面板另画一个正在执行的指示），而不是
+ * `composer_text{"text":"…"}` / `composer_textok` 这种一步步的原文 ——
+ * 那串东西该进「运行」（`toActivityRows`），出事时好查。
+ */
+describe("动作流水默认不进对话", () => {
+  const events: SessionEvent[] = [
+    { type: "user", text: "保存" },
+    { type: "tool_call", id: "save", tool: "save", args: { note: "x" } },
+    { type: "tool_result", id: "save", tool: "save", result: { result: { ok: true } } },
+    { type: "blocked", id: "wipe", tool: "wipe", reason: "风控" },
+    { type: "final", text: "好了" },
+  ];
+
+  it("tools: false：只剩人话 —— 被拦截的说明留着（那是「没做」的解释）", () => {
+    expect(toTranscriptLines(events, { tools: false }).map((line) => line.kind)).toEqual(["user", "blocked", "final"]);
+  });
+
+  it("tools: true：全画出来（终端 / 调试器 / 想全看的自定义面板）", () => {
+    expect(toTranscriptLines(events, { tools: true }).map((line) => line.kind)).toEqual([
+      "user",
+      "call",
+      "result",
+      "blocked",
+      "final",
+    ]);
+  });
+
+  it("不给 options 时保持原样（老调用方不会被悄悄改掉行为）", () => {
+    expect(toTranscriptLines(events).map((line) => line.kind)).toEqual([
+      "user",
+      "call",
+      "result",
+      "blocked",
+      "final",
+    ]);
   });
 });
 

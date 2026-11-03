@@ -1,5 +1,5 @@
 {
-  "name": "@pageelf/case-014-vue-todo-dock",
+  "name": "@plingjs/case-014-vue-todo-dock",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -11,10 +11,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@pageelf/agent": "workspace:*",
-    "@pageelf/core": "workspace:*",
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
     "vue": "^3",
-    "@pageelf/vue": "workspace:*"
+    "@plingjs/vue": "workspace:*"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5",

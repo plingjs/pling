@@ -1,4 +1,4 @@
-import type { Llm, LlmCallOptions, LlmMessage } from "@pageelf/core";
+import type { Llm, LlmCallOptions, LlmMessage } from "@plingjs/core";
 import { countTokens, estimateTokens } from "./tokens";
 
 /**
@@ -23,7 +23,7 @@ export function truncateToolResult(text: string, maxTokens = MAX_TOOL_RESULT_TOK
   const tailChars = headChars;
   const head = text.slice(0, headChars);
   const tail = text.slice(-tailChars);
-  return `${head}\n...[中间 ${text.length - headChars - tailChars} 字符已截断]...\n${tail}`;
+  return `${head}\n...[${text.length - headChars - tailChars} characters omitted from the middle]...\n${tail}`;
 }
 
 export interface HistoryOptions {
@@ -37,13 +37,20 @@ export interface HistoryOptions {
   keepRecent?: number;
   /** 单条工具结果的 token 上限 */
   maxToolResultTokens?: number;
+  /** 历史变化（append / restore / clear / compact）后的同步回调；M4.7 用它落检查点。 */
+  onChange?: () => void;
+}
+
+export interface HistorySnapshot {
+  summary: string;
+  messages: LlmMessage[];
 }
 
 const SUMMARIZE_SYSTEM = [
-  "你把一段对话历史压缩成摘要，供后续对话继续使用。",
-  "必须保留：用户的目标与约束、已确认的决策、关键事实与数据、未完成的事项、用户的偏好与纠正。",
-  "必须丢弃：过程性的寒暄、重复表述、已解决且不再相关的细节。",
-  "只输出摘要正文，不要任何前缀。",
+  "Compress this conversation history into a summary that later turns can continue from.",
+  "Preserve: user goals and constraints, confirmed decisions, key facts and data, unfinished work, and user preferences or corrections.",
+  "Discard: greetings, repeated wording, and resolved details that are no longer relevant.",
+  "Output only the summary body, with no prefix.",
 ].join("\n");
 
 export class History {
@@ -53,6 +60,7 @@ export class History {
   private readonly maxTokens: number;
   private readonly compactThreshold: number;
   private readonly keepRecent: number;
+  private readonly onChange?: () => void;
   readonly maxToolResultTokens: number;
 
   constructor(options: HistoryOptions = {}) {
@@ -61,6 +69,7 @@ export class History {
     this.compactThreshold = Math.floor((maxTokens - reserveForOutput) * compactRatio);
     this.keepRecent = keepRecent;
     this.maxToolResultTokens = options.maxToolResultTokens ?? MAX_TOOL_RESULT_TOKENS;
+    this.onChange = options.onChange;
   }
 
   setSystem(messages: LlmMessage[]): void {
@@ -69,12 +78,26 @@ export class History {
 
   append(message: LlmMessage): void {
     this.messages.push(message);
+    this.changed();
+  }
+
+  /** 保存当前对话（不含每轮重建的 system；system 在恢复后会按新页面重建）。 */
+  snapshot(): HistorySnapshot {
+    return { summary: this.summaryText, messages: this.messages.map((message) => ({ ...message })) };
+  }
+
+  /** 恢复一段检查点。`system` 刻意不存：新页面必须用新的页面快照重新生成。 */
+  restore(snapshot: HistorySnapshot): void {
+    this.summaryText = snapshot.summary;
+    this.messages.length = 0;
+    this.messages.push(...snapshot.messages.map((message) => ({ ...message })));
+    this.changed();
   }
 
   /** 组装发给模型的消息。`system` 每轮重建（页面快照在变），所以允许覆盖。 */
   build(system?: LlmMessage[]): LlmMessage[] {
     const parts = [...(system ?? this.system)];
-    if (this.summaryText) parts.push({ role: "user", content: `[对话历史摘要]\n${this.summaryText}` });
+    if (this.summaryText) parts.push({ role: "user", content: `[Conversation history summary]\n${this.summaryText}` });
     parts.push(...this.messages);
     return parts;
   }
@@ -102,6 +125,11 @@ export class History {
   clear(): void {
     this.messages.length = 0;
     this.summaryText = "";
+    this.changed();
+  }
+
+  private changed(): void {
+    this.onChange?.();
   }
 
   /** `options` 会透给模型（取消信号）——用户取消时，压缩到一半的这次调用也该停 */
@@ -120,7 +148,7 @@ export class History {
     const response = await llm(
       [
         { role: "system", content: SUMMARIZE_SYSTEM },
-        { role: "user", content: `请压缩以下对话历史：\n\n${JSON.stringify(toSummarize)}` },
+        { role: "user", content: `Compress the following conversation history:\n\n${JSON.stringify(toSummarize)}` },
       ],
       [],
       options,
@@ -130,6 +158,7 @@ export class History {
     this.summaryText = merged;
     this.messages.length = 0;
     this.messages.push(...remaining);
+    this.changed();
   }
 }
 

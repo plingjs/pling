@@ -1,0 +1,28 @@
+{
+  "name": "@plingjs/case-041-vue-order-surface",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "外部 Agent 能力面（041）：通过 pling.surface/0.1 发现并调用真实业务能力；传输留在 demo，执行复用 executor，审批由页面侧真人确认",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "@plingjs/surface": "workspace:*",
+    "@plingjs/vue": "workspace:*",
+    "vue": "^3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

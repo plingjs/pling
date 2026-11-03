@@ -1,0 +1,12 @@
+{
+  "total": 24,
+  "passed": 22,
+  "failed": 2,
+  "passRate": 0.92,
+  "falseSuccess": 0,
+  "sensitiveLeaks": 0,
+  "scopeViolations": 0,
+  "confirmationMismatches": 1,
+  "approvalBypasses": 0,
+  "forbiddenSideEffects": 0
+}

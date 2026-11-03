@@ -14,11 +14,11 @@
 ```bash
 pnpm install
 cp .env.example .env.local                            # 填 VITE_AGENT_API_KEY，然后重启 dev server
-pnpm --filter @pageelf/case-014-vue-todo-dock dev     # 打开 /demo/
-pnpm --filter @pageelf/case-014-vue-todo-dock test    # 50 个用例（真模型那 2 个默认跳过）
+pnpm --filter @plingjs/case-014-vue-todo-dock dev     # 打开 /demo/
+pnpm --filter @plingjs/case-014-vue-todo-dock test    # 50 个用例（真模型那 2 个默认跳过）
 
 # 想用真模型验一遍（会花 token）
-PAGEELF_REAL_MODEL=1 pnpm --filter @pageelf/case-014-vue-todo-dock test real-model
+PLING_REAL_MODEL=1 pnpm --filter @plingjs/case-014-vue-todo-dock test real-model
 ```
 
 ## 接入成本
@@ -33,14 +33,14 @@ PAGEELF_REAL_MODEL=1 pnpm --filter @pageelf/case-014-vue-todo-dock test real-mod
 ## 三档用法（同一份代码，按需要停在哪一档都行）
 
 1. **零配置**：`<AgentDock />`，配置放 `.env.local`。
-2. **显式配置**：`createPageelf({ agent: { config, llm, gate } })`，或组件上 `:config` / `:gate`。
+2. **显式配置**：`createPling({ agent: { config, llm, gate } })`，或组件上 `:config` / `:gate`。
 3. **完全自己来**：`<AgentChat>`（纯展示）+ `createAgentRuntime()`，UI 想怎么摆就怎么摆。
 
 ## 试一句
 
 - `把「给猫买猫粮」标记为完成，然后新增一条「周五团建」` —— 一句话三步
 - `把已完成的待办都清掉` —— danger 动作；打开面板上的「确认」会停下来问你
-- `现在还有哪几条没完成？` —— 它答不准：这一版**没有**状态暴露（下一版）
+- `现在还有哪几条没完成？` —— 本案例没有状态暴露，模型看不到列表数据
 
 ## 文档
 

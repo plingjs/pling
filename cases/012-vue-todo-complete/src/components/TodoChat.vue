@@ -9,7 +9,7 @@
  * 「滚动 → 内容变化 → 文档变高变矮 → scrollTop 被夹回」形成自咬回路。
  */
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
-import { toTranscriptLines, type SessionEvent, type TranscriptLine } from "@pageelf/agent";
+import { toTranscriptLines, type SessionEvent, type TranscriptLine } from "@plingjs/agent";
 import { compactAt, describeLimits } from "../../agent.config";
 import { createChat, type Chat } from "../agent/chat";
 

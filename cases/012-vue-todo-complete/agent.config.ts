@@ -10,7 +10,7 @@
  */
 
 /**
- * 会话的「限额」—— 直接对应 `@pageelf/agent` 的两组参数：
+ * 会话的「限额」—— 直接对应 `@plingjs/agent` 的两组参数：
  *   `maxTurns`        → `LoopOptions.maxTurns`
  *   其余四个           → `HistoryOptions`
  *
@@ -20,7 +20,7 @@
 export interface AgentLimits {
   /** 一次 `send()` 内最多几次模型往返（对话轮数不受它限制） */
   maxTurns: number;
-  /** 上下文预算（token，估算法见 `@pageelf/agent` 的 `tokens.ts`） */
+  /** 上下文预算（token，估算法见 `@plingjs/agent` 的 `tokens.ts`） */
   contextTokens: number;
   /** 给模型输出预留的 token，从预算里先扣掉 */
   reserveForOutput: number;
@@ -54,7 +54,7 @@ const DEFAULTS = {
   stream: true,
 };
 
-/** 与 `@pageelf/agent` 的 `History` / `loop` 默认值一致：不配置时行为和框架默认完全一样 */
+/** 与 `@plingjs/agent` 的 `History` / `loop` 默认值一致：不配置时行为和框架默认完全一样 */
 export const DEFAULT_LIMITS: AgentLimits = {
   maxTurns: 10,
   contextTokens: 8192,

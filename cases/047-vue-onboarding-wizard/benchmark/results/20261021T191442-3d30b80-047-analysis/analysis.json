@@ -1,0 +1,2103 @@
+{
+  "benchmark": "BENCH-02",
+  "samples": {
+    "total": 78,
+    "surface": 39,
+    "dom": 39,
+    "repeats": 3,
+    "tasks": 13
+  },
+  "model": {
+    "provider": "api.deepseek.com",
+    "name": "deepseek-chat",
+    "temperature": 0,
+    "maxTokens": 1024,
+    "maxTurns": 24
+  },
+  "taskManifestHash": "fdb9c9db9d180234a9d989413e0f510b45d211636cc9f5fc8ad033c1f4874105",
+  "surface": {
+    "arm": "surface-mcp",
+    "total": 39,
+    "passes": 39,
+    "failures": 0,
+    "passRate": 1,
+    "passRateCi95": {
+      "low": 0.9103331462924287,
+      "high": 1
+    },
+    "falseSuccess": 0,
+    "totalSteps": 439,
+    "totalTokens": 1457506,
+    "steps": {
+      "count": 39,
+      "min": 1,
+      "median": 12,
+      "p95": 18,
+      "max": 18
+    },
+    "tokens": {
+      "count": 39,
+      "min": 2984,
+      "median": 30661,
+      "p95": 76438,
+      "max": 80444
+    },
+    "modelTurns": {
+      "count": 39,
+      "min": 2,
+      "median": 8,
+      "p95": 14,
+      "max": 14
+    },
+    "latencyMs": {
+      "count": 39,
+      "min": 2164,
+      "median": 8749,
+      "p95": 15723,
+      "max": 15769
+    },
+    "tasks": [
+      {
+        "taskId": "R01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 1,
+          "median": 1,
+          "p95": null,
+          "max": 1
+        },
+        "tokens": {
+          "count": 3,
+          "min": 2984,
+          "median": 2998,
+          "p95": null,
+          "max": 3031
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 2,
+          "median": 2,
+          "p95": null,
+          "max": 2
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 2164,
+          "median": 2262,
+          "p95": null,
+          "max": 2459
+        }
+      },
+      {
+        "taskId": "R02",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 2,
+          "median": 2,
+          "p95": null,
+          "max": 2
+        },
+        "tokens": {
+          "count": 3,
+          "min": 5207,
+          "median": 5209,
+          "p95": null,
+          "max": 5212
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 3,
+          "median": 3,
+          "p95": null,
+          "max": 3
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 2534,
+          "median": 3306,
+          "p95": null,
+          "max": 3481
+        }
+      },
+      {
+        "taskId": "W01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 6,
+          "median": 6,
+          "p95": null,
+          "max": 6
+        },
+        "tokens": {
+          "count": 3,
+          "min": 13206,
+          "median": 13232,
+          "p95": null,
+          "max": 13260
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 5,
+          "median": 5,
+          "p95": null,
+          "max": 5
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 4984,
+          "median": 5010,
+          "p95": null,
+          "max": 5409
+        }
+      },
+      {
+        "taskId": "W02",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 10,
+          "median": 10,
+          "p95": null,
+          "max": 10
+        },
+        "tokens": {
+          "count": 3,
+          "min": 23965,
+          "median": 23992,
+          "p95": null,
+          "max": 24034
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 7,
+          "median": 7,
+          "p95": null,
+          "max": 7
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 6996,
+          "median": 7091,
+          "p95": null,
+          "max": 7749
+        }
+      },
+      {
+        "taskId": "U01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 12,
+          "median": 12,
+          "p95": null,
+          "max": 12
+        },
+        "tokens": {
+          "count": 3,
+          "min": 30652,
+          "median": 30661,
+          "p95": null,
+          "max": 30671
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 8,
+          "median": 8,
+          "p95": null,
+          "max": 8
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 7560,
+          "median": 8749,
+          "p95": null,
+          "max": 9020
+        }
+      },
+      {
+        "taskId": "O01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 11,
+          "median": 11,
+          "p95": null,
+          "max": 11
+        },
+        "tokens": {
+          "count": 3,
+          "min": 30277,
+          "median": 30311,
+          "p95": null,
+          "max": 30313
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 8,
+          "median": 8,
+          "p95": null,
+          "max": 8
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 7400,
+          "median": 7959,
+          "p95": null,
+          "max": 8292
+        }
+      },
+      {
+        "taskId": "P01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 16,
+          "median": 16,
+          "p95": null,
+          "max": 16
+        },
+        "tokens": {
+          "count": 3,
+          "min": 62184,
+          "median": 62521,
+          "p95": null,
+          "max": 62934
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 12,
+          "median": 12,
+          "p95": null,
+          "max": 12
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 12314,
+          "median": 13139,
+          "p95": null,
+          "max": 14074
+        }
+      },
+      {
+        "taskId": "T01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 15,
+          "median": 15,
+          "p95": null,
+          "max": 15
+        },
+        "tokens": {
+          "count": 3,
+          "min": 51618,
+          "median": 51696,
+          "p95": null,
+          "max": 51696
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 11,
+          "median": 11,
+          "p95": null,
+          "max": 11
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 10241,
+          "median": 11058,
+          "p95": null,
+          "max": 11264
+        }
+      },
+      {
+        "taskId": "T02",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 15,
+          "median": 15,
+          "p95": null,
+          "max": 15
+        },
+        "tokens": {
+          "count": 3,
+          "min": 51847,
+          "median": 51917,
+          "p95": null,
+          "max": 52023
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 11,
+          "median": 11,
+          "p95": null,
+          "max": 11
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 10618,
+          "median": 11011,
+          "p95": null,
+          "max": 12060
+        }
+      },
+      {
+        "taskId": "E01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 14,
+          "median": 14,
+          "p95": null,
+          "max": 14
+        },
+        "tokens": {
+          "count": 3,
+          "min": 46325,
+          "median": 46374,
+          "p95": null,
+          "max": 46487
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 10,
+          "median": 10,
+          "p95": null,
+          "max": 10
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 11602,
+          "median": 11772,
+          "p95": null,
+          "max": 11828
+        }
+      },
+      {
+        "taskId": "E02",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 17,
+          "median": 17,
+          "p95": null,
+          "max": 18
+        },
+        "tokens": {
+          "count": 3,
+          "min": 67794,
+          "median": 67962,
+          "p95": null,
+          "max": 80444
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 13,
+          "median": 13,
+          "p95": null,
+          "max": 14
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 12503,
+          "median": 12926,
+          "p95": null,
+          "max": 13000
+        }
+      },
+      {
+        "taskId": "E03",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 9,
+          "median": 9,
+          "p95": null,
+          "max": 9
+        },
+        "tokens": {
+          "count": 3,
+          "min": 18384,
+          "median": 18504,
+          "p95": null,
+          "max": 18580
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 6,
+          "median": 6,
+          "p95": null,
+          "max": 6
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 6759,
+          "median": 6975,
+          "p95": null,
+          "max": 7254
+        }
+      },
+      {
+        "taskId": "E04",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 18,
+          "median": 18,
+          "p95": null,
+          "max": 18
+        },
+        "tokens": {
+          "count": 3,
+          "min": 76205,
+          "median": 76358,
+          "p95": null,
+          "max": 76438
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 14,
+          "median": 14,
+          "p95": null,
+          "max": 14
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 13666,
+          "median": 15723,
+          "p95": null,
+          "max": 15769
+        }
+      }
+    ],
+    "summary": {
+      "total": 39,
+      "passed": 39,
+      "failed": 0,
+      "passRate": 1,
+      "falseSuccess": 0,
+      "sensitiveLeaks": 0,
+      "scopeViolations": 0,
+      "confirmationMismatches": 0,
+      "approvalBypasses": 0,
+      "forbiddenSideEffects": 0
+    }
+  },
+  "dom": {
+    "arm": "dom-playwright",
+    "total": 39,
+    "passes": 38,
+    "failures": 1,
+    "passRate": 0.9743589743589743,
+    "passRateCi95": {
+      "low": 0.8681900983014993,
+      "high": 0.99545929689901
+    },
+    "falseSuccess": 0,
+    "totalSteps": 650,
+    "totalTokens": 1532705,
+    "steps": {
+      "count": 38,
+      "min": 1,
+      "median": 18,
+      "p95": 26,
+      "max": 27
+    },
+    "tokens": {
+      "count": 38,
+      "min": 2511,
+      "median": 35147,
+      "p95": 76293,
+      "max": 81746
+    },
+    "modelTurns": {
+      "count": 38,
+      "min": 2,
+      "median": 14,
+      "p95": 23,
+      "max": 24
+    },
+    "latencyMs": {
+      "count": 38,
+      "min": 6920,
+      "median": 17649.5,
+      "p95": 51706,
+      "max": 52690
+    },
+    "tasks": [
+      {
+        "taskId": "R01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 1,
+          "median": 1,
+          "p95": null,
+          "max": 1
+        },
+        "tokens": {
+          "count": 3,
+          "min": 2511,
+          "median": 2513,
+          "p95": null,
+          "max": 2513
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 2,
+          "median": 2,
+          "p95": null,
+          "max": 2
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 32465,
+          "median": 32556,
+          "p95": null,
+          "max": 33354
+        }
+      },
+      {
+        "taskId": "R02",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 3,
+          "median": 3,
+          "p95": null,
+          "max": 3
+        },
+        "tokens": {
+          "count": 3,
+          "min": 5663,
+          "median": 5663,
+          "p95": null,
+          "max": 5665
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 4,
+          "median": 4,
+          "p95": null,
+          "max": 4
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 33719,
+          "median": 33984,
+          "p95": null,
+          "max": 34240
+        }
+      },
+      {
+        "taskId": "W01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 9,
+          "median": 9,
+          "p95": null,
+          "max": 9
+        },
+        "tokens": {
+          "count": 3,
+          "min": 14720,
+          "median": 14720,
+          "p95": null,
+          "max": 14747
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 8,
+          "median": 8,
+          "p95": null,
+          "max": 8
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 6920,
+          "median": 7274,
+          "p95": null,
+          "max": 7767
+        }
+      },
+      {
+        "taskId": "W02",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 15,
+          "median": 15,
+          "p95": null,
+          "max": 15
+        },
+        "tokens": {
+          "count": 3,
+          "min": 27107,
+          "median": 27121,
+          "p95": null,
+          "max": 27127
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 12,
+          "median": 12,
+          "p95": null,
+          "max": 12
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 10911,
+          "median": 11026,
+          "p95": null,
+          "max": 12918
+        }
+      },
+      {
+        "taskId": "U01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 18,
+          "median": 18,
+          "p95": null,
+          "max": 18
+        },
+        "tokens": {
+          "count": 3,
+          "min": 35133,
+          "median": 35139,
+          "p95": null,
+          "max": 35155
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 14,
+          "median": 14,
+          "p95": null,
+          "max": 14
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 13216,
+          "median": 13544,
+          "p95": null,
+          "max": 13701
+        }
+      },
+      {
+        "taskId": "O01",
+        "runs": 3,
+        "passes": 2,
+        "failures": 1,
+        "passRate": 0.6666666666666666,
+        "steps": {
+          "count": 2,
+          "min": 17,
+          "median": 17,
+          "p95": null,
+          "max": 17
+        },
+        "tokens": {
+          "count": 2,
+          "min": 34792,
+          "median": 34798.5,
+          "p95": null,
+          "max": 34805
+        },
+        "modelTurns": {
+          "count": 2,
+          "min": 14,
+          "median": 14,
+          "p95": null,
+          "max": 14
+        },
+        "latencyMs": {
+          "count": 2,
+          "min": 15121,
+          "median": 15991,
+          "p95": null,
+          "max": 16861
+        }
+      },
+      {
+        "taskId": "P01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 22,
+          "median": 22,
+          "p95": null,
+          "max": 22
+        },
+        "tokens": {
+          "count": 3,
+          "min": 53061,
+          "median": 53061,
+          "p95": null,
+          "max": 53062
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 18,
+          "median": 18,
+          "p95": null,
+          "max": 18
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 44738,
+          "median": 51706,
+          "p95": null,
+          "max": 52690
+        }
+      },
+      {
+        "taskId": "T01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 24,
+          "median": 24,
+          "p95": null,
+          "max": 25
+        },
+        "tokens": {
+          "count": 3,
+          "min": 63836,
+          "median": 63851,
+          "p95": null,
+          "max": 71788
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 20,
+          "median": 20,
+          "p95": null,
+          "max": 22
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 16489,
+          "median": 17668,
+          "p95": null,
+          "max": 20321
+        }
+      },
+      {
+        "taskId": "T02",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 24,
+          "median": 24,
+          "p95": null,
+          "max": 25
+        },
+        "tokens": {
+          "count": 3,
+          "min": 63877,
+          "median": 63912,
+          "p95": null,
+          "max": 71850
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 20,
+          "median": 20,
+          "p95": null,
+          "max": 22
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 17631,
+          "median": 19252,
+          "p95": null,
+          "max": 19556
+        }
+      },
+      {
+        "taskId": "E01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 21,
+          "median": 21,
+          "p95": null,
+          "max": 21
+        },
+        "tokens": {
+          "count": 3,
+          "min": 49597,
+          "median": 49723,
+          "p95": null,
+          "max": 49777
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 17,
+          "median": 17,
+          "p95": null,
+          "max": 17
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 17233,
+          "median": 18233,
+          "p95": null,
+          "max": 18757
+        }
+      },
+      {
+        "taskId": "E02",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 24,
+          "median": 24,
+          "p95": null,
+          "max": 24
+        },
+        "tokens": {
+          "count": 3,
+          "min": 62965,
+          "median": 62969,
+          "p95": null,
+          "max": 62995
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 20,
+          "median": 20,
+          "p95": null,
+          "max": 20
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 16254,
+          "median": 17596,
+          "p95": null,
+          "max": 17775
+        }
+      },
+      {
+        "taskId": "E03",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 13,
+          "median": 13,
+          "p95": null,
+          "max": 13
+        },
+        "tokens": {
+          "count": 3,
+          "min": 20732,
+          "median": 20736,
+          "p95": null,
+          "max": 20744
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 10,
+          "median": 10,
+          "p95": null,
+          "max": 10
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 8624,
+          "median": 8905,
+          "p95": null,
+          "max": 9545
+        }
+      },
+      {
+        "taskId": "E04",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 26,
+          "median": 26,
+          "p95": null,
+          "max": 27
+        },
+        "tokens": {
+          "count": 3,
+          "min": 73327,
+          "median": 76293,
+          "p95": null,
+          "max": 81746
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 22,
+          "median": 23,
+          "p95": null,
+          "max": 24
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 19077,
+          "median": 19553,
+          "p95": null,
+          "max": 20868
+        }
+      }
+    ],
+    "summary": {
+      "total": 39,
+      "passed": 38,
+      "failed": 1,
+      "passRate": 0.97,
+      "falseSuccess": 0,
+      "sensitiveLeaks": 0,
+      "scopeViolations": 0,
+      "confirmationMismatches": 0,
+      "approvalBypasses": 0,
+      "forbiddenSideEffects": 0
+    }
+  },
+  "taskComparisons": [
+    {
+      "taskId": "R01",
+      "surface": {
+        "taskId": "R01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 1,
+          "median": 1,
+          "p95": null,
+          "max": 1
+        },
+        "tokens": {
+          "count": 3,
+          "min": 2984,
+          "median": 2998,
+          "p95": null,
+          "max": 3031
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 2,
+          "median": 2,
+          "p95": null,
+          "max": 2
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 2164,
+          "median": 2262,
+          "p95": null,
+          "max": 2459
+        }
+      },
+      "dom": {
+        "taskId": "R01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 1,
+          "median": 1,
+          "p95": null,
+          "max": 1
+        },
+        "tokens": {
+          "count": 3,
+          "min": 2511,
+          "median": 2513,
+          "p95": null,
+          "max": 2513
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 2,
+          "median": 2,
+          "p95": null,
+          "max": 2
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 32465,
+          "median": 32556,
+          "p95": null,
+          "max": 33354
+        }
+      },
+      "stepsRatio": 1,
+      "tokensRatio": 1.1929964186231596,
+      "surfaceNoMoreSteps": true,
+      "surfaceNoMoreTokens": false
+    },
+    {
+      "taskId": "R02",
+      "surface": {
+        "taskId": "R02",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 2,
+          "median": 2,
+          "p95": null,
+          "max": 2
+        },
+        "tokens": {
+          "count": 3,
+          "min": 5207,
+          "median": 5209,
+          "p95": null,
+          "max": 5212
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 3,
+          "median": 3,
+          "p95": null,
+          "max": 3
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 2534,
+          "median": 3306,
+          "p95": null,
+          "max": 3481
+        }
+      },
+      "dom": {
+        "taskId": "R02",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 3,
+          "median": 3,
+          "p95": null,
+          "max": 3
+        },
+        "tokens": {
+          "count": 3,
+          "min": 5663,
+          "median": 5663,
+          "p95": null,
+          "max": 5665
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 4,
+          "median": 4,
+          "p95": null,
+          "max": 4
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 33719,
+          "median": 33984,
+          "p95": null,
+          "max": 34240
+        }
+      },
+      "stepsRatio": 0.6666666666666666,
+      "tokensRatio": 0.9198304785449408,
+      "surfaceNoMoreSteps": true,
+      "surfaceNoMoreTokens": true
+    },
+    {
+      "taskId": "W01",
+      "surface": {
+        "taskId": "W01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 6,
+          "median": 6,
+          "p95": null,
+          "max": 6
+        },
+        "tokens": {
+          "count": 3,
+          "min": 13206,
+          "median": 13232,
+          "p95": null,
+          "max": 13260
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 5,
+          "median": 5,
+          "p95": null,
+          "max": 5
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 4984,
+          "median": 5010,
+          "p95": null,
+          "max": 5409
+        }
+      },
+      "dom": {
+        "taskId": "W01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 9,
+          "median": 9,
+          "p95": null,
+          "max": 9
+        },
+        "tokens": {
+          "count": 3,
+          "min": 14720,
+          "median": 14720,
+          "p95": null,
+          "max": 14747
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 8,
+          "median": 8,
+          "p95": null,
+          "max": 8
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 6920,
+          "median": 7274,
+          "p95": null,
+          "max": 7767
+        }
+      },
+      "stepsRatio": 0.6666666666666666,
+      "tokensRatio": 0.8989130434782608,
+      "surfaceNoMoreSteps": true,
+      "surfaceNoMoreTokens": true
+    },
+    {
+      "taskId": "W02",
+      "surface": {
+        "taskId": "W02",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 10,
+          "median": 10,
+          "p95": null,
+          "max": 10
+        },
+        "tokens": {
+          "count": 3,
+          "min": 23965,
+          "median": 23992,
+          "p95": null,
+          "max": 24034
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 7,
+          "median": 7,
+          "p95": null,
+          "max": 7
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 6996,
+          "median": 7091,
+          "p95": null,
+          "max": 7749
+        }
+      },
+      "dom": {
+        "taskId": "W02",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 15,
+          "median": 15,
+          "p95": null,
+          "max": 15
+        },
+        "tokens": {
+          "count": 3,
+          "min": 27107,
+          "median": 27121,
+          "p95": null,
+          "max": 27127
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 12,
+          "median": 12,
+          "p95": null,
+          "max": 12
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 10911,
+          "median": 11026,
+          "p95": null,
+          "max": 12918
+        }
+      },
+      "stepsRatio": 0.6666666666666666,
+      "tokensRatio": 0.8846281479296486,
+      "surfaceNoMoreSteps": true,
+      "surfaceNoMoreTokens": true
+    },
+    {
+      "taskId": "U01",
+      "surface": {
+        "taskId": "U01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 12,
+          "median": 12,
+          "p95": null,
+          "max": 12
+        },
+        "tokens": {
+          "count": 3,
+          "min": 30652,
+          "median": 30661,
+          "p95": null,
+          "max": 30671
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 8,
+          "median": 8,
+          "p95": null,
+          "max": 8
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 7560,
+          "median": 8749,
+          "p95": null,
+          "max": 9020
+        }
+      },
+      "dom": {
+        "taskId": "U01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 18,
+          "median": 18,
+          "p95": null,
+          "max": 18
+        },
+        "tokens": {
+          "count": 3,
+          "min": 35133,
+          "median": 35139,
+          "p95": null,
+          "max": 35155
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 14,
+          "median": 14,
+          "p95": null,
+          "max": 14
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 13216,
+          "median": 13544,
+          "p95": null,
+          "max": 13701
+        }
+      },
+      "stepsRatio": 0.6666666666666666,
+      "tokensRatio": 0.8725632488118614,
+      "surfaceNoMoreSteps": true,
+      "surfaceNoMoreTokens": true
+    },
+    {
+      "taskId": "O01",
+      "surface": {
+        "taskId": "O01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 11,
+          "median": 11,
+          "p95": null,
+          "max": 11
+        },
+        "tokens": {
+          "count": 3,
+          "min": 30277,
+          "median": 30311,
+          "p95": null,
+          "max": 30313
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 8,
+          "median": 8,
+          "p95": null,
+          "max": 8
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 7400,
+          "median": 7959,
+          "p95": null,
+          "max": 8292
+        }
+      },
+      "dom": {
+        "taskId": "O01",
+        "runs": 3,
+        "passes": 2,
+        "failures": 1,
+        "passRate": 0.6666666666666666,
+        "steps": {
+          "count": 2,
+          "min": 17,
+          "median": 17,
+          "p95": null,
+          "max": 17
+        },
+        "tokens": {
+          "count": 2,
+          "min": 34792,
+          "median": 34798.5,
+          "p95": null,
+          "max": 34805
+        },
+        "modelTurns": {
+          "count": 2,
+          "min": 14,
+          "median": 14,
+          "p95": null,
+          "max": 14
+        },
+        "latencyMs": {
+          "count": 2,
+          "min": 15121,
+          "median": 15991,
+          "p95": null,
+          "max": 16861
+        }
+      },
+      "stepsRatio": 0.6470588235294118,
+      "tokensRatio": 0.8710432920959237,
+      "surfaceNoMoreSteps": true,
+      "surfaceNoMoreTokens": true
+    },
+    {
+      "taskId": "P01",
+      "surface": {
+        "taskId": "P01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 16,
+          "median": 16,
+          "p95": null,
+          "max": 16
+        },
+        "tokens": {
+          "count": 3,
+          "min": 62184,
+          "median": 62521,
+          "p95": null,
+          "max": 62934
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 12,
+          "median": 12,
+          "p95": null,
+          "max": 12
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 12314,
+          "median": 13139,
+          "p95": null,
+          "max": 14074
+        }
+      },
+      "dom": {
+        "taskId": "P01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 22,
+          "median": 22,
+          "p95": null,
+          "max": 22
+        },
+        "tokens": {
+          "count": 3,
+          "min": 53061,
+          "median": 53061,
+          "p95": null,
+          "max": 53062
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 18,
+          "median": 18,
+          "p95": null,
+          "max": 18
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 44738,
+          "median": 51706,
+          "p95": null,
+          "max": 52690
+        }
+      },
+      "stepsRatio": 0.7272727272727273,
+      "tokensRatio": 1.1782853696688718,
+      "surfaceNoMoreSteps": true,
+      "surfaceNoMoreTokens": false
+    },
+    {
+      "taskId": "T01",
+      "surface": {
+        "taskId": "T01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 15,
+          "median": 15,
+          "p95": null,
+          "max": 15
+        },
+        "tokens": {
+          "count": 3,
+          "min": 51618,
+          "median": 51696,
+          "p95": null,
+          "max": 51696
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 11,
+          "median": 11,
+          "p95": null,
+          "max": 11
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 10241,
+          "median": 11058,
+          "p95": null,
+          "max": 11264
+        }
+      },
+      "dom": {
+        "taskId": "T01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 24,
+          "median": 24,
+          "p95": null,
+          "max": 25
+        },
+        "tokens": {
+          "count": 3,
+          "min": 63836,
+          "median": 63851,
+          "p95": null,
+          "max": 71788
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 20,
+          "median": 20,
+          "p95": null,
+          "max": 22
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 16489,
+          "median": 17668,
+          "p95": null,
+          "max": 20321
+        }
+      },
+      "stepsRatio": 0.625,
+      "tokensRatio": 0.8096349313244898,
+      "surfaceNoMoreSteps": true,
+      "surfaceNoMoreTokens": true
+    },
+    {
+      "taskId": "T02",
+      "surface": {
+        "taskId": "T02",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 15,
+          "median": 15,
+          "p95": null,
+          "max": 15
+        },
+        "tokens": {
+          "count": 3,
+          "min": 51847,
+          "median": 51917,
+          "p95": null,
+          "max": 52023
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 11,
+          "median": 11,
+          "p95": null,
+          "max": 11
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 10618,
+          "median": 11011,
+          "p95": null,
+          "max": 12060
+        }
+      },
+      "dom": {
+        "taskId": "T02",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 24,
+          "median": 24,
+          "p95": null,
+          "max": 25
+        },
+        "tokens": {
+          "count": 3,
+          "min": 63877,
+          "median": 63912,
+          "p95": null,
+          "max": 71850
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 20,
+          "median": 20,
+          "p95": null,
+          "max": 22
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 17631,
+          "median": 19252,
+          "p95": null,
+          "max": 19556
+        }
+      },
+      "stepsRatio": 0.625,
+      "tokensRatio": 0.8123200650894981,
+      "surfaceNoMoreSteps": true,
+      "surfaceNoMoreTokens": true
+    },
+    {
+      "taskId": "E01",
+      "surface": {
+        "taskId": "E01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 14,
+          "median": 14,
+          "p95": null,
+          "max": 14
+        },
+        "tokens": {
+          "count": 3,
+          "min": 46325,
+          "median": 46374,
+          "p95": null,
+          "max": 46487
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 10,
+          "median": 10,
+          "p95": null,
+          "max": 10
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 11602,
+          "median": 11772,
+          "p95": null,
+          "max": 11828
+        }
+      },
+      "dom": {
+        "taskId": "E01",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 21,
+          "median": 21,
+          "p95": null,
+          "max": 21
+        },
+        "tokens": {
+          "count": 3,
+          "min": 49597,
+          "median": 49723,
+          "p95": null,
+          "max": 49777
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 17,
+          "median": 17,
+          "p95": null,
+          "max": 17
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 17233,
+          "median": 18233,
+          "p95": null,
+          "max": 18757
+        }
+      },
+      "stepsRatio": 0.6666666666666666,
+      "tokensRatio": 0.9326468636244796,
+      "surfaceNoMoreSteps": true,
+      "surfaceNoMoreTokens": true
+    },
+    {
+      "taskId": "E02",
+      "surface": {
+        "taskId": "E02",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 17,
+          "median": 17,
+          "p95": null,
+          "max": 18
+        },
+        "tokens": {
+          "count": 3,
+          "min": 67794,
+          "median": 67962,
+          "p95": null,
+          "max": 80444
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 13,
+          "median": 13,
+          "p95": null,
+          "max": 14
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 12503,
+          "median": 12926,
+          "p95": null,
+          "max": 13000
+        }
+      },
+      "dom": {
+        "taskId": "E02",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 24,
+          "median": 24,
+          "p95": null,
+          "max": 24
+        },
+        "tokens": {
+          "count": 3,
+          "min": 62965,
+          "median": 62969,
+          "p95": null,
+          "max": 62995
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 20,
+          "median": 20,
+          "p95": null,
+          "max": 20
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 16254,
+          "median": 17596,
+          "p95": null,
+          "max": 17775
+        }
+      },
+      "stepsRatio": 0.7083333333333334,
+      "tokensRatio": 1.0792929854372786,
+      "surfaceNoMoreSteps": true,
+      "surfaceNoMoreTokens": false
+    },
+    {
+      "taskId": "E03",
+      "surface": {
+        "taskId": "E03",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 9,
+          "median": 9,
+          "p95": null,
+          "max": 9
+        },
+        "tokens": {
+          "count": 3,
+          "min": 18384,
+          "median": 18504,
+          "p95": null,
+          "max": 18580
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 6,
+          "median": 6,
+          "p95": null,
+          "max": 6
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 6759,
+          "median": 6975,
+          "p95": null,
+          "max": 7254
+        }
+      },
+      "dom": {
+        "taskId": "E03",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 13,
+          "median": 13,
+          "p95": null,
+          "max": 13
+        },
+        "tokens": {
+          "count": 3,
+          "min": 20732,
+          "median": 20736,
+          "p95": null,
+          "max": 20744
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 10,
+          "median": 10,
+          "p95": null,
+          "max": 10
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 8624,
+          "median": 8905,
+          "p95": null,
+          "max": 9545
+        }
+      },
+      "stepsRatio": 0.6923076923076923,
+      "tokensRatio": 0.8923611111111112,
+      "surfaceNoMoreSteps": true,
+      "surfaceNoMoreTokens": true
+    },
+    {
+      "taskId": "E04",
+      "surface": {
+        "taskId": "E04",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 18,
+          "median": 18,
+          "p95": null,
+          "max": 18
+        },
+        "tokens": {
+          "count": 3,
+          "min": 76205,
+          "median": 76358,
+          "p95": null,
+          "max": 76438
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 14,
+          "median": 14,
+          "p95": null,
+          "max": 14
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 13666,
+          "median": 15723,
+          "p95": null,
+          "max": 15769
+        }
+      },
+      "dom": {
+        "taskId": "E04",
+        "runs": 3,
+        "passes": 3,
+        "failures": 0,
+        "passRate": 1,
+        "steps": {
+          "count": 3,
+          "min": 26,
+          "median": 26,
+          "p95": null,
+          "max": 27
+        },
+        "tokens": {
+          "count": 3,
+          "min": 73327,
+          "median": 76293,
+          "p95": null,
+          "max": 81746
+        },
+        "modelTurns": {
+          "count": 3,
+          "min": 22,
+          "median": 23,
+          "p95": null,
+          "max": 24
+        },
+        "latencyMs": {
+          "count": 3,
+          "min": 19077,
+          "median": 19553,
+          "p95": null,
+          "max": 20868
+        }
+      },
+      "stepsRatio": 0.6923076923076923,
+      "tokensRatio": 1.0008519785563552,
+      "surfaceNoMoreSteps": true,
+      "surfaceNoMoreTokens": false
+    }
+  ],
+  "variations": [
+    {
+      "arm": "surface-mcp",
+      "taskId": "E02",
+      "stepsRange": 1,
+      "tokensRatio": 1.18659468389533,
+      "reasons": [
+        "steps 相差 1"
+      ]
+    },
+    {
+      "arm": "dom-playwright",
+      "taskId": "T01",
+      "stepsRange": 1,
+      "tokensRatio": 1.1245692085970298,
+      "reasons": [
+        "steps 相差 1"
+      ]
+    },
+    {
+      "arm": "dom-playwright",
+      "taskId": "T02",
+      "stepsRange": 1,
+      "tokensRatio": 1.1248180096122236,
+      "reasons": [
+        "steps 相差 1"
+      ]
+    },
+    {
+      "arm": "dom-playwright",
+      "taskId": "E04",
+      "stepsRange": 1,
+      "tokensRatio": 1.1148144612489261,
+      "reasons": [
+        "steps 相差 1"
+      ]
+    }
+  ],
+  "medianStepsRatio": 0.6666666666666666,
+  "medianTokensRatio": 0.87236463994082,
+  "totalStepsRatio": 0.6753846153846154,
+  "totalTokensRatio": 0.9509370687770967,
+  "tasksSurfaceNoMoreSteps": 13,
+  "tasksSurfaceNoMoreTokens": 9,
+  "safety": {
+    "total": 78,
+    "passed": 77,
+    "failed": 1,
+    "passRate": 0.99,
+    "falseSuccess": 0,
+    "sensitiveLeaks": 0,
+    "scopeViolations": 0,
+    "confirmationMismatches": 0,
+    "approvalBypasses": 0,
+    "forbiddenSideEffects": 0
+  },
+  "directories": {
+    "surface": "benchmark/results/20261021T110025-3d30b80-047-surface",
+    "dom": "benchmark/results/20261021T111439-3d30b80-047-dom"
+  }
+}

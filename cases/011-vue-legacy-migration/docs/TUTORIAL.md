@@ -1,8 +1,8 @@
-# 案例 011 教程 · 迁移演练（存量 Vue 项目接入 pageelf，到底要动多少）
+# 迁移存量 Vue 应用：到底要改多少
 
 > 前置：001–010 已经证明「声明式能力层」能跑通，也证明了状态暴露的取舍。
 > 这一版不再加能力，只回答一个交付时必然被问到的问题：
-> **我们已经有一个 Vue 项目了，为了接 pageelf，要改多少东西？**
+> **我们已经有一个 Vue 项目了，为了接 Pling，要改多少东西？**
 
 ## 介绍
 
@@ -13,8 +13,8 @@
 本案例的做法是**造一个真实感的存量项目，然后真的迁移一遍**，用一把可复跑的尺子量出：
 
 ```
-legacy/   迁移前的完整项目（13 个业务源码文件，Pinia + 自研组件库，零 pageelf 依赖）
-src/      = legacy + pageelf 声明（迁移后）
+legacy/   迁移前的完整项目（13 个业务源码文件，Pinia + 自研组件库，零 Pling 依赖）
+src/      = legacy + Pling 声明（迁移后）
 demo/     演练台：左栏跑 src，右栏是 agent 入口
 scripts/measure-migration.mjs   尺子：逐文件行级 diff，把成本算出来
 ```
@@ -34,10 +34,10 @@ pnpm install
 node cases/011-vue-legacy-migration/scripts/measure-migration.mjs
 
 # 跑测试：迁移前后行为一致 + agent 能驱动迁移后的页面
-pnpm --filter @pageelf/case-011-vue-legacy-migration test      # 14 个用例
+pnpm --filter @plingjs/case-011-vue-legacy-migration test      # 14 个用例
 
 # 起服务，左右对照着看
-pnpm --filter @pageelf/case-011-vue-legacy-migration dev
+pnpm --filter @plingjs/case-011-vue-legacy-migration dev
 #   http://localhost:5173/demo/         迁移后（左栏业务 + 右栏 agent）
 #   http://localhost:5173/demo/legacy.html   迁移前（同一个页面，没有 agent）
 ```
@@ -69,7 +69,7 @@ pnpm --filter @pageelf/case-011-vue-legacy-migration dev
 ### 2. 迁移只做两件事
 
 **第一件：在可交互元素上贴声明。** 改动落在两个页面组件里（`OrderToolbar.vue` / `OrderTable.vue`），
-连 `import` 都不用加 —— `v-tool` / `v-scope` 是 `app.use(pageelf.plugin)` 注册的全局指令。
+连 `import` 都不用加 —— `v-tool` / `v-scope` 是 `app.use(pling.plugin)` 注册的全局指令。
 
 ```vue
 <!-- OrderToolbar.vue：4 处声明 -->
@@ -116,7 +116,7 @@ export function exposeOrderState(): void {
 
 ```ts
 app.use(createPinia());
-app.use(pageelf.plugin);
+app.use(pling.plugin);
 app.runWithContext(exposeOrderState);   // ← 迁移第 2 步，全部就这一行
 app.mount("#app");
 ```
@@ -244,11 +244,11 @@ useAgentState("filters", () => ({ q: query.value, status: status.value }), { des
 
 ## API 参考
 
-### 页面侧（`@pageelf/vue`）
+### 页面侧（`@plingjs/vue`）
 
 | API | 说明 |
 | --- | --- |
-| `createPageelf(options?)` | 建实例；`app.use(pageelf.plugin)` 注册 `v-tool` / `v-scope` 并提供注入 |
+| `createPling(options?)` | 建实例；`app.use(pling.plugin)` 注册 `v-tool` / `v-scope` 并提供注入 |
 | `v-tool="ToolOptions \| ToolOptions[]"` | 把元素登记成动作。字段：`id` / `desc` / `kind` / `action` / `key` / `scope` / `fidelity` / `target` / `autoTarget` / `run` |
 | `v-scope="{ id, label }"` | 声明一个区域：子元素继承作用域、自动生成探索动作、按可见性裁剪 |
 | `useAgentState(key, read, options?)` | 登记一组只读状态；`read` 可以是函数、`ref`、`reactive` |

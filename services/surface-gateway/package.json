@@ -1,0 +1,18 @@
+{
+  "name": "@plingjs/surface-gateway-service",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Deployment wrapper for @plingjs/surface-gateway.",
+  "scripts": {
+    "start": "node src/index.mjs",
+    "dev": "node --watch src/index.mjs",
+    "check": "node --check src/index.mjs"
+  },
+  "dependencies": {
+    "@plingjs/surface-gateway": "workspace:*"
+  },
+  "engines": {
+    "node": ">=20.12"
+  }
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">Ling abstract logo</title>
+<desc id="desc">Geometric abstract Ling mark with cyan blue and violet gradient</desc>
+<defs><linearGradient id="main" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00E5FF"/><stop offset="0.55" stop-color="#2686FF"/><stop offset="1" stop-color="#825CF6"/></linearGradient><linearGradient id="accent" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5555F6"/><stop offset="1" stop-color="#D65EF4"/></linearGradient></defs>
+<path fill="url(#main)" d="M95 111H351C391 111 417 137 417 174C417 203 400 226 375 248L221 385C184 418 135 410 101 377L72 348C129 356 169 342 209 307L337 194C350 183 347 168 329 168H156C137 168 124 162 113 149Z"/>
+<path fill="url(#main)" d="M151 203H308L270 242C260 252 250 256 235 256H96L129 220C136 210 143 203 151 203Z"/>
+<path fill="url(#accent)" d="M314 307C333 297 346 301 361 317L438 397H379C364 397 354 391 344 380L289 327Z"/>
+</svg>

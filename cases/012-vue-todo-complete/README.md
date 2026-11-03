@@ -13,8 +13,8 @@
 
 ```bash
 pnpm install
-pnpm --filter @pageelf/case-012-vue-todo-complete dev     # 打开 /demo/
-pnpm --filter @pageelf/case-012-vue-todo-complete test    # 56 个用例
+pnpm --filter @plingjs/case-012-vue-todo-complete dev     # 打开 /demo/
+pnpm --filter @plingjs/case-012-vue-todo-complete test    # 56 个用例
 ```
 
 想让聊天真的能答话（否则面板上会提示「缺什么、怎么补」，不会静默失败）：
@@ -61,9 +61,9 @@ cp .env.example .env.local     # 填 VITE_AGENT_API_KEY 等，然后重启 dev s
 
 教程：`docs/TUTORIAL.md`。
 
-## 这一版刻意不做什么
+## 本案例不做什么
 
 - 不用 Pinia / Vuex（状态就是一个 composable，`provide` 下去）
-- 不给业务组件加任何「给机器看」的标记（`v-tool` 是下一版的事）
+- 不给业务组件加任何「给机器看」的标记；本案例只演示纯聊天
 - 聊天**不能**替你改 todo —— 它没有页面能力。这恰好是「纯聊天」和「页面 agent」的分界：
   前半段先证明「不碰业务也能接上模型」，后半段再证明「声明了页面能力之后能干什么」。

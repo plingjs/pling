@@ -1,4 +1,5 @@
 import type { SessionEvent } from "./types";
+import { describePlingError, translate, type PlingTranslator } from "@plingjs/ui";
 
 /**
  * 事件流 → 展示行。
@@ -16,10 +17,34 @@ export type TranscriptLine =
   | { kind: "notice"; text: string }
   | { kind: "cancelled"; text: string }
   | { kind: "error"; text: string }
+  /** 被钩子拦下的动作（不算「工具流水」，对话里也要看得见：那是「没执行」的说明） */
+  | { kind: "blocked"; id: string; text: string }
   | { kind: "call"; id: string; tool: string; args: string }
   | { kind: "result"; id: string; ok: boolean; detail: string };
 
-export function toTranscriptLine(event: SessionEvent): TranscriptLine {
+/**
+ * `toTranscriptLines` 的选项。
+ *
+ * `tools`：要不要把**动作流水**（`call` / `result`）也画进来。
+ * 对话窗口默认**不画**（模型的每次输入、每个 ok 都是噪音：用户要的是「它在动」的感觉），
+ * 详细的动作、参数、结果看「运行」那一页（`toActivityRows`）。
+ * 换一个 UI 想全看（终端 / 调试器）就传 `tools: true`。
+ */
+export interface TranscriptOptions {
+  tools?: boolean;
+  /** Locale for framework-generated lines; omitted keeps the legacy Chinese copy. */
+  locale?: string;
+  /** Optional shared translator (adapters pass `ui.t` so message overrides apply). */
+  translate?: PlingTranslator;
+}
+
+function isEnglish(locale?: string): boolean {
+  return locale !== undefined && !/^zh(?:-|$)/i.test(locale.trim());
+}
+
+export function toTranscriptLine(event: SessionEvent, options: TranscriptOptions = {}): TranscriptLine {
+  const english = isEnglish(options.locale);
+  const t = options.translate ?? ((key, params) => translate(options.locale ?? "zh-CN", key, params));
   switch (event.type) {
     case "user":
       return { kind: "user", text: event.text };
@@ -32,13 +57,36 @@ export function toTranscriptLine(event: SessionEvent): TranscriptLine {
     case "notice":
       return { kind: "notice", text: event.text };
     case "cancelled":
-      return { kind: "cancelled", text: "已取消" };
+      return { kind: "cancelled", text: english ? "Cancelled" : "已取消" };
     case "error":
-      return { kind: "error", text: `${event.code}: ${event.message}` };
+      return { kind: "error", text: describePlingError(event, t) };
     case "tool_call":
       return { kind: "call", id: event.id, tool: event.tool, args: JSON.stringify(event.args) };
     case "blocked":
-      return { kind: "result", id: event.id, ok: false, detail: `被拦截：${event.reason}` };
+      return {
+        kind: "blocked",
+        id: event.id,
+        text: english ? `Blocked: ${event.reason}` : `被拦截：${event.reason}`,
+      };
+    case "handoff": {
+      const text =
+        event.status === "requested"
+          ? english
+            ? `Take over (${event.id}): ${event.reason}`
+            : `请你接管（${event.id}）：${event.reason}`
+          : event.status === "completed"
+            ? english
+              ? `Manual step completed: ${event.id}`
+              : `人工步骤已完成：${event.id}`
+            : event.status === "cancelled"
+              ? english
+                ? `Manual step cancelled: ${event.id}`
+                : `人工步骤已取消：${event.id}`
+              : english
+                ? `Manual step timed out: ${event.id}`
+                : `人工步骤等待超时：${event.id}`;
+      return { kind: "notice", text };
+    }
     case "tool_result": {
       const { result } = event;
       if ("error" in result) return { kind: "result", id: event.id, ok: false, detail: result.error.code };
@@ -48,17 +96,25 @@ export function toTranscriptLine(event: SessionEvent): TranscriptLine {
         kind: "result",
         id: event.id,
         ok: true,
-        detail: warning ?? (fidelity && fidelity !== "high" ? `ok（保真度 ${fidelity}）` : "ok"),
+        detail:
+          warning ??
+          (fidelity && fidelity !== "high"
+            ? english
+              ? `ok (fidelity ${fidelity})`
+              : `ok（保真度 ${fidelity}）`
+            : "ok"),
       };
     }
   }
 }
 
-export function toTranscriptLines(events: readonly SessionEvent[]): TranscriptLine[] {
+export function toTranscriptLines(events: readonly SessionEvent[], options: TranscriptOptions = {}): TranscriptLine[] {
+  const tools = options.tools ?? true;
   const lines: TranscriptLine[] = [];
 
   for (const event of events) {
-    const line = toTranscriptLine(event);
+    const line = toTranscriptLine(event, options);
+    if (!tools && (line.kind === "call" || line.kind === "result")) continue;
     const tail = lines[lines.length - 1];
     const streamingTail = tail && tail.kind === "assistant" && tail.streaming ? tail : null;
 

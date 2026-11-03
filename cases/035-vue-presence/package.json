@@ -1,0 +1,27 @@
+{
+  "name": "@plingjs/case-035-vue-presence",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "存在感（S13）：动作执行时自动高亮目标；人工接力的上传步骤直接圈出要点的控件，业务零声明",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "vue": "^3",
+    "@plingjs/vue": "workspace:*"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

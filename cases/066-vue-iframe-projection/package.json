@@ -1,0 +1,25 @@
+{
+  "name": "@plingjs/case-066-vue-iframe-projection",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "同源 iframe 投影：父页面共享运行时，子页面动作进入同一份 registry",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/core": "workspace:*",
+    "@plingjs/vue": "workspace:*",
+    "vue": "^3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

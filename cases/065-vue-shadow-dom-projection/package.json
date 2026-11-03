@@ -1,0 +1,25 @@
+{
+  "name": "@plingjs/case-065-vue-shadow-dom-projection",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shadow DOM 投影：宿主上的 v-scope 与声明在 shadow root 里的动作共用一套身份",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/core": "workspace:*",
+    "@plingjs/vue": "workspace:*",
+    "vue": "^3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

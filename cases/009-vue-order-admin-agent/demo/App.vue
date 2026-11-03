@@ -9,7 +9,7 @@
  * 本期用**脚本模型**（replay）跑通闭环，不联网、不花钱；接真模型在 M2（见 docs/TUTORIAL.md）。
  */
 import { computed, ref } from "vue";
-import { createPolicy } from "@pageelf/core";
+import { createPolicy } from "@plingjs/core";
 import {
   Telemetry,
   autoApprove,
@@ -19,12 +19,12 @@ import {
   type PendingApproval,
   type ReplayTurn,
   type SessionEvent,
-} from "@pageelf/agent";
-import { AgentChat, usePageelf } from "@pageelf/vue";
+} from "@plingjs/agent";
+import { AgentChat, usePling } from "@plingjs/vue";
 import OrderAdmin from "../src/components/OrderAdmin.vue";
 import { activity, recordActivity } from "../src/data/activity";
 
-const pageelf = usePageelf();
+const pi = usePling();
 
 /**
  * 确认闸门。**默认关掉**，方便先把闭环跑顺、少点几下；
@@ -201,7 +201,7 @@ async function runScript(turns: ReplayTurn[], input: string): Promise<void> {
 
   session = createLocalSession({
     id: "demo",
-    registry: pageelf.registry,
+    registry: pi.registry,
     policy,
     llm: createReplayLlm(turns),
     telemetry,
@@ -284,7 +284,7 @@ const auditCount = computed(() => activity.filter((entry) => entry.id.startsWith
       </div>
 
       <!--
-        问答入口来自框架（@pageelf/vue），纯展示：事件流与确认回复都由业务侧接线。
+        问答入口来自框架（@plingjs/vue），纯展示：事件流与确认回复都由业务侧接线。
         它不认识任何业务，也不需要知道循环跑在浏览器还是服务端。
       -->
       <AgentChat

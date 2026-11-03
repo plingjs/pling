@@ -1,9 +1,21 @@
 {
-  "name": "@pageelf/vue",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@plingjs/vue",
+  "version": "0.1.0-alpha.4",
+  "private": false,
   "type": "module",
-  "description": "pageelf 的 Vue 适配器：v-tool / v-scope 指令、动作目标解析、可见性裁剪、通用调试面板",
+  "description": "Pling Vue adapter: v-tool/v-scope directives, coverage diagnostics, target resolution, visibility culling, and a debug panel.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/plingjs/pling.git",
+    "directory": "packages/vue"
+  },
+  "homepage": "https://plingjs.dev",
+  "bugs": "https://github.com/plingjs/pling/issues",
+  "publishConfig": {
+    "access": "public",
+    "directory": "dist"
+  },
   "exports": {
     ".": {
       "types": "./src/index.ts",
@@ -11,12 +23,19 @@
     }
   },
   "scripts": {
+    "build": "vite build --config vite.build.config.ts && vue-tsc -p tsconfig.build.json && node ../../scripts/write-package-manifest.mjs",
+    "prepack": "pnpm build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@pageelf/core": "workspace:*",
-    "@pageelf/agent": "workspace:*"
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "@plingjs/dom": "workspace:*",
+    "@plingjs/surface": "workspace:*",
+    "@plingjs/surface-browser": "workspace:*",
+    "@plingjs/ui": "workspace:*",
+    "markdown-it": "^15.0.3"
   },
   "peerDependencies": {
     "vue": "^3"
@@ -28,6 +47,7 @@
     "typescript": "^5",
     "vite": "^6",
     "vitest": "^2",
-    "vue": "^3"
+    "vue": "^3",
+    "vue-tsc": "^3.3.13"
   }
 }

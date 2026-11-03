@@ -1,14 +1,14 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import { nextTick } from "vue";
-import { resolveAgentConfig, type AgentConfig } from "@pageelf/agent";
-import { createPageelf } from "@pageelf/vue";
+import { resolveAgentConfig, type AgentConfig } from "@plingjs/agent";
+import { createPling } from "@plingjs/vue";
 import App from "../demo/App.vue";
 
 /**
  * 真模型跑**这个演示页面本身** —— **默认跳过**。跑法（会真的花 token）：
  *
- *   PAGEELF_REAL_MODEL=1 pnpm --filter @pageelf/case-014-vue-todo-dock test real-model
+ *   PLING_REAL_MODEL=1 pnpm --filter @plingjs/case-014-vue-todo-dock test real-model
  *
  * 走的是开发者那条路：页面里只有一个 `<AgentDock />`，模型来自配置。
  * 脚本模型（dock-flow.test.ts）证明「接线是通的」，这一条证明「真模型 + 这份清单 + 这个提示」
@@ -32,7 +32,7 @@ const config: AgentConfig = {
   stream: false,
 };
 
-const enabled = envFlag("PAGEELF_REAL_MODEL") && Boolean(config.apiKey);
+const enabled = envFlag("PLING_REAL_MODEL") && Boolean(config.apiKey);
 
 /**
  * jsdom 的 `AbortController` 和 Node 的 `fetch` 不是同一个 realm 的类 ——
@@ -66,8 +66,8 @@ async function waitForFinal(wrapper: ReturnType<typeof mount>, timeoutMs = 60_00
 
 async function ask(text: string): Promise<ReturnType<typeof mount>> {
   localStorage.clear();
-  const pageelf = createPageelf({ onWarn: () => {}, agent: { config } });
-  const wrapper = mount(App, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+  const pi = createPling({ ui: { locale: "zh-CN" }, onWarn: () => {}, agent: { config } });
+  const wrapper = mount(App, { attachTo: document.body, global: { plugins: [pi.plugin] } });
 
   await wrapper.find(".dock__launcher").trigger("click");
   await wrapper.find(".dock__chat .composer input").setValue(text);

@@ -1,0 +1,27 @@
+{
+  "name": "@plingjs/case-023-vue-order-flow",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "业务案例：订单后台 + 复合动作（S6a：5 步压成 1 个 tool，一次确认、一份证据）",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts demo",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "@plingjs/vue": "workspace:*",
+    "vue": "^3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

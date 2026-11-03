@@ -18,14 +18,14 @@ describe("状态：有界序列化", () => {
     const out = sanitizeState({ rows }, { maxArray: 5 }) as { rows: unknown[] };
     expect(out.rows).toHaveLength(6);
     expect(out.rows.slice(0, 5)).toEqual(["SO-1", "SO-2", "SO-3", "SO-4", "SO-5"]);
-    expect(out.rows[5]).toBe("…（共 42 项，此处 5 项）");
+    expect(out.rows[5]).toBe("… (42 items total; showing 5)");
   });
 
   it("对象字段过多：保留前 N 个，补一个「…」说明", () => {
     const wide = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`k${i}`, i]));
     const out = sanitizeState(wide, { maxKeys: 3 }) as Record<string, unknown>;
     expect(Object.keys(out)).toEqual(["k0", "k1", "k2", "…"]);
-    expect(out["…"]).toBe("还有 17 个字段未显示");
+    expect(out["…"]).toBe("17 more fields not shown");
   });
 
   it("字符串过长：截断并标记", () => {
@@ -59,9 +59,9 @@ describe("状态：进快照", () => {
     let query = "foo";
     const off = registry.expose({ key: "filters", description: "筛选", read: () => ({ query, rows: [1, 2, 3] }) });
 
-    expect(registry.snapshot().state).toEqual({ filters: { query: "foo", rows: [1, 2, "…（共 3 项，此处 2 项）"] } });
+    expect(registry.snapshot().state).toEqual({ filters: { query: "foo", rows: [1, 2, "… (3 items total; showing 2)"] } });
     query = "bar";
-    expect(registry.snapshot().state).toEqual({ filters: { query: "bar", rows: [1, 2, "…（共 3 项，此处 2 项）"] } });
+    expect(registry.snapshot().state).toEqual({ filters: { query: "bar", rows: [1, 2, "… (3 items total; showing 2)"] } });
 
     off();
     expect(registry.snapshot().state).toEqual({});
@@ -72,7 +72,7 @@ describe("状态：进快照", () => {
     registry.expose({ key: "bad", read: () => { throw new Error("炸了"); } });
     registry.expose({ key: "good", read: () => 1 });
 
-    expect(registry.snapshot().state).toEqual({ bad: "（读取失败：炸了）", good: 1 });
+    expect(registry.snapshot().state).toEqual({ bad: "(read failed: 炸了)", good: 1 });
   });
 
   it("state key 重复直接报错（暴露冲突要立刻发现，不能静默覆盖）", () => {

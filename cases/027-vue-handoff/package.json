@@ -1,0 +1,27 @@
+{
+  "name": "@plingjs/case-027-vue-handoff",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "人工接力（S5）：todo 导出需要本人输入验证码；agent 调用 handoff 动作，面板请用户接管，完成后继续",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "vue": "^3",
+    "@plingjs/vue": "workspace:*"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "@plingjs/case-052-vue-delegation-package",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "委托凭证集成包：用 @plingjs/delegation 复用稳定契约与 Web handler，企业只保留存储、事件与身份适配器",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "node scripts/dev.mjs",
+    "dev:page": "vite --config ./vite.config.ts --open /demo/",
+    "delegation": "tsx delegation-server.mjs",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "@plingjs/delegation": "workspace:*",
+    "@plingjs/surface": "workspace:*",
+    "@plingjs/vue": "workspace:*",
+    "vue": "^3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "tsx": "^4",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

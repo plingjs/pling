@@ -4,19 +4,19 @@
  *
  * 左边是完全正常的 Todo 业务（7 个组件，逻辑一行没改，只是每个可操作元素多了一个 `v-tool`）；
  * 右边是问答入口。这个文件是业务侧的**全部接线**，就四件小事：
- *   1. 拿到 pageelf 实例（`main.ts` 里装到 app 上）
+ *   1. 拿到 pi 实例（`main.ts` 里装到 app 上）
  *   2. 建一条「绑定了页面」的会话（`src/agent/session.ts`）
  *   3. 把会话事件流接到 `<AgentChat>`
  *   4. 可选：确认闸门开关
  */
 import { computed, onUnmounted, ref, shallowRef } from "vue";
-import type { PendingApproval, SessionEvent } from "@pageelf/agent";
-import { AgentChat, usePageelf } from "@pageelf/vue";
+import type { PendingApproval, SessionEvent } from "@plingjs/agent";
+import { AgentChat, usePling } from "@plingjs/vue";
 import TodoApp from "../src/components/TodoApp.vue";
 import { describeLimits } from "../agent.config";
 import { createPageAgent } from "../src/agent/session";
 
-const pageelf = usePageelf();
+const pi = usePling();
 
 const events = shallowRef<SessionEvent[]>([]);
 const pending = ref<PendingApproval | null>(null);
@@ -27,7 +27,7 @@ const gateEnabled = ref(false);
 const tick = ref(0);
 
 const agent = createPageAgent({
-  registry: pageelf.registry,
+  registry: pi.registry,
   gate: () => gateEnabled.value,
   onEvent: (event) => {
     events.value = [...events.value, event];
@@ -46,9 +46,9 @@ const usage = computed(() => {
 const limitsHint = computed(() => `模型：${agent.model}\n${describeLimits(agent.limits)}`);
 
 /** 此刻模型能看到多少个动作（页面一变它就变，不需要重新接线） */
-const actionCount = ref(pageelf.registry.snapshot().actions.length);
-const offChange = pageelf.registry.onChange(() => {
-  actionCount.value = pageelf.registry.snapshot().actions.length;
+const actionCount = ref(pi.registry.snapshot().actions.length);
+const offChange = pi.registry.onChange(() => {
+  actionCount.value = pi.registry.snapshot().actions.length;
 });
 onUnmounted(offChange);
 

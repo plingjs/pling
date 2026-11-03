@@ -1,0 +1,31 @@
+{
+  "name": "@plingjs/case-031-vue-node-gateway",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "薄 Node 网关（S11）：浏览器零模型密钥，请求经 @plingjs/server 转发、鉴权与审计",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:gateway": "node server.mjs",
+    "dev:web": "vite --config ./vite.config.ts --port 5191 --strictPort",
+    "test": "vitest run",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "@plingjs/server": "workspace:*",
+    "vue": "^3",
+    "vue-router": "^4",
+    "@plingjs/vue": "workspace:*"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

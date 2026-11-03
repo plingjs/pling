@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ReplayTurn } from "@pageelf/agent";
+import type { ReplayTurn } from "@plingjs/agent";
 import { DEFAULT_NOTE, applyInput, noteIn, orderIdIn, retarget, withNote } from "../demo/replay-args";
 
 /**

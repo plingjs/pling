@@ -1,4 +1,4 @@
-import type { Llm, LlmMessage, LlmResult, LlmToolSchema } from "@pageelf/core";
+import type { Llm, LlmMessage, LlmResult, LlmToolSchema } from "@plingjs/core";
 import { toolNameOf } from "./protocol";
 
 /**

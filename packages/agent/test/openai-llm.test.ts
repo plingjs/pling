@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Llm } from "@pageelf/core";
+import type { Llm } from "@plingjs/core";
 import { createOpenAiLlm, toOpenAiMessages } from "../src/llm/openai";
 import { LlmError } from "../src/retry";
 
@@ -109,6 +109,104 @@ describe("createOpenAiLlm：请求怎么发", () => {
       { id: "call_1", name: "no_args", arguments: "{}" },
     ]);
   });
+
+  it("原生 tool_calls 缺失时解析 DSML 文本调用，协议标记不进入回答", async () => {
+    const content = [
+      "我来添加。",
+      "<｜｜DSML｜｜ calls>",
+      '<｜｜DSML｜｜ invoke name="add_task">',
+      '<｜｜DSML｜｜ parameter name="text" string="true">回复客户</｜｜DSML｜｜ parameter>',
+      "</｜｜DSML｜｜ invoke>",
+      "</｜｜DSML｜｜ calls>",
+    ].join("\n");
+    const { fetchImpl } = capture(() => jsonResponse({ choices: [{ message: { content } }] }));
+    const llm = createOpenAiLlm({ baseUrl: "/llm/v1", model: "m", fetch: fetchImpl });
+
+    const result = await llm([{ role: "user", content: "添加一条待办" }], [
+      { type: "function", function: { name: "add_task", description: "加一条", parameters: { type: "object" } } },
+    ]);
+
+    expect(result.content).toBe("我来添加。");
+    expect(result.toolCalls).toEqual([
+      { id: "call_dsml_0", name: "add_task", arguments: '{"text":"回复客户"}' },
+    ]);
+  });
+
+  it("DSML 支持多个 invoke 与字符串 / 数字 / 布尔 / JSON 参数", async () => {
+    const content = [
+      "<｜｜DSML｜｜ tool_calls>",
+      '<｜｜DSML｜｜ invoke name="add_task">',
+      '<｜｜DSML｜｜ parameter name="text" string="true">回复客户</｜｜DSML｜｜ parameter>',
+      "</｜｜DSML｜｜ invoke>",
+      '<｜｜DSML｜｜ invoke name="rank_task">',
+      '<｜｜DSML｜｜ parameter name="position" string="false">2</｜｜DSML｜｜ parameter>',
+      '<｜｜DSML｜｜ parameter name="urgent" string="false">true</｜｜DSML｜｜ parameter>',
+      '<｜｜DSML｜｜ parameter name="meta" string="false">{"source":"chat"}</｜｜DSML｜｜ parameter>',
+      "</｜｜DSML｜｜ invoke>",
+      "</｜｜DSML｜｜ tool_calls>",
+    ].join("\n");
+    const { fetchImpl } = capture(() => jsonResponse({ choices: [{ message: { content } }] }));
+    const llm = createOpenAiLlm({ baseUrl: "/llm/v1", model: "m", fetch: fetchImpl });
+
+    const result = await llm([], [
+      { type: "function", function: { name: "add_task", description: "加一条", parameters: { type: "object" } } },
+      { type: "function", function: { name: "rank_task", description: "排序", parameters: { type: "object" } } },
+    ]);
+
+    expect(result.content).toBe("");
+    expect(result.toolCalls).toEqual([
+      { id: "call_dsml_0", name: "add_task", arguments: '{"text":"回复客户"}' },
+      { id: "call_dsml_1", name: "rank_task", arguments: '{"position":2,"urgent":true,"meta":{"source":"chat"}}' },
+    ]);
+  });
+
+  it("原生 tool_calls 存在时优先使用原生字段，只清理正文里的 DSML", async () => {
+    const content = [
+      "开始处理。",
+      "<｜｜DSML｜｜ calls>",
+      '<｜｜DSML｜｜ invoke name="add_task">',
+      '<｜｜DSML｜｜ parameter name="text" string="true">不应执行</｜｜DSML｜｜ parameter>',
+      "</｜｜DSML｜｜ invoke>",
+      "</｜｜DSML｜｜ calls>",
+    ].join("\n");
+    const { fetchImpl } = capture(() =>
+      jsonResponse({
+        choices: [
+          {
+            message: {
+              content,
+              tool_calls: [{ id: "call_native", function: { name: "remove_task", arguments: '{"id":"t1"}' } }],
+            },
+          },
+        ],
+      }),
+    );
+    const llm = createOpenAiLlm({ baseUrl: "/llm/v1", model: "m", fetch: fetchImpl });
+
+    const result = await llm([], [
+      { type: "function", function: { name: "add_task", description: "加一条", parameters: { type: "object" } } },
+    ]);
+
+    expect(result.content).toBe("开始处理。");
+    expect(result.toolCalls).toEqual([{ id: "call_native", name: "remove_task", arguments: '{"id":"t1"}' }]);
+  });
+
+  it("没有可用工具时只清理 DSML，不凭空执行文本调用", async () => {
+    const content = [
+      "示例：",
+      "<｜｜DSML｜｜ calls>",
+      '<｜｜DSML｜｜ invoke name="add_task">',
+      '<｜｜DSML｜｜ parameter name="text" string="true">回复客户</｜｜DSML｜｜ parameter>',
+      "</｜｜DSML｜｜ invoke>",
+      "</｜｜DSML｜｜ calls>",
+    ].join("\n");
+    const { fetchImpl } = capture(() => jsonResponse({ choices: [{ message: { content } }] }));
+    const llm = createOpenAiLlm({ baseUrl: "/llm/v1", model: "m", fetch: fetchImpl });
+
+    const result = await llm([], []);
+
+    expect(result).toEqual({ content: "示例：" });
+  });
 });
 
 describe("createOpenAiLlm：消息怎么翻", () => {
@@ -144,6 +242,32 @@ describe("createOpenAiLlm：错误怎么分类", () => {
     await expect(make(401)([], [])).rejects.toMatchObject({ status: 401, retryable: false });
   });
 
+  it("网关重试耗尽后，OpenAI 适配器保留 retryExhausted 并停止重试分类", async () => {
+    const llm = createOpenAiLlm({
+      baseUrl: "/llm/v1",
+      model: "m",
+      fetch: (async () =>
+        jsonResponse(
+          {
+            error: {
+              code: "UPSTREAM_TIMEOUT",
+              message: "上游超时",
+              retryable: true,
+              retryExhausted: true,
+              attempts: 3,
+            },
+          },
+          504,
+        )) as typeof fetch,
+    });
+
+    await expect(llm([], [])).rejects.toMatchObject({
+      status: 504,
+      retryable: false,
+      retryExhausted: true,
+    });
+  });
+
   it("网络层失败标记为可重试", async () => {
     const llm = createOpenAiLlm({
       baseUrl: "/llm/v1",
@@ -156,6 +280,7 @@ describe("createOpenAiLlm：错误怎么分类", () => {
     const error = await llm([], []).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(LlmError);
     expect((error as LlmError).retryable).toBe(true);
+    expect((error as LlmError).message).toContain("CORS");
   });
 
   it("返回体里没有 choices 时给出可读错误（不该重试）", async () => {
@@ -209,6 +334,45 @@ describe("createOpenAiLlm：流式", () => {
 
     expect(result.content).toBe("");
     expect(result.toolCalls).toEqual([{ id: "call_1", name: "add_todo", arguments: '{"text":"遛狗"}' }]);
+  });
+
+  it("流式 DSML 即使被拆进多个 chunk，也不会把协议标记透给用户", async () => {
+    const content = [
+      "正在添加。",
+      "<｜｜DSML｜｜ calls>",
+      '<｜｜DSML｜｜ invoke name="add_task">',
+      '<｜｜DSML｜｜ parameter name="text" string="true">回复客户</｜｜DSML｜｜ parameter>',
+      "</｜｜DSML｜｜ invoke>",
+      "</｜｜DSML｜｜ calls>",
+    ].join("\n");
+    const chunks = content.match(/[\s\S]{1,3}/g) ?? [];
+    const { fetchImpl } = capture(() => sseResponse([...chunks.map(delta), "data: [DONE]\n\n"]));
+    const llm = createOpenAiLlm({ baseUrl: "/llm/v1", model: "m", fetch: fetchImpl });
+
+    const streamed: string[] = [];
+    const result = await llm([], [
+      { type: "function", function: { name: "add_task", description: "加一条", parameters: { type: "object" } } },
+    ], { onDelta: (text) => streamed.push(text) });
+
+    expect(streamed.join("")).toBe("正在添加。\n");
+    expect(streamed.join("")).not.toContain("DSML");
+    expect(result.content).toBe("正在添加。");
+    expect(result.toolCalls).toEqual([
+      { id: "call_dsml_0", name: "add_task", arguments: '{"text":"回复客户"}' },
+    ]);
+  });
+
+  it("不完整的 DSML 片段不会被当作正常回答显示", async () => {
+    const { fetchImpl } = capture(() => sseResponse([delta("这不是调用"), delta(" <｜｜DSML"), delta("｜｜ invoke name="), "data: [DONE]\n\n"]));
+    const llm = createOpenAiLlm({ baseUrl: "/llm/v1", model: "m", fetch: fetchImpl });
+
+    const streamed: string[] = [];
+    const result = await llm([], [
+      { type: "function", function: { name: "add_task", description: "加一条", parameters: { type: "object" } } },
+    ], { onDelta: (text) => streamed.push(text) });
+
+    expect(streamed.join("").trimEnd()).toBe("这不是调用");
+    expect(result).toEqual({ content: "这不是调用" });
   });
 
   it("stream: false 时不发 SSE 请求，也不回调增量", async () => {

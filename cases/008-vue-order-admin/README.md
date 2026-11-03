@@ -1,11 +1,11 @@
 # 008 · 订单后台（业务案例）
 
 > 框架收敛进 `packages/` 之后的**第一个业务案例**。
-> 这个文件夹里**没有任何框架代码**——它只依赖 `@pageelf/vue`。
+> 这个文件夹里**没有任何框架代码**——它只依赖 `@plingjs/vue`。
 
 ## 这个案例想证明什么
 
-「框架收敛 + 业务分离」之后，一个存量 Vue 业务接入 pageelf 的最小成本是多少。
+「框架收敛 + 业务分离」之后，一个存量 Vue 业务接入 Pling 的最小成本是多少。
 
 答案是：**业务组件里只多了一行 `v-tool`，`<script setup>` 的业务逻辑一行没改**；框架的一切（指令、作用域、目标解析、面板）都从包里来。
 
@@ -23,8 +23,8 @@
 ## 用到框架的哪些能力
 
 ```ts
-import { createPageelf, usePageelf, AgentPanel } from "@pageelf/vue";
-import { createPolicy, createRuntime } from "@pageelf/core";
+import { createPling, usePling, AgentPanel } from "@plingjs/vue";
+import { createPolicy, createRuntime } from "@plingjs/core";
 ```
 
 - `v-tool` 元素级声明、`v-scope` 容器级作用域
@@ -35,9 +35,9 @@ import { createPolicy, createRuntime } from "@pageelf/core";
 ## 运行
 
 ```bash
-pnpm --filter @pageelf/case-008-vue-order-admin dev      # 打开 /demo/
-pnpm --filter @pageelf/case-008-vue-order-admin test     # 8 个业务测试
-pnpm --filter @pageelf/case-008-vue-order-admin build
+pnpm --filter @plingjs/case-008-vue-order-admin dev      # 打开 /demo/
+pnpm --filter @plingjs/case-008-vue-order-admin test     # 8 个业务测试
+pnpm --filter @plingjs/case-008-vue-order-admin build
 ```
 
 教程见 `docs/TUTORIAL.md`。

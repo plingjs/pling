@@ -1,0 +1,24 @@
+{
+  "name": "@plingjs/case-068-cross-tab-fork",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "跨标签页任务分叉：跟随者可另起一条任务，源任务的 owner、历史与租约完全不受影响",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/core": "workspace:*",
+    "@plingjs/vanilla": "workspace:*"
+  },
+  "devDependencies": {
+    "@plingjs/agent": "workspace:*",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

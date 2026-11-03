@@ -1,0 +1,24 @@
+{
+  "name": "@plingjs/case-058-vanilla-todo-basic",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "原生 JS 首个接入案例：普通 DOM + 本地数组，用 @plingjs/vanilla 声明动作、记录、区域与只读状态",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/core": "workspace:*",
+    "@plingjs/vanilla": "workspace:*"
+  },
+  "devDependencies": {
+    "@plingjs/agent": "workspace:*",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

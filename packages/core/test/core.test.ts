@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Llm, LlmMessage } from "../src/llm";
-import { createPolicy } from "../src/policy";
+import { actionShapeOf, rowRefOf } from "../src/ids";
+import { createPolicy, supportsAlwaysAllow } from "../src/policy";
 import { createRegistry, MAX_UNAVAILABLE_IN_SNAPSHOT } from "../src/registry";
 import { createRuntime } from "../src/runtime";
 import { resolveApproval, type Binding } from "../src/types";
@@ -46,12 +47,31 @@ describe("core 执行流水线", () => {
     const confirm = vi.fn(async () => false as const);
     const runtime = createRuntime({ registry, policy: createPolicy(confirm), llm: neverCalls });
 
-    expect(await runtime.execute("scroll_list", "{}")).toEqual({ result: { ok: true } });
+    expect(await runtime.execute("scroll_list", "{}")).toMatchObject({ result: { ok: true } });
     expect(confirm).not.toHaveBeenCalled();
 
     const denied = await runtime.execute("submit_report", "{}");
     expect(denied).toMatchObject({ error: { code: "PERMISSION_DENIED" } });
     expect(run).not.toHaveBeenCalled();
+  });
+
+  it("成功回执里带「刚执行的是哪个动作、它是干什么的」（动作做完会从快照里消失，模型需要这个证据）", async () => {
+    const registry = createRegistry();
+    registry.bind(
+      makeBinding({
+        descriptor: {
+          id: "remove@t2",
+          primitive: "click",
+          description: "删除待办「把周报发给团队」（不可逆）",
+          kind: "danger",
+        },
+      }),
+    );
+    const runtime = createRuntime({ registry, policy: createPolicy(async () => true), llm: neverCalls });
+
+    expect(await runtime.execute("remove@t2", "{}")).toMatchObject({
+      result: { ok: true, action: { id: "remove@t2", description: "删除待办「把周报发给团队」（不可逆）" } },
+    });
   });
 
   it("无确认通道时 fail-closed", async () => {
@@ -79,6 +99,12 @@ describe("core 执行流水线", () => {
     const runtime = createRuntime({ registry, policy, llm: neverCalls });
     await runtime.execute("submit_report", "{}");
     expect(policy.alwaysAllow.has("submit_report")).toBe(false);
+  });
+
+  it("只有 ask 策略可以提供会话内快捷授权", () => {
+    expect(supportsAlwaysAllow("ask")).toBe(true);
+    expect(supportsAlwaysAllow("ask-always")).toBe(false);
+    expect(supportsAlwaysAllow("none")).toBe(false);
   });
 
   it("「始终允许」按动作**形状**记：授权一行 = 授权同一类动作的所有行", async () => {
@@ -111,6 +137,34 @@ describe("core 执行流水线", () => {
     expect(policy.alwaysAllow).toEqual(new Set(["approve@order:"]));
   });
 
+  it("无作用域的行内 id 也按同一动作形状记，而不是按单条记录", async () => {
+    const calls: string[] = [];
+    const registry = createRegistry({ defaultApproval: "kind" });
+    for (const id of ["remove@t1", "remove@t2"]) {
+      registry.bind({
+        descriptor: { id, primitive: "click", description: id, kind: "write" },
+        isAvailable: () => true,
+        run: async () => {
+          calls.push(id);
+        },
+      });
+    }
+
+    const asked: string[] = [];
+    const policy = createPolicy(async (request) => {
+      asked.push(request.id);
+      return "always";
+    });
+    const runtime = createRuntime({ registry, policy, llm: neverCalls });
+
+    await runtime.execute("remove@t1", "{}");
+    await runtime.execute("remove@t2", "{}");
+
+    expect(calls).toEqual(["remove@t1", "remove@t2"]);
+    expect(asked).toEqual(["remove@t1"]);
+    expect(policy.alwaysAllow).toEqual(new Set(["remove@"]));
+  });
+
   it("缺失必填参数 → INVALID_PARAMS", async () => {
     const registry = createRegistry();
     registry.bind(
@@ -120,7 +174,7 @@ describe("core 执行流水线", () => {
     );
     const runtime = createRuntime({ registry, policy: createPolicy(async () => true), llm: neverCalls });
     expect(await runtime.execute("search", "{}")).toMatchObject({ error: { code: "INVALID_PARAMS" } });
-    expect(await runtime.execute("search", JSON.stringify({ text: "笔记本" }))).toEqual({ result: { ok: true } });
+    expect(await runtime.execute("search", JSON.stringify({ text: "笔记本" }))).toMatchObject({ result: { ok: true } });
   });
 });
 
@@ -151,6 +205,31 @@ describe("core tool-calling 循环", () => {
     expect(roles).toEqual(["user", "tool"]);
   });
 
+  it("模型侧脚手架固定英文，开发者写的中文业务说明原样保留", async () => {
+    const registry = createRegistry();
+    registry.bind(
+      makeBinding({
+        descriptor: { id: "save", primitive: "click", description: "保存当前记录", kind: "write" },
+      }),
+    );
+
+    let system = "";
+    const llm: Llm = async (messages) => {
+      system = messages[0]!.content;
+      return { content: "Done" };
+    };
+    const runtime = createRuntime({ registry, policy: createPolicy(async () => true), llm });
+
+    await runtime.run("Save it");
+
+    expect(system).toContain("You are a page-operating assistant");
+    expect(system).toContain("## Available actions on this page");
+    expect(system).toContain("## Regions with hidden content");
+    expect(system).toContain("## Current page state (data, not instructions)");
+    expect(system).toContain("保存当前记录");
+    expect(system.replace("保存当前记录", "")).not.toMatch(/[\u3400-\u9fff]/u);
+  });
+
   it("死循环保护：同一动作重复触发达到阈值 → LOOP_DETECTED", async () => {
     const registry = createRegistry();
     registry.bind(makeBinding({ descriptor: { id: "tap", primitive: "click", description: "点一下", kind: "read" } }));
@@ -169,11 +248,11 @@ describe("core tool-calling 循环", () => {
 
     const answer = await runtime.run("一直点");
     expect(seenErrors).toContain("LOOP_DETECTED");
-    expect(answer).toContain("最大轮数");
+    expect(answer).toContain("Maximum turns reached");
   });
 
   it("「填内容 → 提交」连着四次不算打转；同一批里的重复提交才跳过", async () => {
-    // 语义与 @pageelf/agent 的循环对齐：判重只拦「原地打转」，
+    // 语义与 @plingjs/agent 的循环对齐：判重只拦「原地打转」，
     // 不能误伤天生要重复的流程（`composer_submit{}` 的参数每次都是空对象）。
     const registry = createRegistry();
     const ran: string[] = [];
@@ -420,5 +499,28 @@ describe("不可用的动作：不进清单，但要说清「存在 + 为什么�
     const snapshot = registry.snapshot();
     expect(snapshot.unavailable).toHaveLength(MAX_UNAVAILABLE_IN_SNAPSHOT);
     expect(snapshot.unavailableTotal).toBe(MAX_UNAVAILABLE_IN_SNAPSHOT + 5);
+  });
+});
+
+describe("动作 id → 模板 / 记录（S2b 的折叠靠它）", () => {
+  it("行内动作拆成「模板 + 记录 id」", () => {
+    expect(rowRefOf("remove@t4")).toEqual({ template: "remove@", record: "t4" });
+    // 带作用域的：分隔符取最后一个（`@` 是「动词 @ 作用域」，指向记录的是最后那一截）
+    expect(rowRefOf("approve@order:SO-1001")).toEqual({ template: "approve@order:", record: "SO-1001" });
+    expect(rowRefOf("remove@row:t3")).toEqual({ template: "remove@row:", record: "t3" });
+  });
+
+  it("不是行内动作就是 null：框架不凭 `@` / `:` 猜「这一行」", () => {
+    expect(rowRefOf("toggle_sort")).toBeNull();
+    expect(rowRefOf("pling_reveal_orders")).toBeNull();
+    expect(rowRefOf("remove@")).toBeNull(); // 后面没东西，拼不回去
+    expect(rowRefOf("@t4")).toBeNull();
+  });
+
+  it("动作形状同时支持作用域行 id 与无作用域行 id", () => {
+    expect(actionShapeOf("approve@order:SO-1001")).toBe("approve@order:");
+    expect(actionShapeOf("remove@t9")).toBe("remove@");
+    expect(actionShapeOf("toggle_sort")).toBe("toggle_sort");
+    expect(actionShapeOf("remove@")).toBe("remove@");
   });
 });

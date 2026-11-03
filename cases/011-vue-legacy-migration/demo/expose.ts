@@ -1,11 +1,11 @@
-import { useAgentState } from "@pageelf/vue";
+import { useAgentState } from "@plingjs/vue";
 import { useOrderStore } from "../src/stores/orderStore";
 
 /**
  * ★ 迁移的「状态暴露」全部就是这一段。
  *
  * 存量项目的「当前筛选 / 搜索词 / 排序」都在 store 里，散不到组件上；逐个组件加声明是不可接受的侵入。
- * `app.runWithContext()` 让 `useAgentState` 能在应用级拿到 pageelf 与 pinia，
+ * `app.runWithContext()` 让 `useAgentState` 能在应用级拿到 pi 与 pinia，
  * 所以只要在启动处写一次 —— **任何业务组件都不用改**。
  *
  * 只挑对 agent 有意义的那几个值，不要整个 store 倒进上下文（取舍见 docs/STATE-01.md）。

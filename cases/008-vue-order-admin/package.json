@@ -1,9 +1,9 @@
 {
-  "name": "@pageelf/case-008-vue-order-admin",
+  "name": "@plingjs/case-008-vue-order-admin",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "业务案例：订单后台（依赖 @pageelf/vue，本目录内零框架代码）",
+  "description": "业务案例：订单后台（依赖 @plingjs/vue，本目录内零框架代码）",
   "scripts": {
     "test": "vitest run",
     "dev": "vite --config ./vite.config.ts --open /demo/",
@@ -11,8 +11,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@pageelf/core": "workspace:*",
-    "@pageelf/vue": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "@plingjs/vue": "workspace:*",
     "vue": "^3"
   },
   "devDependencies": {

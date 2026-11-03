@@ -9,7 +9,7 @@
  * 模型是脚本化的（replay），不联网、不花钱；真模型接入见 docs/AGENT-01.md（M2）。
  */
 import { computed, onUnmounted, ref } from "vue";
-import { createPolicy } from "@pageelf/core";
+import { createPolicy } from "@plingjs/core";
 import {
   Telemetry,
   autoApprove,
@@ -19,12 +19,12 @@ import {
   type PendingApproval,
   type ReplayTurn,
   type SessionEvent,
-} from "@pageelf/agent";
-import { AgentChat, usePageelf } from "@pageelf/vue";
+} from "@plingjs/agent";
+import { AgentChat, usePling } from "@plingjs/vue";
 import OrderWorkspace from "../src/components/OrderWorkspace.vue";
 import { useActivityStore } from "../src/stores/activityStore";
 
-const pageelf = usePageelf();
+const pi = usePling();
 const activity = useActivityStore();
 
 /** 确认闸门默认关掉，方便先把闭环跑顺；勾上就切回真闸门（写动作会停下等确认） */
@@ -150,7 +150,7 @@ function findTask(text: string): DemoTurn | null {
 
 /** 替脚本模型代读它此刻该看到的状态（真模型不用这一步，框架会把同一份塞进系统消息） */
 function currentState(): Record<string, unknown> {
-  return (pageelf.registry.snapshot().state.list ?? {}) as Record<string, unknown>;
+  return (pi.registry.snapshot().state.list ?? {}) as Record<string, unknown>;
 }
 
 /** 脚本模型读不懂语义，只能做参数替换：把脚本里写死的订单号换成你说的那个 */
@@ -188,7 +188,7 @@ async function runScript(turns: ReplayTurn[], input: string): Promise<void> {
 
   session = createLocalSession({
     id: "demo",
-    registry: pageelf.registry,
+    registry: pi.registry,
     policy,
     llm: createReplayLlm(turns),
     telemetry,
@@ -244,14 +244,14 @@ const summary = computed(() => {
 
 /** 注册表变更信号：把「模型看到的那份状态」接进依赖追踪 */
 const stateTick = ref(0);
-const offState = pageelf.registry.onChange(() => {
+const offState = pi.registry.onChange(() => {
   stateTick.value += 1;
 });
 onUnmounted(offState);
 
 const stateJson = computed(() => {
   void stateTick.value;
-  return JSON.stringify(pageelf.registry.snapshot().state);
+  return JSON.stringify(pi.registry.snapshot().state);
 });
 </script>
 

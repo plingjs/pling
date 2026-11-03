@@ -1,0 +1,40 @@
+{
+  "name": "@plingjs/case-046-vue-order-surface-benchmark",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Surface 0.1 单站点基准（046）：同一订单页面、三档确认、24 条冻结任务，对照 Surface/MCP 与 DOM+Playwright",
+  "scripts": {
+    "test": "vitest run --no-file-parallelism",
+    "benchmark:surface": "vitest run --reporter=verbose test/benchmark-surface-arm.test.ts",
+    "benchmark:dom": "vitest run --reporter=verbose test/benchmark-dom-arm.test.ts",
+    "benchmark:model": "vitest run --reporter=verbose test/benchmark-real-model.test.ts test/benchmark-real-model-dom.test.ts",
+    "benchmark:model:surface": "vitest run --reporter=verbose test/benchmark-real-model.test.ts",
+    "benchmark:model:dom": "vitest run --reporter=verbose test/benchmark-real-model-dom.test.ts",
+    "benchmark:s5:surface": "vitest run --reporter=verbose test/benchmark-s5-surface.test.ts",
+    "benchmark:s5:dom": "vitest run --reporter=verbose test/benchmark-s5-dom.test.ts",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "mcp": "node mcp-server.mjs",
+    "smoke": "node scripts/mcp-smoke.mjs",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "@plingjs/surface": "workspace:*",
+    "@plingjs/vue": "workspace:*",
+    "vue": "^3",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.5",
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "playwright-core": "^1.64.1",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

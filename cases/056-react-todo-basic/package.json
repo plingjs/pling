@@ -1,0 +1,32 @@
+{
+  "name": "@plingjs/case-056-react-todo-basic",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "React 首个接入案例：纯 React + 本地 state，用 usePlingTool 暴露 Todo 动作",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/core": "workspace:*",
+    "@plingjs/react": "workspace:*",
+    "@plingjs/vue": "workspace:*",
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^4",
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2",
+    "vue": "^3"
+  }
+}

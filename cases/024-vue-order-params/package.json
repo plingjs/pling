@@ -1,0 +1,27 @@
+{
+  "name": "@plingjs/case-024-vue-order-params",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "业务案例：订单后台 + 参数的语义（S6b-1：动态选项 / 值域 / 长度 / 日期格式）",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts demo",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "@plingjs/vue": "workspace:*",
+    "vue": "^3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

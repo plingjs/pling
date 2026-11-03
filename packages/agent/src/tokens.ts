@@ -1,4 +1,4 @@
-import type { LlmMessage } from "@pageelf/core";
+import type { LlmMessage } from "@plingjs/core";
 
 /**
  * Token 估算（零依赖近似）。

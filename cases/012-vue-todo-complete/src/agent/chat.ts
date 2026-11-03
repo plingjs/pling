@@ -5,8 +5,8 @@ import {
   createOpenAiLlm,
   type AgentSession,
   type SessionEventListener,
-} from "@pageelf/agent";
-import type { Llm } from "@pageelf/core";
+} from "@plingjs/agent";
+import type { Llm } from "@plingjs/core";
 import {
   agentConfig,
   describeAgentConfig,
@@ -22,7 +22,7 @@ import {
  * 一个模型、一条会话、一套事件流。
  *
  * 为什么不传 `registry` / `policy`：那是「操作页面」才需要的。同一个循环，
- * 不绑页面就是聊天（见 `@pageelf/agent` 的 `DEFAULT_CHAT_SYSTEM_PROMPT`）。
+ * 不绑页面就是聊天（见 `@plingjs/agent` 的 `DEFAULT_CHAT_SYSTEM_PROMPT`）。
  *
  * 模型调用链是 `traced(withRetry(openai))` —— 401 不重试、429/5xx 退避重试、
  * 熔断器拦持续故障，这一层是透明的：上面的会话代码完全不用变。

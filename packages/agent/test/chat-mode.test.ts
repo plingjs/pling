@@ -14,9 +14,9 @@ describe("无页面的循环：就是聊天", () => {
 
     expect(answer).toBe("你好呀");
     const system = llm.received[0]!.find((message) => message.role === "system")!;
-    expect(system.content).toContain("只能通过文字回答");
+    expect(system.content).toContain("can only answer in text");
     expect(system.content).not.toContain("<page_data>");
-    expect(system.content).not.toContain("当前页面可执行的动作");
+    expect(system.content).not.toContain("Available actions on this page");
     expect(llm.toolsSeen[0]).toEqual([]);
   });
 
@@ -65,7 +65,7 @@ describe("无页面的循环：就是聊天", () => {
     const results = ofType(events, "tool_result");
     expect(results).toHaveLength(1);
     expect(JSON.stringify(results[0]!.result)).toContain("ACTION_NOT_FOUND");
-    expect(JSON.stringify(results[0]!.result)).toContain("纯聊天");
+    expect(JSON.stringify(results[0]!.result)).toContain("pure chat");
   });
 });
 

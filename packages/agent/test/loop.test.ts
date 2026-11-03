@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { Availability } from "@pageelf/core";
+import { createPolicy, createRegistry, type Availability, type Registry } from "@plingjs/core";
 import { Telemetry } from "../src/telemetry";
 import { HookRegistry } from "../src/hooks";
 import { createAgentLoop, defaultSettle, type LoopOptions } from "../src/loop";
 import { createReplayLlm, type ReplayTurn } from "../src/replay";
+import type { SessionEvent } from "../src/types";
 import { allowAll, collectEvents, denyWrites, makeRegistry, noSettle, ofType, type FakeAction } from "./helpers";
 
 function setup(turns: readonly ReplayTurn[], actions: readonly FakeAction[], extra: Partial<LoopOptions> = {}) {
@@ -43,6 +44,119 @@ describe("循环：多步编排", () => {
       "search_enter",
       "approve@order:SO-1001",
     ]);
+  });
+
+  it("回执要说清「做了什么」：模型拿到的 tool 结果里带这次动作的 id 与说明", async () => {
+    // 实测的翻车：删掉「把周报发给团队」之后，那一行（记录 + 动作）都从快照里消失了，
+    // 模型回头看到的就是「列表里没有这条待办」，于是认真地说「没找到目标，所以没删」。
+    const { loop } = setup(
+      [{ calls: [{ tool: "remove@t2" }] }, { content: "已删除。" }],
+      [{ id: "remove@t2", description: "删除待办「把周报发给团队」（不可逆）" }],
+    );
+    await loop.run("删除发周报");
+
+    expect(JSON.parse(toolMessages(loop)[0]!.content)).toMatchObject({
+      result: { ok: true, action: { id: "remove@t2", description: "删除待办「把周报发给团队」（不可逆）" } },
+    });
+  });
+
+  it("复合动作对循环就是 1 次工具调用（S6a：顺序从模型手里接过来，不是 N 轮往返）", async () => {
+    const called: string[] = [];
+    const { loop, events } = setup(
+      [{ calls: [{ tool: "fill_note", args: { orderId: "SO-1002" } }] }, { content: "备注已改。" }],
+      [
+        { id: "search_query", primitive: "type", onRun: () => called.push("search_query") },
+        { id: "edit@order:SO-1002", onRun: () => called.push("edit") },
+        {
+          id: "fill_note",
+          description: "把订单备注改成指定内容",
+          steps: [
+            { action: "search_query", args: { text: "SO-1002" } },
+            { action: "edit@order:SO-1002" },
+          ],
+        },
+      ],
+    );
+
+    const answer = await loop.run("把 SO-1002 的备注改掉");
+
+    expect(called).toEqual(["search_query", "edit"]);
+    // 1 次 tool_call，2 步在里面 —— 这正是 S6a 要的效果：轮数不再随步骤数增长
+    expect(ofType(events, "tool_call").map((event) => event.id)).toEqual(["fill_note"]);
+    expect(JSON.parse(toolMessages(loop)[0]!.content)).toMatchObject({
+      result: { ok: true, flow: { completed: 2, total: 2 } },
+    });
+    expect(answer).toBe("备注已改。");
+  });
+
+  it("复合动作中途失败 → 给出续跑句柄，并明确「别整条重跑」（S6a / S6c）", async () => {
+    const { loop } = setup(
+      [{ calls: [{ tool: "fill_note", args: { orderId: "SO-1002" } }] }, { content: "没做完。" }],
+      [
+        { id: "search_query", primitive: "type", onRun: () => {} },
+        {
+          id: "fill_note",
+          description: "把订单备注改成指定内容",
+          steps: [{ action: "search_query", args: { text: "SO-1002" } }, { action: "never_here" }],
+        },
+      ],
+    );
+
+    await loop.run("把 SO-1002 的备注改掉");
+
+    const payload = JSON.parse(toolMessages(loop)[0]!.content) as {
+      error: { code: string; message: string; resume?: { runId: string; from: number } };
+    };
+    expect(payload.error.code).toBe("STEP_FAILED");
+    // 「失败」两个字会让模型从头再来一遍，而前几步是真的生效了 —— 提示必须把方向定死
+    // ACTION_NOT_FOUND 是执行前失败：可以安全地从失败那一步继续。
+    expect(payload.error.resume).toMatchObject({ from: 2 });
+    expect(payload.error.message).toContain("pling_resume_flow");
+    expect(payload.error.message).toContain("Do not restart from step one");
+    // 错误信息里仍然要能看出「做到第几步」，以及当前还能用什么动作
+    expect(payload.error.message).toContain("failed at step 2/2");
+    expect(payload.error.message).toContain("Available actions");
+  });
+
+  it("S3：变更证据跟着回执走 —— 模型拿到的结果里有「执行前后差了什么」", async () => {
+    // 只回报 `{ok:true, action}` 是不够的：「我调用了这个动作」和「页面真的变了」是两件事。
+    const registry = createRegistry();
+    const unbind = new Map<string, () => void>();
+    for (const id of ["t1", "t2"]) unbind.set(id, registry.declareRecord({ id, fields: () => ({}) }));
+    registry.bind({
+      descriptor: { id: "remove@t1", primitive: "click", kind: "danger", description: "删除待办 t1（不可逆）" },
+      isAvailable: () => true,
+      run: async () => void unbind.get("t1")?.(),
+    });
+
+    const llm = createReplayLlm([{ calls: [{ tool: "remove@t1" }] }, { content: "删好了" }]);
+    // danger 的「每次都要确认」不给「始终允许」，这里用一个全批的策略跳过确认
+    const loop = createAgentLoop({ registry, policy: createPolicy(async () => true), llm, settle: noSettle });
+    await loop.run("删掉 t1");
+
+    const result = JSON.parse(toolMessages(loop)[0]!.content).result as {
+      changed: { observed: boolean; records: { removed: string[]; total?: { from: number; to: number } } };
+    };
+    expect(result.changed.observed).toBe(true);
+    expect(result.changed.records.removed).toEqual(["t1"]);
+    // 被裁剪掉的行只在这里看得见：光看 records 数组不知道「页面上一共有几行」
+    expect(result.changed.records.total).toEqual({ from: 2, to: 1 });
+  });
+
+  it("S3：什么都没观察到时告警（执行成功 ≠ 生效）；read 类动作不报，免得刷噪音", async () => {
+    const nothingChanges: FakeAction[] = [{ id: "toggle@t1", kind: "write", description: "标记完成" }];
+    const write = setup([{ calls: [{ tool: "toggle@t1" }] }, { content: "好了" }], nothingChanges);
+    await write.loop.run("标记完成");
+    const warned = JSON.parse(toolMessages(write.loop)[0]!.content).result as { warning?: string };
+    expect(warned.warning).toContain("No change was observed between snapshots");
+
+    const read = setup(
+      [{ calls: [{ tool: "toggle@t1" }] }, { content: "好了" }],
+      [{ id: "toggle@t1", primitive: "scroll", kind: "read", description: "滚一屏" }],
+    );
+    await read.loop.run("滚一屏");
+    const quiet = JSON.parse(toolMessages(read.loop)[0]!.content).result as { warning?: string };
+    expect(quiet.warning).toBeUndefined();
   });
 
   it("同一轮里的多个调用：每个都回填一条 tool 消息（配对不能断）", async () => {
@@ -89,7 +203,8 @@ describe("循环：错误要可行动（模型靠它自救）", () => {
 
     const first = toolMessages(loop)[0]!;
     expect(first.content).toContain("ACTION_NOT_FOUND");
-    expect(first.content).toContain("当前可用动作");
+    expect(first.content).toContain("Unknown action: not_declared");
+    expect(first.content).toContain("Available actions");
     expect(first.content).toContain("search_query");
     expect(answer).toBe("我改用搜索");
 
@@ -115,7 +230,7 @@ describe("循环：错误要可行动（模型靠它自救）", () => {
 
     const content = toolMessages(loop)[1]!.content;
     expect(content).toContain("ACTION_UNAVAILABLE");
-    expect(content).toContain("探索动作");
+    expect(content).toContain("discovery action");
   });
 
   it("无确认通道时写动作被拒（fail-closed），循环继续而不是崩", async () => {
@@ -174,7 +289,7 @@ describe("循环：防失控（只拦「原地打转」，不拦「天生要重�
     // 只有那条批内重复被拦，其余一次都没被误伤
     const blocked = toolMessages(loop).filter((message) => message.content.includes("LOOP_DETECTED"));
     expect(blocked).toHaveLength(1);
-    expect(blocked[0]!.content).toContain("同一批");
+    expect(blocked[0]!.content).toContain("same batch");
   });
 
   it("连着三轮只做同一件事、中间什么都没做 → 第 3 次拦下", async () => {
@@ -196,8 +311,8 @@ describe("循环：防失控（只拦「原地打转」，不拦「天生要重�
     expect(toolMessages(loop)).toHaveLength(3); // 一条都不能少（配对不能断）
     const detected = toolMessages(loop).filter((message) => message.content.includes("LOOP_DETECTED"));
     expect(detected).toHaveLength(1);
-    expect(detected[0]!.content).toContain("原地打转");
-    expect(ofType(events, "notice").some((event) => event.text.includes("原地打转"))).toBe(true);
+    expect(detected[0]!.content).toContain("treating this as a loop");
+    expect(ofType(events, "notice").some((event) => event.text.includes("treating this as a loop"))).toBe(true);
   });
 
   it("同一批里重复：只执行第一条，其余跳过但照样回填", async () => {
@@ -230,18 +345,20 @@ describe("循环：防失控（只拦「原地打转」，不拦「天生要重�
     await loop.run("乱试");
 
     const nudges = loop.history.recent.filter(
-      (message) => message.role === "user" && message.content.includes("已经失败"),
+      (message) => message.role === "user" && message.content.includes("actions have failed"),
     );
     expect(nudges).toHaveLength(1);
-    expect(ofType(events, "notice").filter((event) => event.text.includes("错误预算"))).toHaveLength(1);
+    expect(ofType(events, "notice").filter((event) => event.text.includes("Error budget"))).toHaveLength(1);
   });
 
   it("模型空回复 → 先催一次；再空就停", async () => {
     const { loop, events } = setup([{ content: "" }, { content: "" }], [{ id: "a" }], { maxNudges: 1 });
     const answer = await loop.run("在吗");
-    expect(answer).toBe("（模型没有给出回答）");
-    expect(ofType(events, "notice").some((event) => event.text.includes("不要再调用动作"))).toBe(true);
-    expect(loop.history.recent.filter((message) => message.content.includes("不要再调用动作"))).toHaveLength(1);
+    expect(answer).toBe("(The model did not produce an answer)");
+    expect(ofType(events, "notice").some((event) => event.text.includes("without calling any more actions"))).toBe(true);
+    expect(
+      loop.history.recent.filter((message) => message.content.includes("without calling any more actions")),
+    ).toHaveLength(1);
   });
 
   it("达到最大轮数 → 明确告知未完成", async () => {
@@ -250,7 +367,7 @@ describe("循环：防失控（只拦「原地打转」，不拦「天生要重�
       [{ id: "a" }],
       { maxTurns: 2 },
     );
-    expect(await loop.run("转圈")).toContain("最大轮数");
+    expect(await loop.run("转圈")).toContain("Maximum turns reached");
   });
 
   it("取消：在下一个安全点退出", async () => {
@@ -274,7 +391,7 @@ describe("循环：防失控（只拦「原地打转」，不拦「天生要重�
     })();
 
     const answer = await loop.run("取消我");
-    expect(answer).toBe("（已取消）");
+    expect(answer).toBe("(Cancelled)");
     expect(ofType(events, "cancelled")).toHaveLength(1);
     expect(ofType(events, "tool_call")).toHaveLength(1); // 第二个动作没跑
   });
@@ -307,6 +424,144 @@ describe("循环：钩子（业务接管点）", () => {
     expect(contents[0]).toContain("HOOK_BLOCKED");
     expect(contents[1]).toContain("masked"); // PostToolUse 改写生效
     expect(seen).toEqual(["pre:dangerous", "pre:harmless", "post"]);
+  });
+
+  it("PostToolUse 返回新结果 → 真正替换回执（模型与事件看到的是替换后的那份）", async () => {
+    const hooks = new HookRegistry();
+    hooks.addPostToolUse(({ id }) =>
+      id === "harmless"
+        ? {
+            result: {
+              ok: true,
+              action: { id, description: "被钩子改写过" },
+              data: { masked: true },
+            },
+          }
+        : undefined,
+    );
+
+    const { loop, events } = setup(
+      [{ calls: [{ tool: "harmless" }] }, { content: "好" }],
+      [{ id: "harmless", description: "原始说明" }],
+      { hooks },
+    );
+    await loop.run("试试");
+
+    const content = toolMessages(loop)[0]!.content;
+    expect(content).toContain("被钩子改写过");
+    expect(content).toContain('"masked":true');
+    expect(content).not.toContain("原始说明");
+
+    // 事件流也必须是最终结果：面板 / 业务审计不能看到被替换掉的那份
+    const result = ofType(events, "tool_result")[0]!.result;
+    expect(result).toMatchObject({ result: { data: { masked: true } } });
+  });
+});
+
+describe("循环：轮数读数（turnsUsed）", () => {
+  it("报的是**这一条指令**花了预算里的几轮：每次 run 重新数，不跨指令累加", async () => {
+    const { loop } = setup(
+      [{ calls: [{ tool: "ok_action" }] }, { calls: [{ tool: "ok_action" }] }, { content: "完" }],
+      [{ id: "ok_action" }],
+    );
+
+    await loop.run("跑");
+    expect(loop.turnsUsed).toBe(3);
+
+    // 「累计调用」是另一个口径，由 `createLlmChain` 记进 telemetry（跨 send 一直涨）。
+    // 这条只钉住轮数：上一条指令的 3 步不算进这一条（replay 脚本用完 → 一轮收口）。
+    await loop.run("再跑");
+    expect(loop.turnsUsed).toBe(1);
+  });
+
+  it("reset() 归零：面板上「清空」之后读数是 0，而不是上一次的残留", async () => {
+    const { loop } = setup([{ content: "好" }], []);
+    await loop.run("聊一句");
+    expect(loop.turnsUsed).toBe(1);
+
+    loop.reset();
+    expect(loop.turnsUsed).toBe(0);
+  });
+});
+
+describe("循环：折叠模板的调用（S2b）", () => {
+  function foldSetup(onRun: (record: string) => void, turns: readonly ReplayTurn[]) {
+    const registry = makeRegistry([
+      { id: "remove@t1", onRun: () => onRun("t1") },
+      { id: "remove@t2", onRun: () => onRun("t2") },
+    ]);
+    // 折叠的前提是「那一行有记录」：有读的行，才有写的模板
+    registry.declareRecord({ id: "t1", fields: {} });
+    registry.declareRecord({ id: "t2", fields: {} });
+    const { events, onEvent } = collectEvents();
+    const loop = createAgentLoop({ registry, policy: allowAll, llm: createReplayLlm(turns), onEvent, settle: noSettle });
+    return { loop, events };
+  }
+
+  const errorOf = (events: readonly SessionEvent[]) =>
+    (ofType(events, "tool_result")[0]!.result as { error: { code: string; message: string } }).error;
+
+  it("模型给 `{ record }`，执行的是拼回来的真实 id（事件里也是人看得懂的那个 id）", async () => {
+    const called: string[] = [];
+    const { loop, events } = foldSetup((record) => called.push(record), [
+      { calls: [{ tool: "remove", args: { record: "t2" } }] },
+      { content: "删了。" },
+    ]);
+
+    expect(await loop.run("删掉第二条")).toBe("删了。");
+    expect(called).toEqual(["t2"]);
+    // 面板 / 审计看到的是元素级的真相：`remove@t2`，参数是模型原样给的
+    expect(ofType(events, "tool_call")[0]).toMatchObject({
+      id: "remove@t2",
+      tool: "remove",
+      args: { record: "t2" },
+    });
+  });
+
+  it("一次响应里换不同的 record：不是重复调用（批量删多条不该被判成打转）", async () => {
+    const called: string[] = [];
+    const { loop } = foldSetup((record) => called.push(record), [
+      { calls: [{ tool: "remove", args: { record: "t1" } }, { tool: "remove", args: { record: "t2" } }] },
+      { content: "两条都删了。" },
+    ]);
+    expect(await loop.run("把前两条删掉")).toBe("两条都删了。");
+    expect(called).toEqual(["t1", "t2"]);
+  });
+
+  it("record 指向不存在的行 → 可行动的错（列出这一轮有哪些 id），而且这一步在面板上看得见", async () => {
+    const called: string[] = [];
+    const { loop, events } = foldSetup((record) => called.push(record), [
+      { calls: [{ tool: "remove", args: { record: "t404" } }] },
+      { content: "换一条。" },
+    ]);
+    await loop.run("删掉 t404");
+
+    expect(called).toEqual([]);
+    expect(errorOf(events).code).toBe("INVALID_PARAMS");
+    expect(errorOf(events).message).toContain("remove@t404");
+    expect(errorOf(events).message).toContain("t1 / t2");
+    // 动作并不存在，所以不发 tool_call —— 但要发结果，否则这一步是静默的
+    expect(ofType(events, "tool_call")).toHaveLength(0);
+    expect(ofType(events, "tool_result")).toHaveLength(1);
+  });
+
+  it("没给 record：报缺参数，并把可填的 id 列出来", async () => {
+    const { loop, events } = foldSetup(() => {}, [{ calls: [{ tool: "remove" }] }, { content: "补上。" }]);
+    await loop.run("删掉它");
+
+    expect(errorOf(events).code).toBe("INVALID_PARAMS");
+    expect(errorOf(events).message).toContain('Missing required parameter "record"');
+    expect(errorOf(events).message).toContain("t1 / t2");
+  });
+
+  it("兼容旧路径：模型照着记录 id 拼出 `remove_t1`，执行的是同一个动作", async () => {
+    const called: string[] = [];
+    const { loop } = foldSetup((record) => called.push(record), [
+      { calls: [{ tool: "remove@t1" }] },
+      { content: "删了。" },
+    ]);
+    await loop.run("删掉第一条");
+    expect(called).toEqual(["t1"]);
   });
 });
 
@@ -403,8 +658,9 @@ describe("循环：页面落定（settle）", () => {
     expect(answer).toBe("加好了");
     expect(ran).toEqual(["composer_text", "composer_submit"]);
     expect(ofType(events, "tool_result").every((event) => !("error" in event.result))).toBe(true);
-    // 3 次：第 1 轮取快照前、解析新名字前、第 2 轮取快照前
-    expect(settled).toBe(3);
+    // 落定发生在三处：每轮取快照前（2 轮 → 2 次）、解析新名字前（1 次）；
+    // 外加**每个动作**取「变更证据」的 after 快照前各一次（2 个动作 → 2 次）。
+    expect(settled).toBe(5);
   });
 
   it("名字在最新的快照里也对不上，就还是按未知动作报错", async () => {
@@ -473,7 +729,7 @@ describe("报错不能把「不可用」说成「不存在」", () => {
 
     const message = toolMessages(loop)[0]!.content;
     expect(message).toContain("ACTION_NOT_FOUND");
-    expect(message).toContain("当前可用动作");
+    expect(message).toContain("Available actions");
   });
 });
 
@@ -568,5 +824,70 @@ describe("每步之间的最小间隔（minActionIntervalMs）", () => {
     );
     await loop.run("来一遍");
     expect(slept).toEqual([]);
+  });
+});
+
+describe("循环：期望（S4）—— 「已经执行，但没等到期望的结果」", () => {
+  /** 一个声明了成功判据、但判据永远不成立的动作 */
+  function expectRegistry(): Registry {
+    const registry = createRegistry();
+    registry.bind({
+      descriptor: { id: "submit", primitive: "click", description: "提交订单" },
+      isAvailable: () => true,
+      expect: { desc: "订单出现在列表里", check: () => false, timeout: 20 },
+      run: async () => {},
+    });
+    return registry;
+  }
+
+  it("错误要可行动：明确「不要立刻重复同一个动作」，并附上当前可用动作", async () => {
+    const registry = expectRegistry();
+    const { events, onEvent } = collectEvents();
+    const loop = createAgentLoop({
+      registry,
+      policy: allowAll,
+      llm: createReplayLlm([{ calls: [{ tool: "submit" }] }, { content: "先看看列表" }]),
+      onEvent,
+      settle: noSettle,
+    });
+
+    await loop.run("提交订单");
+
+    const tool = toolMessages(loop)[0]!.content;
+    expect(tool).toContain("EXPECTATION_FAILED");
+    // 说清「执行了」而不是「失败了」—— 否则模型的第一反应是重试（重复提交）
+    expect(tool).toContain("Action submit ran");
+    expect(tool).toContain("订单出现在列表里");
+    expect(tool).toContain("do not repeat the same action immediately");
+    expect(tool).toContain("Available actions");
+    expect(ofType(events, "tool_result")).toHaveLength(1);
+  });
+});
+
+describe("敏感数据：用户打的字也不出站", () => {
+  it("已知敏感值出现在用户输入里 → 进模型前换成代号，事件里仍是原话", async () => {
+    const registry = createRegistry();
+    const phone = "13810005754";
+    const token = registry.tokens.tokenOf(phone);
+    const seen: { role: string; content: string }[][] = [];
+    const { events, onEvent } = collectEvents();
+    const loop = createAgentLoop({
+      registry,
+      policy: allowAll,
+      llm: async (messages) => {
+        seen.push(messages as { role: string; content: string }[]);
+        return { content: "好的" };
+      },
+      onEvent,
+      settle: noSettle,
+    });
+
+    await loop.run(`打给 ${phone}`);
+
+    const user = seen[0]!.find((message) => message.role === "user")!;
+    expect(user.content).toContain(token);
+    expect(user.content).not.toContain(phone);
+    // 用户自己看到的是原话（事件不被改写）
+    expect(ofType(events, "user")[0]!.text).toBe(`打给 ${phone}`);
   });
 });

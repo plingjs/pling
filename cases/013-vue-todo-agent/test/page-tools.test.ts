@@ -1,7 +1,7 @@
 import { mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it } from "vitest";
 import { nextTick } from "vue";
-import { createPageelf } from "@pageelf/vue";
+import { createPling } from "@plingjs/vue";
 import TodoApp from "../src/components/TodoApp.vue";
 
 /**
@@ -12,20 +12,20 @@ import TodoApp from "../src/components/TodoApp.vue";
  */
 function setup() {
   const warnings: string[] = [];
-  const pageelf = createPageelf(undefined, { onWarn: (message) => warnings.push(message) });
-  const wrapper = mount(TodoApp, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+  const pi = createPling(undefined, { onWarn: (message) => warnings.push(message) });
+  const wrapper = mount(TodoApp, { attachTo: document.body, global: { plugins: [pi.plugin] } });
 
   return {
-    pageelf,
+    pi,
     wrapper,
     warnings,
-    ids: () => pageelf.registry.snapshot().actions.map((action) => action.id),
-    kindOf: (id: string) => pageelf.registry.snapshot().actions.find((action) => action.id === id)?.kind,
-    descOf: (id: string) => pageelf.registry.snapshot().actions.find((action) => action.id === id)?.description,
+    ids: () => pi.registry.snapshot().actions.map((action) => action.id),
+    kindOf: (id: string) => pi.registry.snapshot().actions.find((action) => action.id === id)?.kind,
+    descOf: (id: string) => pi.registry.snapshot().actions.find((action) => action.id === id)?.description,
     async run(id: string, args: Record<string, unknown> = {}) {
-      const binding = pageelf.registry.get(id);
+      const binding = pi.registry.get(id);
       expect(binding, `没有这个动作：${id}`).toBeTruthy();
-      const result = await binding!.run(args);
+      const result = await binding!.run!(args);
       await nextTick();
       return result;
     },

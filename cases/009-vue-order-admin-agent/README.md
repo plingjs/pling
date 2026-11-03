@@ -1,21 +1,21 @@
 # 案例 009 · 订单后台 + agent 闭环
 
-**一句话**：业务代码与 `008` **逐字节相同**（`src/` 一行没改），只多接了 `@pageelf/agent` ——
+**一句话**：业务代码与 `008` **逐字节相同**（`src/` 一行没改），只多接了 `@plingjs/agent` ——
 用户说一句自然语言，agent 通过「声明层」操作真实页面，业务 DOM 真的变了。
 
 ## 跑起来
 
 ```bash
 pnpm install
-pnpm --filter @pageelf/case-009-vue-order-admin-agent dev     # 打开 /demo/
-pnpm --filter @pageelf/case-009-vue-order-admin-agent test    # 端到端 + 业务回归
+pnpm --filter @plingjs/case-009-vue-order-admin-agent dev     # 打开 /demo/
+pnpm --filter @plingjs/case-009-vue-order-admin-agent test    # 端到端 + 业务回归
 ```
 
 右栏是框架提供的问答入口 `<AgentChat>`：点一个任务按钮，或直接输入一句带关键词的话
 （排序 / 搜索 / 待审批 / 审批 / 删除 / 导出）。本期用**脚本模型**驱动，不联网、不花钱；
 接真模型见 `docs/TUTORIAL.md` 的「接入真模型」一节。
 
-## 这一版证明了什么
+## 本案例验证了什么
 
 | 能力 | 对应文件 |
 | --- | --- |

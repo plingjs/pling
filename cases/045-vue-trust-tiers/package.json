@@ -1,0 +1,27 @@
+{
+  "name": "@plingjs/case-045-vue-trust-tiers",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "零后端信任分层：同一份 v-tool 用 confirm / kind 表达直接执行、首次确认、每次确认；044 的审批后端不是默认接入成本",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "vue": "^3",
+    "@plingjs/vue": "workspace:*"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

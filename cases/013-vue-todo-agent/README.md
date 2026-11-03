@@ -21,11 +21,11 @@ cases/013-vue-todo-agent/   从 012 复制而来，012 原样保留
 ```bash
 pnpm install
 cp .env.example .env.local                              # 填 VITE_AGENT_API_KEY，然后重启 dev server
-pnpm --filter @pageelf/case-013-vue-todo-agent dev      # 打开 /demo/
-pnpm --filter @pageelf/case-013-vue-todo-agent test     # 57 个用例（真模型那 2 个默认跳过）
+pnpm --filter @plingjs/case-013-vue-todo-agent dev      # 打开 /demo/
+pnpm --filter @plingjs/case-013-vue-todo-agent test     # 57 个用例（真模型那 2 个默认跳过）
 
 # 想拿真模型验一遍（会花 token）
-PAGEELF_REAL_MODEL=1 pnpm --filter @pageelf/case-013-vue-todo-agent test real-model
+PLING_REAL_MODEL=1 pnpm --filter @plingjs/case-013-vue-todo-agent test real-model
 ```
 
 ## 接入成本（本案例量的就是它）
@@ -43,12 +43,12 @@ PAGEELF_REAL_MODEL=1 pnpm --filter @pageelf/case-013-vue-todo-agent test real-mo
 
 - `把「给猫买猫粮」标记为完成，然后新增一条「周五团建」` —— 一句话四步
 - `把已完成的待办都清掉` —— danger 动作，开闸门时会停下来问你
-- `现在还有哪几条没完成？` —— 它答不准：这一版**没有**状态暴露，模型看不到列表数据
+- `现在还有哪几条没完成？` —— 本案例没有状态暴露，模型看不到列表数据
 
-## 下一版
+## 相关案例
 
-`cases/014-vue-todo-dock`：业务完全不动，把这里的 `App.vue` 接线搬进框架 ——
-页面里只剩一个 `<AgentDock />` 标签，入口是悬浮按钮 + 抽屉。
+`cases/014-vue-todo-dock` 保持业务不动，把这里的 `App.vue` 接线搬进框架：页面里只剩一个
+`<AgentDock />` 标签，入口是悬浮按钮与抽屉。
 
 ## 文档
 

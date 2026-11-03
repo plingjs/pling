@@ -1,5 +1,5 @@
-import type { Llm, LlmCallOptions, LlmMessage, LlmResult, LlmToolSchema } from "@pageelf/core";
-import { CircuitBreaker, withRetry, type RetryInfo } from "./retry";
+import type { Llm, LlmCallOptions, LlmMessage, LlmResult, LlmToolSchema } from "@plingjs/core";
+import { CircuitBreaker, isRetryable, LlmError, withRetry, type RetryInfo } from "./retry";
 import { countTokens } from "./tokens";
 import type { Telemetry } from "./telemetry";
 
@@ -17,6 +17,7 @@ export interface LlmChainOptions {
   breaker?: CircuitBreaker;
   maxRetries?: number;
   baseDelayMs?: number;
+  maxDelayMs?: number;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
 }
@@ -36,6 +37,7 @@ export function createLlmChain(options: LlmChainOptions): LlmChain {
     {
       maxRetries: options.maxRetries,
       baseDelayMs: options.baseDelayMs,
+      maxDelayMs: options.maxDelayMs,
       breaker,
       sleep: options.sleep,
       onRetry: (info: RetryInfo) => options.telemetry.retry({ ...info }),
@@ -62,6 +64,10 @@ export function createLlmChain(options: LlmChainOptions): LlmChain {
         completionTokens: 0,
         durationMs: now() - startedAt,
         ok: false,
+        status: error instanceof LlmError ? error.status : null,
+        retryable: isRetryable(error),
+        retryExhausted: (error as { retryExhausted?: boolean } | null)?.retryExhausted === true,
+        reason: (error instanceof Error ? error.message : String(error)).slice(0, 300),
       });
       throw error;
     }

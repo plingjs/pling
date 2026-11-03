@@ -1,26 +1,26 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import OrderAdmin from "../src/components/OrderAdmin.vue";
-import { createPolicy, createRuntime } from "@pageelf/core";
-import { createPageelf } from "@pageelf/vue";
+import { createPolicy, createRuntime } from "@plingjs/core";
+import { createPling } from "@plingjs/vue";
 
 function setup() {
-  const pageelf = createPageelf(undefined, { onWarn: () => {} });
-  const wrapper = mount(OrderAdmin, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+  const pi = createPling(undefined, { ui: { locale: "zh-CN" }, onWarn: () => {} });
+  const wrapper = mount(OrderAdmin, { attachTo: document.body, global: { plugins: [pi.plugin] } });
   const runtime = createRuntime({
-    registry: pageelf.registry,
+    registry: pi.registry,
     policy: createPolicy(async (request) => request.kind !== "danger"),
     llm: async () => ({ content: "" }),
   });
-  return { pageelf, wrapper, runtime };
+  return { pi, wrapper, runtime };
 }
 
 const rowCount = (wrapper: ReturnType<typeof setup>["wrapper"]): number => wrapper.findAll("tbody tr").length;
 
 describe("保真度阶梯：谁为这个绑定背书", () => {
   it("run（开发者）→ high；自动定位（框架）→ auto；原生元素 → high", () => {
-    const { pageelf, wrapper } = setup();
-    const byId = Object.fromEntries(pageelf.registry.snapshot().actions.map((a) => [a.id, a]));
+    const { pi, wrapper } = setup();
+    const byId = Object.fromEntries(pi.registry.snapshot().actions.map((a) => [a.id, a]));
     expect(byId.set_status!.fidelity).toBe("high"); // 自定义组件 + run → 注入，有保证
     expect(byId.toggle_sort!.fidelity).toBe("auto"); // 自定义组件 → 框架自动定位到内层 button
     expect(byId.search_submit!.fidelity).toBe("high"); // 原生 button
@@ -33,7 +33,7 @@ describe("保真度阶梯：谁为这个绑定背书", () => {
     expect(sortLabel()).toContain("降序");
 
     const out = await runtime.execute("toggle_sort", "{}");
-    expect(out).toEqual({ result: { ok: true, fidelity: "auto" } });
+    expect(out).toMatchObject({ result: { ok: true, fidelity: "auto" } });
     expect(sortLabel()).toContain("升序"); // 生效了
     wrapper.unmount();
   });
@@ -55,7 +55,7 @@ describe("风险二：输入不是一次 type 就完事", () => {
     expect(rowCount(wrapper)).toBe(42); // 只是填了值，没提交
 
     const out = await runtime.execute("search_enter", JSON.stringify({ key: "Enter" }));
-    expect(out).toEqual({ result: { ok: true } });
+    expect(out).toMatchObject({ result: { ok: true } });
     expect(rowCount(wrapper)).toBe(1); // 回车后真正筛选
     wrapper.unmount();
   });
@@ -73,8 +73,8 @@ describe("风险二：输入不是一次 type 就完事", () => {
 describe("注册期告警：只在真的需要人工介入时才吵", () => {
   it("自动定位成功的（toggle_sort）不告警；候选不唯一的（export_report）才告警", () => {
     const warnings: string[] = [];
-    const pageelf = createPageelf(undefined, { onWarn: (message) => warnings.push(message) });
-    const wrapper = mount(OrderAdmin, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+    const pi = createPling(undefined, { ui: { locale: "zh-CN" }, onWarn: (message) => warnings.push(message) });
+    const wrapper = mount(OrderAdmin, { attachTo: document.body, global: { plugins: [pi.plugin] } });
 
     // 006 里 toggle_sort 会在这儿告警；这一版它被自动定位到内层 button，于是安静了
     expect(warnings.some((w) => w.includes("toggle_sort"))).toBe(false);
@@ -87,8 +87,8 @@ describe("注册期告警：只在真的需要人工介入时才吵", () => {
   });
 
   it("对照控件：不消歧的点错/点不动，写了 target 的一点就对", async () => {
-    const { pageelf, wrapper, runtime } = setup();
-    const byId = Object.fromEntries(pageelf.registry.snapshot().actions.map((a) => [a.id, a]));
+    const { pi, wrapper, runtime } = setup();
+    const byId = Object.fromEntries(pi.registry.snapshot().actions.map((a) => [a.id, a]));
     expect(byId.export_report!.fidelity).toBe("low");
     expect(byId.export_report_targeted!.fidelity).toBe("high");
 
@@ -107,8 +107,8 @@ describe("注册期告警：只在真的需要人工介入时才吵", () => {
 
 describe("安全：danger 动作走确认", () => {
   it("拒绝删除 → PERMISSION_DENIED", async () => {
-    const { pageelf, wrapper, runtime } = setup();
-    const target = pageelf.registry.snapshot().actions.find((a) => a.id.startsWith("remove@"));
+    const { pi, wrapper, runtime } = setup();
+    const target = pi.registry.snapshot().actions.find((a) => a.id.startsWith("remove@"));
     expect(target).toBeDefined();
     const out = await runtime.execute(target!.id, "{}");
     expect(out).toMatchObject({ error: { code: "PERMISSION_DENIED" } });

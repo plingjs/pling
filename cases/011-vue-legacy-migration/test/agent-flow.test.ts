@@ -1,9 +1,9 @@
 import { mount } from "@vue/test-utils";
 import { createPinia } from "pinia";
 import { describe, expect, it } from "vitest";
-import { createPolicy } from "@pageelf/core";
-import { createAgentLoop, createReplayLlm, type ReplayTurn } from "@pageelf/agent";
-import { createPageelf } from "@pageelf/vue";
+import { createPolicy } from "@plingjs/core";
+import { createAgentLoop, createReplayLlm, type ReplayTurn } from "@plingjs/agent";
+import { createPling } from "@plingjs/vue";
 import { nextTick, type Plugin } from "vue";
 import { exposeOrderState } from "../demo/expose";
 import MigratedWorkspace from "../src/components/OrderWorkspace.vue";
@@ -24,10 +24,10 @@ const exposeOnReady: Plugin = {
 
 function setup() {
   const pinia = createPinia();
-  const pageelf = createPageelf(undefined, { onWarn: () => {} });
+  const pi = createPling(undefined, { onWarn: () => {} });
   const wrapper = mount(MigratedWorkspace, {
     attachTo: document.body,
-    global: { plugins: [pinia, pageelf.plugin, exposeOnReady] },
+    global: { plugins: [pinia, pi.plugin, exposeOnReady] },
   });
   // 每次调用都批准本次。注意不能用 "always"：danger 动作**刻意**不接受「始终允许」
   // （确认闸门的设计，见 packages/core/src/policy.ts）—— 删除必须一次一批。
@@ -35,12 +35,12 @@ function setup() {
 
   const makeLoop = (turns: readonly ReplayTurn[]) => {
     const llm = createReplayLlm(turns);
-    const loop = createAgentLoop({ registry: pageelf.registry, policy, llm });
+    const loop = createAgentLoop({ registry: pi.registry, policy, llm });
     return { loop, llm };
   };
 
   return {
-    pageelf,
+    pi,
     wrapper,
     makeLoop,
     policy,

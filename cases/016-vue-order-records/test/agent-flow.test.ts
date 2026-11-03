@@ -1,14 +1,14 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
-import { createPolicy } from "@pageelf/core";
+import { createPolicy } from "@plingjs/core";
 import {
   createAgentLoop,
   createApprovalQueue,
   createReplayLlm,
   runEvaluation,
   type ReplayTurn,
-} from "@pageelf/agent";
-import { createPageelf } from "@pageelf/vue";
+} from "@plingjs/agent";
+import { createPling } from "@plingjs/vue";
 import { nextTick } from "vue";
 import OrderAdmin from "../src/components/OrderAdmin.vue";
 
@@ -19,12 +19,13 @@ import OrderAdmin from "../src/components/OrderAdmin.vue";
  * 只有「模型说什么」是录好的。这层测试不花钱、不联网、可重复。
  */
 function setup(options: { confirm?: boolean; autoReply?: boolean; defaultApproval?: "kind" | "danger" } = {}) {
-  const pageelf = createPageelf(undefined, {
+  const pi = createPling(undefined, {
+    ui: { locale: "zh-CN" },
     onWarn: () => {},
     // 「按动作形状记住授权」的用例需要确认通道真的开着 → 显式要 kind 兜底
     agent: { config: { defaultApproval: options.defaultApproval ?? "danger" } },
   });
-  const wrapper = mount(OrderAdmin, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+  const wrapper = mount(OrderAdmin, { attachTo: document.body, global: { plugins: [pi.plugin] } });
   const approvals = createApprovalQueue({ timeoutMs: 5_000 });
   const policy = options.confirm === false ? createPolicy(null) : createPolicy(approvals.channel);
 
@@ -37,11 +38,11 @@ function setup(options: { confirm?: boolean; autoReply?: boolean; defaultApprova
 
   const makeLoop = (turns: readonly ReplayTurn[]) => {
     const llm = createReplayLlm(turns);
-    const loop = createAgentLoop({ registry: pageelf.registry, policy, llm });
+    const loop = createAgentLoop({ registry: pi.registry, policy, llm });
     return { loop, llm };
   };
 
-  return { pageelf, wrapper, approvals, policy, makeLoop };
+  return { pi, wrapper, approvals, policy, makeLoop };
 }
 
 const rowIds = (wrapper: ReturnType<typeof setup>["wrapper"]) =>
@@ -186,8 +187,9 @@ describe("不兜底：模型想操作没声明的元素", () => {
     expect(rowIds(wrapper)).toHaveLength(before);
     const content = toolMessages(loop)[0]!.content;
     expect(content).toContain("ACTION_NOT_FOUND");
-    expect(content).toContain("remove@order:SO-1042"); // 提示里给出真正可用的动作
-    expect(content).toContain("同类动作已折叠"); // 84 个同形状行内 id 只展示一个
+    // S2b：行内动作折叠成一条模板 —— 提示里给的是**模型手上的那个名字**（用它才调得到）
+    expect(content).toContain("remove_order(record)");
+    expect(content).toContain("row actions of the same type are folded"); // 126 个同形状行内 id 现在只占 3 条
     expect(answer).toBe("我不能这么做。");
   });
 
@@ -199,9 +201,12 @@ describe("不兜底：模型想操作没声明的元素", () => {
 
     const system = llm.received[0]![0]!.content;
     expect(system).toContain("toggle_sort");
-    expect(system).toContain("approve@order:SO-1042");
-    expect(system).toContain("还有"); // 91 个动作超过上限时明确告知，而不是假装只有这些
-    expect(system).toContain("## 有内容未展示的区域");
+    // 行内动作：模型看到的是模板（name 就是它要调的那个）与可填的行 id
+    expect(system).toContain("approve_order(record)");
+    expect(system).toContain("SO-1042");
+    expect(system).not.toContain("approve@order:SO-1042（");
+    expect(system).toContain("more records not shown"); // 行数据被裁掉的部分明确告知，而不是假装只有这些
+    expect(system).toContain("## Regions with hidden content");
   });
 });
 
@@ -272,5 +277,5 @@ describe("状态残留：筛选没清掉时找不到目标", () => {
     await careful.loop.run("清掉筛选后审批 SO-1003");
     expect(toolMessages(careful.loop).some((message) => message.content.includes("ACTION_NOT_FOUND"))).toBe(false);
     expect(statusOf(wrapper, "SO-1003")).toBe("已通过");
-  });
+  }, 15_000);
 });

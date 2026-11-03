@@ -1,0 +1,33 @@
+{
+  "name": "@plingjs/case-074-cross-adapter-ui-theme",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Vue / React / Vanilla UI contract: English-first messages, runtime locale, theme tokens and class hooks",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "@plingjs/react": "workspace:*",
+    "@plingjs/ui": "workspace:*",
+    "@plingjs/vanilla": "workspace:*",
+    "@plingjs/vue": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^4",
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "react": "^19",
+    "react-dom": "^19",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2",
+    "vue": "^3"
+  }
+}

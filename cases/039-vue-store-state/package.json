@@ -1,0 +1,29 @@
+{
+  "name": "@plingjs/case-039-vue-store-state",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "业务案例：同一套 Todo 分别跑 Pinia / Vuex，用 useAgentStoreState 暴露只读视图",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "@plingjs/vue": "workspace:*",
+    "pinia": "^2.3.1",
+    "vue": "^3",
+    "vuex": "^4.1.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

@@ -1,4 +1,4 @@
-# 案例 014 教程 · 页面里只留一个标签（`<AgentDock />`）
+# 页面里只留一个标签：AgentDock
 
 > 目标读者：把 agent 接进自己 Vue 项目的前端工程师。
 > 这一版回答的是「**接线太啰嗦**」：013 里 `App.vue` 那 50 行业务无关的代码，怎么变成一行。
@@ -12,7 +12,7 @@
 013 跑通了，但 `demo/App.vue` 里全是这种代码：
 
 ```ts
-const agent = createPageAgent({ registry: pageelf.registry, gate: () => gateEnabled.value, ... });
+const agent = createPageAgent({ registry: pling.registry, gate: () => gateEnabled.value, ... });
 const events = shallowRef([]);
 const pending = ref(null);
 const running = ref(false);
@@ -28,7 +28,7 @@ onUnmounted(() => offChange());
 
 ```vue
 <script setup lang="ts">
-import { AgentDock } from "@pageelf/vue";
+import { AgentDock } from "@plingjs/vue";
 const QUICK = ["把「给猫买猫粮」标记为完成，然后新增一条「周五团建」"];
 </script>
 
@@ -48,7 +48,7 @@ const QUICK = ["把「给猫买猫粮」标记为完成，然后新增一条「�
 ```bash
 pnpm install
 cp .env.example .env.local     # 填 VITE_AGENT_API_KEY；重启 dev server（vite 只在启动时读 env）
-pnpm --filter @pageelf/case-014-vue-todo-dock dev
+pnpm --filter @plingjs/case-014-vue-todo-dock dev
 ```
 
 右下角出现「问助手」按钮 → 点开 → 说一句话 → 左边的 Todo 真的变了。
@@ -57,7 +57,7 @@ pnpm --filter @pageelf/case-014-vue-todo-dock dev
 
 | 文件 | 内容 |
 | --- | --- |
-| `demo/main.ts` | `const pageelf = createPageelf();` + `app.use(pageelf.plugin)` |
+| `demo/main.ts` | `const pling = createPling();` + `app.use(pling.plugin)` |
 | `demo/App.vue` | `<AgentDock />`（外加两句推荐指令） |
 | `.env.local` | 模型地址 / 名字 / 密钥（框架自己读，见下） |
 
@@ -71,7 +71,7 @@ pnpm --filter @pageelf/case-014-vue-todo-dock dev
 
 | 它负责 | 怎么做 |
 | --- | --- |
-| 拿到页面能力 | `usePageelf()` 注入 —— 页面里写了 `v-tool` 的元素就是候选动作 |
+| 拿到页面能力 | `usePling()` 注入 —— 页面里写了 `v-tool` 的元素就是候选动作 |
 | 建会话 | `createAgentRuntime()`：模型调用链（重试 / 熔断 / 观测）→ 确认闸门 → 会话循环 |
 | 事件流 | 收 `SessionEvent`，交给 `<AgentChat>` 渲染（调用 / 结果 / 流式 / 错误 / 取消） |
 | 确认 | 待确认的那一步摆成「批准本次 / 拒绝」；**要不要问写在 `v-tool` 里**（面板上没有开关） |
@@ -85,7 +85,7 @@ pnpm --filter @pageelf/case-014-vue-todo-dock dev
 ### 2. 配置从哪来：三层，谁都能覆盖谁
 
 ```
-框架默认值  ←  .env.local 的 VITE_AGENT_*  ←  显式传的（createPageelf({ agent }) / <AgentDock :config>）
+框架默认值  ←  .env.local 的 VITE_AGENT_*  ←  显式传的（createPling({ agent }) / <AgentDock :config>）
 ```
 
 - **框架默认值**故意留空 `baseUrl` / `model`：框架不替应用假定用哪家模型。没填就在面板上直说。
@@ -95,7 +95,7 @@ pnpm --filter @pageelf/case-014-vue-todo-dock dev
 
   ```ts
   // main.ts：应用级（写一次，所有页面生效）
-  createPageelf({ agent: { config: { model: "qwen-plus", limits: { maxTurns: 6 } } } });
+  createPling({ agent: { config: { model: "qwen-plus", limits: { maxTurns: 6 } } } });
 
   // 或者某个页面上
   <AgentDock :config="{ systemPrompt: '你是客服助手。' }" />
@@ -121,7 +121,7 @@ pnpm --filter @pageelf/case-014-vue-todo-dock dev
 
 默认值是「只有 `danger` 才问」。想保守（`write` 也要问，答过「总是允许」后本会话同形状不再问）
 就配 `.env.local` 的 `VITE_AGENT_DEFAULT_APPROVAL=kind`，或
-`createPageelf({ agent: { config: { defaultApproval: 'kind' } } })` / 组件上 `:config`。
+`createPling({ agent: { config: { defaultApproval: 'kind' } } })` / 组件上 `:config`。
 `confirm` 永远优先，`danger` 永远每次都问 —— 这两条不随默认值变。
 
 为什么不做成面板上的复选框：那个开关的语义是**全局**的（关掉 = 连危险动作也静默执行），
@@ -147,10 +147,10 @@ pnpm --filter @pageelf/case-014-vue-todo-dock dev
 要自定义 UI（左侧栏、独立页面、IM 里跑同一套循环）时，用两个更底层的零件自己搭：
 
 ```ts
-import { AgentChat, createPageelf } from "@pageelf/vue";        // 纯展示
-import { createAgentRuntime } from "@pageelf/agent";            // 会话接线
+import { AgentChat, createPling } from "@plingjs/vue";        // 纯展示
+import { createAgentRuntime } from "@plingjs/agent";            // 会话接线
 
-const runtime = createAgentRuntime({ registry: pageelf.registry, config });
+const runtime = createAgentRuntime({ registry: pling.registry, config });
 // 然后：runtime.session.send(text) / runtime.session.events() / runtime.approvals.reply(true)
 ```
 
@@ -164,7 +164,7 @@ const runtime = createAgentRuntime({ registry: pageelf.registry, config });
 - `test/real-model.test.ts`（2 个用例，默认跳过）：真模型跑这个页面本身。
 
   ```bash
-  PAGEELF_REAL_MODEL=1 pnpm --filter @pageelf/case-014-vue-todo-dock test real-model
+  PLING_REAL_MODEL=1 pnpm --filter @plingjs/case-014-vue-todo-dock test real-model
   ```
 
   这一层抓到的两个问题，都进了框架的默认提示词（详见 `packages/agent/src/prompt.ts` 规则 7 / 8）：
@@ -175,7 +175,7 @@ const runtime = createAgentRuntime({ registry: pageelf.registry, config });
   | 刚清完就道歉「这个应用里没有删除已完成待办的动作」 | 清完 → 该动作从清单里消失 → 模型认为它不存在 | 规则 8：动作消失≠没生效，以工具返回为准 |
 
   另外模型可能**顺手切了筛选**（它就留在那儿了）：断言要看底部计数（`共 4 条 · 未完成 4`），
-  不要看列表行数 —— 这也是「状态暴露」要解决的问题（下一版）。
+  不要看列表行数 —— 需要可靠地回答数量问题，应额外暴露只读状态视图。
 
 ---
 
@@ -201,7 +201,7 @@ const meta = import.meta as unknown as { env?: Record<string, unknown> };
 
 1. `.env.local` 在**案例根目录**（不是 `demo/` 里），键名以 `VITE_` 开头；
 2. 改完 `.env.local` 要**重启** dev server（Vite 不热更 env 文件）；
-3. 还不行就绕开 env：`createPageelf({ agent: { config: { baseUrl, model } } })` 或组件上 `:config`；
+3. 还不行就绕开 env：`createPling({ agent: { config: { baseUrl, model } } })` 或组件上 `:config`；
 4. 这条约束有测试守着（`packages/vue/test/env.test.ts` 用 tsc 编译一遍 `env.ts` 看产物），改坏了会红。
 
 ## API 参考
@@ -222,11 +222,11 @@ const meta = import.meta as unknown as { env?: Record<string, unknown> };
 事件：`@event="(e: SessionEvent) => ..."`（审计 / 日志）、`@open="(open: boolean) => ..."`。
 实例上还暴露了 `runtime` 与 `send(text)`（`ref` 拿到后可以程序化发消息）。
 
-### `createPageelf(options?)`
+### `createPling(options?)`
 
 ```ts
-createPageelf({ onWarn, registry, agent });   // 推荐
-createPageelf(registry, { onWarn });          // 老写法照旧
+createPling({ onWarn, registry, agent });   // 推荐
+createPling(registry, { onWarn });          // 老写法照旧
 ```
 
 | `agent`（`AgentSetup`） | 说明 |
@@ -236,7 +236,7 @@ createPageelf(registry, { onWarn });          // 老写法照旧
 | `gate` | 确认通道开关（默认开）。返回 `false` 时所有动作直接执行，危险动作也不问 |
 | `policy` / `telemetry` / `onEvent` / `onApproval` / `approvalTimeoutMs` / `id` | 直接透传给 `createAgentRuntime` |
 
-### `@pageelf/agent` 里新增的两块
+### `@plingjs/agent` 里新增的两块
 
 | 导出 | 作用 |
 | --- | --- |
@@ -251,8 +251,8 @@ createPageelf(registry, { onWarn });          // 老写法照旧
 
 ## 已知限制
 
-- **仍然没有状态暴露**：模型看不到列表数据，只有动作说明 —— 「还有几条没完成」答不准，下一版做。
-- **行内动作仍随行数增长**：39 个动作 = 6 行；`v-scope` 裁剪 / 记录级动作还没用上。
+- **本案例不暴露列表状态**：模型只能看到动作说明，因此不能可靠回答「还有几条没完成」。需要这类问题时应声明 `v-record` 或只读状态视图。
+- **本案例的行内动作仍随行数增长**：39 个动作 = 6 行；区域裁剪与记录级动作在其他案例中演示。
 - **悬浮入口自带一套面板 UI**：深度定制要自己用 `<AgentChat>` + `createAgentRuntime()`（不算限制，是分档）。
-- **动作消失会让模型犯迷糊**：已用提示词规则 8 缓解，但根治要等「不可用也要带原因」（`docs/PERCEPTION-01.md` 的 S1）。
-- **`<AgentDock>` 只处理一页一会话**：多会话 / 多页签 / 跨页导航还没设计。
+- **动作消失需要解释**：当前提示词会提醒模型复查页面；业务侧仍应尽量让动作在不可用时保留可读原因。
+- **`<AgentDock>` 在本案例中只处理一页一会话**：多会话、多页签与跨页导航不在本案例范围内。

@@ -1,4 +1,4 @@
-# pageelf · 架构设计（v0 草案）
+# Pling · 架构设计（v0 草案）
 
 > 核心结论：**复用已被验证的 Agent 运行时范式（参考 `opensource/lesson13-production` 与 Qwen Code），把「工具」换域成「UI 原语」**；把创新预算集中花在两个新问题上。
 
@@ -6,7 +6,7 @@
 
 `opensource/lesson13-production` 已经是一套成熟的 Agent 运行时，与我们要做的事几乎 1:1 对应：
 
-| Node Agent（参考） | pageelf（浏览器） |
+| Node Agent（参考） | Pling（浏览器） |
 | --- | --- |
 | `ToolDef { name, description, params, fn }` | `Action { id, primitive, description, params, kind }` |
 | `registry.getSchemas()` | 同一套 OpenAI function-calling schema |
@@ -33,10 +33,10 @@ Qwen Code（`packages/core/src/tools/*` + `permissions/`、`confirmation-bus`、
 
 ## 3. 分层
 
-- `@pageelf/core`——内核：Registry、Primitives、Schema、Runtime Loop、Policy、Context。
-- `@pageelf/vanilla` / `@pageelf/react` / `@pageelf/vue`——适配器：元素绑定、生命周期同步、状态暴露。
-- `pageelf-server`（薄 Node 层）——认证代理（+ 可选编排）+ 审计 / 观测。
-- `pageelf-devtools`——Inspector / 覆盖率 / 回放。
+- `@plingjs/core`——内核：Registry、Primitives、Schema、Runtime Loop、Policy、Context。
+- `@plingjs/vanilla` / `@plingjs/react` / `@plingjs/vue`——适配器：元素绑定、生命周期同步、状态暴露。
+- `@plingjs/server`（薄 Node 层）——认证代理（+ 可选编排）+ 审计 / 观测。
+- `Pling devtools`——Inspector / 覆盖率 / 回放。
 
 内核极薄且**不泄漏框架概念**；所有框架差异都关在适配器里。
 
@@ -147,7 +147,7 @@ const addTodo = toolkit.tool(
 **② 列表 action 爆炸 → `scope` + `setActiveScopes()`**
 
 - `v-tool` 可声明 `scope`（如 `order:SO-1024`）；省略即全局动作（始终暴露）。
-- App 调 `pageelf.setActiveScopes([...])` 声明"当前活跃作用域"（如当前窗口 / 当前展开的行）。
+- App 调 `pling.setActiveScopes([...])` 声明"当前活跃作用域"（如当前窗口 / 当前展开的行）。
 - `snapshot()` 只暴露"全局 + 活跃作用域内"的动作，并给出 `total`（裁剪前）便于观察。
 - 实测：42 行 → 84 个行内动作，裁剪到 10 行窗口 → 20 个。
 - 附带结论：动作是**元素级**的，未渲染的行天然不产生动作（分页 / 虚拟滚动即自动裁剪）。
@@ -193,10 +193,10 @@ execute(actionId, args)
 ## 8. 部署拓扑与认证
 
 ```
-[浏览器: pageelf runtime + 循环]
+[浏览器: Pling runtime + 循环]
    │  用户会话；发送「问题 + 快照」，接收流式回复
    ▼
-[pageelf 薄 Node 层]           ← 我们
+[Pling 薄 Node 层]           ← 我们
    │  服务端凭证（cookie / JWT）→ 企业后端鉴权 → 模型
    ▼
 [企业后端 / 模型网关] → LLM
@@ -219,6 +219,10 @@ execute(actionId, args)
 - **M1** `core` + `vanilla` 适配器：5 个原语 + 页面内问答入口；测试期**直连第三方 LLM**；无鉴权。
 - **M2** `react` / `vue` 适配器 + State Exposure + Inspector（实时看注册了什么）。
 - **M3** 薄 Node 层（认证代理 + 审计）+ 覆盖率报告 + 评测集。
+  网关切片已落地（案例 031）：OpenAI 兼容代理 / 服务端密钥 / 鉴权钩子 /
+  固定上游 / 模型白名单 / 请求体与超时限额 / 审计元数据 / SSE 透传；覆盖率诊断已落地（案例 032）：
+  Vue 挂载范围的只读交互声明扫描；评测集已落地（案例 033）：`runEvaluation()` 同时断言动作过程、
+  回答事实、工具错误预算与 `verify` 业务结果，脚本模型和真模型共用同一套 cases。
 
 ## 11. 待决问题
 
@@ -226,4 +230,21 @@ execute(actionId, args)
 2. `kind` 省略时的默认值：`write`（安全）还是必须显式声明？
 3. **State Exposure 的 API 形态（已决定「专门再做」）**：`agent.expose` vs `useAgentState` hook 尚未定；需要一并考虑 Pinia / Vuex 这类 store 的接入方式（订阅、按需裁剪、避免把整个 store 塞进上下文）。定稿前，`packages/vue/src/adapter.ts` 里的 `useAgentState` 原样保留，它是目前唯一的实现。
 4. 大型应用的「作用域 / region」如何定义与分页？
-5. 覆盖率长什么样、DevTools 如何提示「这块还没声明」？
+5. ~~覆盖率长什么样、DevTools 如何提示「这块还没声明」？~~ → **已落地（032）**：`pling.inspectCoverage()` + `<AgentPanel>` 只读扫描。
+6. ~~M3 的评测集怎么定义「做成了」？~~ → **已落地（033）**：过程（动作 / 错误预算）+ 结果（`verify` 业务状态 / 路由）双断言；报告带失败原因、轮数与耗时。
+
+## 12. 下一阶段：Agent Surface
+
+现有架构把 Agent 运行时放在页面内，由 `@plingjs/agent` 消费 `Registry`。下一阶段新增
+`@plingjs/surface`：**同一份 Registry，投影成外部 Agent 可发现、可调用、可审计的协议面**。
+
+```text
+页面内 Agent ─┐
+外部 Agent  ──┼──> Registry / Snapshot / Executor ──> 业务
+MCP facade  ──┘
+```
+
+- 首批协议方法：`describe` / `invoke`；
+- 传输层不进入协议内核：postMessage、MCP、浏览器扩展后续接入；
+- 安全边界在后端，页面声明负责语义、精度与可审计性；
+- 完整设计见 `docs/SURFACE-01.md`。

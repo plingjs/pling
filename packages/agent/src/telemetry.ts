@@ -12,6 +12,14 @@ export interface LlmCallEvent {
   completionTokens: number;
   durationMs: number;
   ok: boolean;
+  /** 失败时的 HTTP / 适配器状态码；网络错误为 null */
+  status?: number | null;
+  /** 失败时：此刻是否还可以自动重试 */
+  retryable?: boolean;
+  /** 失败时：网关或本层重试预算是否已经用完 */
+  retryExhausted?: boolean;
+  /** 失败原因（已截断）；不含 prompt / 回复正文 */
+  reason?: string;
 }
 
 export interface ToolCallEvent {
@@ -43,6 +51,8 @@ export interface TelemetrySummary {
   avgLlmDurationMs: number;
   llmErrorRate: number;
   retries: number;
+  /** 有多少次逻辑模型调用在重试预算耗尽后失败 */
+  retryExhausted: number;
 }
 
 /** 简化价格表（元 / 百万 token，教学用近似值，上线换成自己的口径） */
@@ -72,6 +82,11 @@ export class Telemetry {
     this.events.push({ ts: this.now(), ...event });
   }
 
+  /** 清空统计（面板上的「清空」= 开一段新的会话，计数不该跨段累加） */
+  clear(): void {
+    this.events.length = 0;
+  }
+
   llmCall(event: Omit<LlmCallEvent, "type">): void {
     this.record({ type: "llm", ...event });
   }
@@ -93,6 +108,7 @@ export class Telemetry {
     const llm = this.events.filter((event): event is { ts: number } & LlmCallEvent => event.type === "llm");
     const tools = this.events.filter((event) => event.type === "tool");
     const retries = this.events.filter((event) => event.type === "retry").length;
+    const retryExhausted = llm.filter((event) => event.retryExhausted).length;
 
     let promptTokens = 0;
     let completionTokens = 0;
@@ -118,6 +134,7 @@ export class Telemetry {
       avgLlmDurationMs: llm.length ? Math.round(durationMs / llm.length) : 0,
       llmErrorRate: llm.length ? Number((errors / llm.length).toFixed(2)) : 0,
       retries,
+      retryExhausted,
     };
   }
 }

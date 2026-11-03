@@ -1,0 +1,33 @@
+{
+  "name": "@plingjs/case-044-vue-order-approval-issued",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "后端签发的一次性审批回执（044）：审批后端生成 challenge 并保管绑定；页面只能拿到 challenge 引用，grant/consume 不再接受页面自带的绑定",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "node scripts/dev.mjs",
+    "dev:page": "vite --config ./vite.config.ts --open /demo/",
+    "approval": "node approval-server.mjs",
+    "mcp": "node mcp-server.mjs",
+    "smoke": "node scripts/mcp-smoke.mjs",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "@plingjs/surface": "workspace:*",
+    "@plingjs/vue": "workspace:*",
+    "vue": "^3",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

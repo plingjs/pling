@@ -1,4 +1,4 @@
-import type { ConfirmRequest } from "@pageelf/core";
+import type { ConfirmRequest } from "@plingjs/core";
 import { createTimedApproval, type ApprovalChannel } from "./approval";
 
 /**
@@ -6,7 +6,7 @@ import { createTimedApproval, type ApprovalChannel } from "./approval";
  *
  * 分工：
  *   - 队列（本文件，框架无关）：持有当前待确认的请求，提供 `reply()` 供按钮回调
- *   - 渲染（各适配器）：`@pageelf/vue` 的 `<AgentChat>` 只读 `current()`，把按钮事件转成 `reply()`
+ *   - 渲染（各适配器）：`@plingjs/vue` 的 `<AgentChat>` 只读 `current()`，把按钮事件转成 `reply()`
  *
  * 三个必须记住的点：
  *   1. 超时 → 拒绝（安全默认），并且要把待确认状态清掉，否则 UI 会一直挂着

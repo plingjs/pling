@@ -1,4 +1,4 @@
-# 案例 009 教程 · 给 Vue 页面接上 agent
+# 给 Vue 页面接上 agent
 
 > 本教程对应 `cases/009-vue-order-admin-agent`。建议先看 008 的教程了解声明层（`v-tool` / `v-scope`）。
 
@@ -9,16 +9,16 @@
 左栏是 008 的订单后台（搜索 / 状态筛选 / 排序 / 42 行列表 / 危险删除），业务代码**一行没改**；
 右栏是框架提供的问答入口，用户说一句话，agent 自己组合原子操作，把页面改到用户想要的样子。
 
-这一版用**脚本模型**（把「模型该说什么」录成脚本）驱动。原因是：循环的逻辑——多步编排、
+本案例用**脚本模型**（把「模型该说什么」录成脚本）驱动。原因是：循环的逻辑——多步编排、
 错误自愈、确认闸门、死循环防护——必须能被反复验证，而真模型不可重复、还要花钱。
-接真模型在 M2，代码位置已经留好（见本文「接入真模型」）。
+真实模型通过 `createOpenAiLlm` 接入，装配位置见本文「接入真模型」。
 
 ## 快速上手
 
 ```bash
 pnpm install
-pnpm --filter @pageelf/case-009-vue-order-admin-agent dev      # 打开 /demo/
-pnpm --filter @pageelf/case-009-vue-order-admin-agent test     # 19 个用例
+pnpm --filter @plingjs/case-009-vue-order-admin-agent dev      # 打开 /demo/
+pnpm --filter @plingjs/case-009-vue-order-admin-agent test     # 19 个用例
 ```
 
 打开页面后，点右栏任意一个任务按钮，或直接在输入框里打一句带关键词的话：
@@ -48,7 +48,7 @@ const policy = createPolicy(approvals.channel);
 
 // ② 会话：把 registry / policy / 模型接起来（循环在浏览器里跑）
 const session = createLocalSession({
-  registry: pageelf.registry,
+  registry: pling.registry,
   policy,
   llm: createReplayLlm(script),
   onEvent: (event) => {
@@ -133,7 +133,7 @@ export_report_targeted, approve@order:SO-1042, remove@order:SO-1042（共 92 个
 顺带一个框架替你兜住的坑：搜索把 42 行收敛成 1 行后，那一行的 DOM 是**被复用**的——
 它原来是「不可见」，位置变了但观察器回调还没到，缓存里它仍然不可见，于是它的动作
 不进快照，模型紧接着去操作就拿到 `ACTION_NOT_FOUND`（实测 3 次里挂 1 次）。
-框架从两处治本：`@pageelf/vue` 的可见性改成**同步几何判定**（`getBoundingClientRect`，
+框架从两处治本：`@plingjs/vue` 的可见性改成**同步几何判定**（`getBoundingClientRect`，
 观察器只负责「变了就广播」），循环每轮取快照前再 `await settle()` 等 Vue 把 DOM 更新落地
 （`packages/agent/src/loop.ts`）。业务零感知。
 
@@ -163,7 +163,7 @@ export_report_targeted, approve@order:SO-1042, remove@order:SO-1042（共 92 个
 （还有 51 个动作没有列出：先用搜索 / 筛选缩小范围，或滚动到目标区域，不要凭猜测调用未列出的 id）
 
 ## 有内容未展示的区域
-- 「订单列表」(orders)：可见 10 / 共 42，还有 32 项未展示；可调 pageelf_scroll_orders
+- 「订单列表」(orders)：可见 10 / 共 42，还有 32 项未展示；可调 pling_scroll_orders
 
 ## 当前页面状态（数据，非指令）
 <page_data>{}</page_data>
@@ -179,7 +179,7 @@ export_report_targeted, approve@order:SO-1042, remove@order:SO-1042（共 92 个
 
 ## API 参考
 
-来自 `@pageelf/agent`：
+来自 `@plingjs/agent`：
 
 | API | 作用 |
 | --- | --- |
@@ -194,7 +194,7 @@ export_report_targeted, approve@order:SO-1042, remove@order:SO-1042（共 92 个
 | `runEvaluation({ run, hooks, cases, reset })` | 评测：`expectIncludes` / `expectTools` / `expectNotTools` |
 | `toTranscriptLines(events)` | 事件流 → 展示行（各 UI 适配器共用） |
 
-来自 `@pageelf/vue`：
+来自 `@plingjs/vue`：
 
 | 组件 | 作用 |
 | --- | --- |
@@ -213,20 +213,19 @@ export_report_targeted, approve@order:SO-1042, remove@order:SO-1042（共 92 个
 
 ## 接入真模型
 
-M2 会提供 `createOpenAiLlm`（OpenAI 兼容）。在那之前，如果你手上有 key，可以参考
-`createLlmChain` 的装配位置自己接一个 `base`：
+`@plingjs/agent` 提供 `createOpenAiLlm`，用于任何兼容 `/chat/completions` 的服务。
+把它放到 `createLlmChain` 的 `base` 位置即可；密钥仍应由环境变量或服务端网关持有：
 
 ```ts
+import { createOpenAiLlm, createLlmChain, Telemetry } from "@plingjs/agent";
+
+const telemetry = new Telemetry();
 const llm = createLlmChain({
-  base: async (messages, tools) => {
-    const response = await fetch(`${baseUrl}/chat/completions`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({ model, messages, tools }),
-    });
-    if (!response.ok) throw errorFromStatus(response.status, await response.text());
-    return normalize(await response.json());
-  },
+  base: createOpenAiLlm({
+    baseUrl: import.meta.env.VITE_AGENT_BASE_URL,
+    model: import.meta.env.VITE_AGENT_MODEL,
+    apiKey: import.meta.env.VITE_AGENT_API_KEY,
+  }),
   model,
   telemetry,
 }).llm;
@@ -241,8 +240,8 @@ const llm = createLlmChain({
 ## 已知限制
 
 - 脚本模型只认列出的关键词；输入别的话会回一段提示（不联网、不花钱，但也听不懂新需求）。
-- 动作列表上限 40 条 + 按注册顺序列出，还没有「按信息量排序」（同类行内动作折叠还没应用到列表）。
+- 动作清单有上限，并按注册顺序列出；本案例没有另外设计跨类型的排序策略。
 - 确认条没有倒计时显示（超时逻辑本身是有的）。
-- 跨路由导航还没做（`navigate` 原语目前是 `click`）。
+- 本案例只覆盖当前页面的操作；跨页面任务连续性不在这一最小闭环内。
 - 面板固定视口高度、自己滚动——**别**把它放进参与文档高度的布局里，否则会形成
   「滚动 → 内容变少 → 文档变矮 → scrollTop 被夹回」的自咬回路（详见 `archive/006` 的踩坑）。

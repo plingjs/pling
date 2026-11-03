@@ -1,0 +1,25 @@
+{
+  "name": "@plingjs/case-055-node-approval-audit-link",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "审批与审计关联参考：按 requestId 关联 approval_challenges，写入 surface_audit.approval_id",
+  "scripts": {
+    "test": "vitest run",
+    "test:integration": "vitest run test/integration.postgres-redis.test.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/core": "workspace:*",
+    "@plingjs/delegation": "workspace:*",
+    "@plingjs/surface": "workspace:*"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.11",
+    "@types/node": "^26.6.5",
+    "ioredis": "^5",
+    "pg": "^8",
+    "typescript": "^5",
+    "vitest": "^2"
+  }
+}

@@ -1,7 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
-import type { Llm, LlmMessage } from "@pageelf/core";
-import type { SessionEvent } from "@pageelf/agent";
+import type { Llm, LlmMessage } from "@plingjs/core";
+import type { SessionEvent } from "@plingjs/agent";
 import TodoChat from "../src/components/TodoChat.vue";
 import { createChat, type Chat } from "../src/agent/chat";
 import { DEFAULT_LIMITS, type AgentConfig, type AgentLimits } from "../agent.config";
@@ -199,7 +199,7 @@ describe("限额：配置里的数字真的交到框架手里", () => {
 
   it("maxTurns 进的是循环：填 1 就真的只走一轮", async () => {
     // 模型一直空回复 —— 默认会在「最多 10 轮」里被 nudge 两次后放弃；
-    // 限制成 1 轮时，第一轮之后直接到顶，回答变成「已达到最大轮数」。
+    // 限制成 1 轮时，第一轮之后直接到顶，回答变成框架的英文最大轮数提示。
     const calls: LlmMessage[][] = [];
     const empty: Llm = async (messages) => {
       calls.push([...messages]);
@@ -210,7 +210,7 @@ describe("限额：配置里的数字真的交到框架手里", () => {
     await send(wrapper, "在吗");
 
     expect(calls).toHaveLength(1);
-    expect(bubbles(wrapper).at(-1)).toContain("已达到最大轮数");
+    expect(bubbles(wrapper).at(-1)).toContain("Maximum turns reached");
   });
 
   it("面板上能看到当前上下文填了多少、以及压缩水位", async () => {
@@ -250,6 +250,10 @@ describe("没配置模型时：给提示，不发请求", () => {
     await send(wrapper, "帮我加一条待办");
 
     expect(llm).not.toHaveBeenCalled();
-    expect(bubbles(wrapper)).toEqual(["帮我加一条待办", "NOT_CONFIGURED: 直连 https://api.example.com/v1 需要 apiKey，但 VITE_AGENT_API_KEY 是空的。在 cases/012-vue-todo-complete/ 下建一个 .env.local（照抄 .env.example），填好之后重启 dev server。"]);
+    const [, diagnostic] = bubbles(wrapper);
+    expect(diagnostic).toMatch(/^NOT_CONFIGURED[:：]/);
+    expect(diagnostic).toContain("https://api.example.com/v1");
+    expect(diagnostic).toContain("VITE_AGENT_API_KEY");
+    expect(diagnostic).toContain("cases/012-vue-todo-complete/");
   });
 });

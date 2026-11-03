@@ -1,0 +1,19 @@
+{
+  "benchmark": "BENCH-02",
+  "fixtureHash": "f65734986f64",
+  "gitSha": "3d30b80f8b92a9160a65a4a270ae257e9456bd57",
+  "dirty": true,
+  "model": {
+    "provider": "api.deepseek.com",
+    "name": "deepseek-chat",
+    "temperature": 0,
+    "maxTokens": 1024,
+    "maxTurns": 24
+  },
+  "systemPromptHash": "d528bacae8bc8e96f9999e8223f1dea8a6491903abd009f633d936a1eccd6669",
+  "arms": [
+    "dom-playwright"
+  ],
+  "taskManifestHash": "16010801f129f433b5ea3f44da7f7c1465b9e529a768c870c790da9e70dbae59",
+  "startedAt": "2026-10-21T10:15:15.237Z"
+}

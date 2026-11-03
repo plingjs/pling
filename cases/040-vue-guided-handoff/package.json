@@ -1,0 +1,27 @@
+{
+  "name": "@plingjs/case-040-vue-guided-handoff",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "分步引导（S17）：人工接力给出步骤、进度与逐步高亮；用户按提示完成后再继续",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "vue": "^3",
+    "@plingjs/vue": "workspace:*"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

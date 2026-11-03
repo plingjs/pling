@@ -10,8 +10,8 @@
  *   2. 把这句话里的目标替换进写死的脚本（订单号、备注文本，见 `replay-args.ts`）；
  *   3. 每次模型调用之前停一下，让演示看起来像有人在操作（跨轮的「思考时间」）。
  */
-import type { Llm, LlmCallOptions, LlmMessage, LlmResult, LlmToolSchema } from "@pageelf/core";
-import { createReplayLlm, type ReplayTurn } from "@pageelf/agent";
+import type { Llm, LlmCallOptions, LlmMessage, LlmResult, LlmToolSchema } from "@plingjs/core";
+import { createReplayLlm, type ReplayTurn } from "@plingjs/agent";
 import { DEFAULT_NOTE, applyInput } from "./replay-args";
 
 export interface DemoTurn {

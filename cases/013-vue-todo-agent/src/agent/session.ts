@@ -7,7 +7,7 @@
  * 这个文件不是框架的一部分，是业务侧自己的接线（所以它在 cases/ 里）。
  * 换模型、换网关、走上线时的薄 Node 层，改的都是这里。
  */
-import { createPolicy, type Llm, type Registry } from "@pageelf/core";
+import { createPolicy, type Llm, type Registry } from "@plingjs/core";
 import {
   DEFAULT_SYSTEM_PROMPT,
   Telemetry,
@@ -20,7 +20,7 @@ import {
   type ApprovalQueue,
   type PendingApproval,
   type SessionEventListener,
-} from "@pageelf/agent";
+} from "@plingjs/agent";
 import {
   agentConfig,
   describeAgentConfig,
@@ -30,7 +30,7 @@ import {
 } from "../../agent.config";
 
 export interface PageAgentOptions {
-  /** 页面能力注册表：`createPageelf()` 给的那个。**传了它才叫「操作页面」** */
+  /** 页面能力注册表：`createPling()` 给的那个。**传了它才叫「操作页面」** */
   registry: Registry;
   config?: AgentConfig;
   /** 注入模型：测试用假的脚本模型；上线换成走薄 Node 层的实现，其余代码不用动 */

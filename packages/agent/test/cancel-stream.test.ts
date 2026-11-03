@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Llm, LlmCallOptions } from "@pageelf/core";
+import type { Llm, LlmCallOptions } from "@plingjs/core";
 import { createAgentLoop } from "../src/loop";
 import { createLocalSession } from "../src/session";
 import { collectEvents, ofType } from "./helpers";
@@ -61,7 +61,7 @@ describe("取消：真的能打断在飞的请求", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     loop.abort();
 
-    expect(await pending).toBe("（已取消）");
+    expect(await pending).toBe("(Cancelled)");
     expect(aborted).toBe(true);
     expect(ofType(events, "cancelled")).toHaveLength(1);
     // 取消不是故障：面板不该弹一条红色错误
@@ -88,7 +88,7 @@ describe("取消：真的能打断在飞的请求", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     session.cancel();
 
-    expect(await pending).toBe("（已取消）");
+    expect(await pending).toBe("(Cancelled)");
     expect(aborted).toBe(true);
     expect(session.status()).toBe("cancelled");
   });

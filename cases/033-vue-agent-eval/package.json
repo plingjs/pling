@@ -1,0 +1,29 @@
+{
+  "name": "@plingjs/case-033-vue-agent-eval",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "页面 agent 评测集：动作过程 + 业务结果一起断言，脚本可重复 / 真模型可手动跑",
+  "scripts": {
+    "test": "vitest run",
+    "test:eval": "vitest run test/eval-suite.test.ts",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "vue": "^3",
+    "vue-router": "^4",
+    "@plingjs/vue": "workspace:*"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

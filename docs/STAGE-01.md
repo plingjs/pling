@@ -5,7 +5,7 @@
 
 ## 一句话
 
-**pageelf** 给 Web 应用加一层「机器可读的界面能力层」：开发者在写业务代码时顺手声明每个可交互元素是什么、能做什么；AI Agent 读这层声明来操作用户界面，而不是去猜 DOM、截图识别或直连后端私有接口。
+**Pling** 给 Web 应用加一层「机器可读的界面能力层」：开发者在写业务代码时顺手声明每个可交互元素是什么、能做什么；AI Agent 读这层声明来操作用户界面，而不是去猜 DOM、截图识别或直连后端私有接口。
 
 ## 一、已定的核心信条
 
@@ -68,7 +68,7 @@ Vue 实测：三种触发路径的成败。
 - **适配器 / 指令**
   - `adapters/dom.ts` DOM 原语执行（click / type / select / scroll / navigate）
   - `adapters/vue.ts` composable 版（`useAgentAction` / `useAgentState`，早期方案）
-  - `tool/directive.ts` **`v-tool` 元素级指令 + `createPageelf()` / `usePageelf()`（当前主路径）**
+  - `tool/directive.ts` **`v-tool` 元素级指令 + `createPling()` / `usePling()`（当前主路径）**
 - **演示**：每个 case 的 `demo/` 都是「左真实功能 / 右工具面板」，`pnpm dev` 可直接对照着点。
 
 ## 六、工程约定

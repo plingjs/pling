@@ -1,8 +1,8 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import { nextTick } from "vue";
-import { createReplayLlm } from "@pageelf/agent";
-import { createPageelf } from "@pageelf/vue";
+import { createReplayLlm } from "@plingjs/agent";
+import { createPling } from "@plingjs/vue";
 import App from "../demo/App.vue";
 
 /**
@@ -16,13 +16,14 @@ import App from "../demo/App.vue";
  */
 function setup(turns: Parameters<typeof createReplayLlm>[0]) {
   localStorage.clear();
-  const pageelf = createPageelf({
+  const pi = createPling({
+    ui: { locale: "zh-CN" },
     onWarn: () => {},
     // 应用级接线：模型换成一个脚本模型（真实项目里这份配置来自 .env.local）
     agent: { config: { baseUrl: "/llm/v1", model: "replay-model" }, llm: createReplayLlm(turns) },
   });
-  const wrapper = mount(App, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
-  return { pageelf, wrapper };
+  const wrapper = mount(App, { attachTo: document.body, global: { plugins: [pi.plugin] } });
+  return { pi, wrapper };
 }
 
 const texts = (wrapper: ReturnType<typeof setup>["wrapper"]) =>

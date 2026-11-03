@@ -1,4 +1,5 @@
-import type { ExecResult } from "@pageelf/core";
+import type { ExecResult } from "@plingjs/core";
+import type { MessageParams } from "@plingjs/ui";
 
 /**
  * 会话事件：面板、审计、评测**只消费这一条流**。
@@ -19,6 +20,14 @@ export type SessionEvent =
   | { type: "tool_result"; id: string; tool: string; result: ExecResult }
   /** 被钩子拦截，未执行 */
   | { type: "blocked"; id: string; tool: string; reason: string }
+  /** 人工接力（S5）：requested 时面板请用户亲自完成；completed / cancelled / timeout 是结果 */
+  | {
+      type: "handoff";
+      id: string;
+      tool: string;
+      status: "requested" | "completed" | "cancelled" | "timeout";
+      reason: string;
+    }
   /** 循环级提示：达到轮数上限、错误预算耗尽、模型空回复被催等 */
   | { type: "notice"; text: string }
   /** 最终回答 */
@@ -26,6 +35,13 @@ export type SessionEvent =
   /** 用户取消 */
   | { type: "cancelled" }
   /** 循环自身失败（模型不可用等），不是动作失败 */
-  | { type: "error"; code: string; message: string };
+  | {
+      type: "error";
+      code: string;
+      message: string;
+      /** Optional catalog key for a fully localized diagnostic. `code` remains authoritative. */
+      messageKey?: string;
+      params?: MessageParams;
+    };
 
 export type SessionEventListener = (event: SessionEvent) => void;

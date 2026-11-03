@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Llm } from "@pageelf/core";
+import type { Llm } from "@plingjs/core";
 import { History, truncateToolResult } from "../src/history";
 import { estimateTokens } from "../src/tokens";
 
@@ -13,7 +13,7 @@ describe("工具结果截断", () => {
   it("超预算保留头尾，中间标记截断", () => {
     const long = "中".repeat(3000);
     const result = truncateToolResult(long, 100);
-    expect(result).toContain("已截断");
+    expect(result).toContain("characters omitted from the middle");
     // 中文页面：截断后必须真的落在预算内（固定 4 字符/token 的近似在这里会超 4 倍）
     expect(estimateTokens(result)).toBeLessThan(150);
     expect(result.startsWith("中")).toBe(true);
@@ -41,7 +41,7 @@ describe("三层上下文", () => {
 
     expect(history.recent.map((message) => message.content)).toEqual(["u2", "a2"]);
     expect(history.summary).toBe("【旧历史摘要】");
-    expect(history.build()[1]!.content).toContain("[对话历史摘要]");
+    expect(history.build()[1]!.content).toContain("[Conversation history summary]");
   });
 });
 

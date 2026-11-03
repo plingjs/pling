@@ -1,4 +1,4 @@
-import type { Confirm, ConfirmRequest } from "@pageelf/core";
+import type { Confirm, ConfirmRequest } from "@plingjs/core";
 
 /**
  * 确认闸门（人机协同的关键件）。

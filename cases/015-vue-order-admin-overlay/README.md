@@ -7,8 +7,8 @@
 
 ```bash
 pnpm install
-pnpm --filter @pageelf/case-015-vue-order-admin-overlay dev     # 打开 /demo/
-pnpm --filter @pageelf/case-015-vue-order-admin-overlay test    # 层叠 + agent 闭环 + 业务回归
+pnpm --filter @plingjs/case-015-vue-order-admin-overlay dev     # 打开 /demo/
+pnpm --filter @plingjs/case-015-vue-order-admin-overlay test    # 层叠 + agent 闭环 + 业务回归
 ```
 
 页面右下角是框架的浮窗（一个 `<AgentDock />` 标签接完），右上角的**演示控制台**是讲课用的读数。
@@ -29,7 +29,7 @@ pnpm --filter @pageelf/case-015-vue-order-admin-overlay test    # 层叠 + agent
 脚本模型跑得比人快太多，不加这个，弹窗会唰地开完又关掉，人根本看不清发生了什么 ——
 真模型不需要它：跨轮本来就有网络往返的延迟，这里是补上「同一批动作之间」那段。
 
-## 这一版证明了什么
+## 本案例验证了什么
 
 | 能力 | 对应文件 |
 | --- | --- |
@@ -40,4 +40,4 @@ pnpm --filter @pageelf/case-015-vue-order-admin-overlay test    # 层叠 + agent
 | 弹窗内的动作照常可用（活动层就是弹窗） | `src/components/EditDialog.vue` |
 | demo 只剩一个标签：浮窗外加「最近操作」页签 | `demo/App.vue`、`test/demo-dock.test.ts` |
 
-教程：`docs/TUTORIAL.md`；路线图与回填：`docs/PERCEPTION-01.md` 的 S1。
+教程：`docs/TUTORIAL.md`。

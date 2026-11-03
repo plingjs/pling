@@ -1,0 +1,32 @@
+{
+  "name": "@plingjs/case-057-react-todo-derived",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "React L1 自动派生案例：普通 React + 本地 state，按钮不声明动作，由框架从 DOM 派生",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/core": "workspace:*",
+    "@plingjs/react": "workspace:*",
+    "@plingjs/vue": "workspace:*",
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^4",
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2",
+    "vue": "^3"
+  }
+}

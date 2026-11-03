@@ -1,12 +1,12 @@
 import { mount, type VueWrapper } from "@vue/test-utils";
 import { beforeEach, describe, expect, it } from "vitest";
 import { nextTick } from "vue";
-import { createPageelf } from "@pageelf/vue";
+import { createPling } from "@plingjs/vue";
 import TodoApp from "../src/components/TodoApp.vue";
 
 // 从「人的操作」这一侧再验一遍：点按钮、敲回车、勾选框，页面真的跟着变。
 //
-// 注意：013 的组件里写了 v-tool，所以挂载时必须装 pageelf 插件 ——
+// 注意：013 的组件里写了 v-tool，所以挂载时必须装 pi 插件 ——
 // 忘了装的话 Vue 只会打印「Failed to resolve directive: tool」，
 // 页面照样能用（指令被忽略），但 agent 那边一个动作都看不到。
 beforeEach(() => {
@@ -16,7 +16,7 @@ beforeEach(() => {
 const setup = (): VueWrapper =>
   mount(TodoApp, {
     attachTo: document.body,
-    global: { plugins: [createPageelf(undefined, { onWarn: () => {} }).plugin] },
+    global: { plugins: [createPling(undefined, { ui: { locale: "zh-CN" }, onWarn: () => {} }).plugin] },
   });
 
 const rows = (wrapper: VueWrapper) => wrapper.findAll("li.item");

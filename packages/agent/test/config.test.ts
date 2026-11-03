@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_AGENT_CONFIG,
   DEFAULT_LIMITS,
+  DEFAULT_RETRY,
+  checkAgentRetry,
   checkAgentLimits,
   compactAt,
   composeSystemPrompt,
@@ -9,6 +11,7 @@ import {
   describeLimits,
   readAgentConfig,
   readAgentLimits,
+  readAgentRetry,
   resolveAgentConfig,
   type AgentConfig,
 } from "../src/config";
@@ -24,6 +27,7 @@ const config = (overrides: Partial<AgentConfig> = {}): AgentConfig => ({
   stream: true,
   defaultApproval: "danger",
   minActionIntervalMs: 0,
+  retry: { ...DEFAULT_RETRY },
   limits: { ...DEFAULT_LIMITS },
   ...overrides,
 });
@@ -102,9 +106,25 @@ describe("配置就是一个普通对象 + 一组环境变量", () => {
 
 describe("配置能不能用：不静默失败", () => {
   it("缺什么就说缺什么，并且告诉你去哪儿补", () => {
-    expect(describeAgentConfig(config({ baseUrl: "" })).hint).toContain("VITE_AGENT_BASE_URL");
-    expect(describeAgentConfig(config({ model: "" })).hint).toContain("VITE_AGENT_MODEL");
-    expect(describeAgentConfig(config({ apiKey: "" })).hint).toContain("VITE_AGENT_API_KEY");
+    const missingBase = describeAgentConfig(config({ baseUrl: "" }));
+    expect(missingBase).toMatchObject({
+      ready: false,
+      code: "MODEL_BASE_URL_MISSING",
+      params: { env: "VITE_AGENT_BASE_URL" },
+    });
+    expect(missingBase.hint).toContain("VITE_AGENT_BASE_URL");
+
+    const missingModel = describeAgentConfig(config({ model: "" }));
+    expect(missingModel).toMatchObject({
+      code: "MODEL_NAME_MISSING",
+      params: { env: "VITE_AGENT_MODEL" },
+    });
+
+    const missingKey = describeAgentConfig(config({ apiKey: "" }));
+    expect(missingKey).toMatchObject({
+      code: "MODEL_API_KEY_MISSING",
+      params: { env: "VITE_AGENT_API_KEY", baseUrl: "https://api.example.com/v1" },
+    });
     for (const broken of [config({ baseUrl: "" }), config({ model: "" }), config({ apiKey: "" })]) {
       expect(describeAgentConfig(broken).hint).toContain(".env.local");
     }
@@ -126,7 +146,7 @@ describe("配置能不能用：不静默失败", () => {
     expect(describeAgentConfig(config(bare)).ready).toBe(false);
     // 限额校验不受影响
     const broken = describeAgentConfig(config({ ...bare, limits: { ...DEFAULT_LIMITS, maxTurns: 0 } }), { hasLlm: true });
-    expect(broken.ready).toBe(false);
+    expect(broken).toMatchObject({ ready: false, code: "LIMITS_INVALID" });
     expect(broken.hint).toContain("VITE_AGENT_MAX_TURNS");
   });
 });
@@ -178,6 +198,41 @@ describe("限额：五个数字，全部可配", () => {
   });
 });
 
+describe("重试预算：默认保守，显式可配", () => {
+  it("不填就是框架默认值，三层合并支持只改一个字段", () => {
+    expect(readAgentRetry({})).toEqual(DEFAULT_RETRY);
+    expect(
+      readAgentRetry({
+        VITE_AGENT_MAX_RETRIES: "1",
+        VITE_AGENT_RETRY_BASE_DELAY_MS: "100",
+        VITE_AGENT_RETRY_MAX_DELAY_MS: "800",
+      }),
+    ).toEqual({ maxRetries: 1, baseDelayMs: 100, maxDelayMs: 800 });
+    expect(readAgentConfig({ VITE_AGENT_MAX_RETRIES: "2" }).retry.maxRetries).toBe(2);
+    expect(
+      resolveAgentConfig({
+        env: { VITE_AGENT_MAX_RETRIES: "2", VITE_AGENT_RETRY_BASE_DELAY_MS: "300" },
+        config: { retry: { baseDelayMs: 50 } },
+      }).retry,
+    ).toEqual({ maxRetries: 2, baseDelayMs: 50, maxDelayMs: 4000 });
+  });
+
+  it("写错当场指出来；不会把负数退避带进运行时", () => {
+    expect(checkAgentRetry(DEFAULT_RETRY)).toEqual([]);
+    expect(checkAgentRetry({ ...DEFAULT_RETRY, maxRetries: 6 }).join()).toContain("VITE_AGENT_MAX_RETRIES");
+    expect(checkAgentRetry({ ...DEFAULT_RETRY, baseDelayMs: -1 }).join()).toContain(
+      "VITE_AGENT_RETRY_BASE_DELAY_MS",
+    );
+    expect(
+      checkAgentRetry({ ...DEFAULT_RETRY, baseDelayMs: 500, maxDelayMs: 100 }).join(),
+    ).toContain("VITE_AGENT_RETRY_MAX_DELAY_MS");
+
+    const readiness = describeAgentConfig(config({ retry: { ...DEFAULT_RETRY, maxRetries: -1 } }));
+    expect(readiness).toMatchObject({ ready: false, code: "RETRY_INVALID" });
+    expect(readiness.hint).toContain("重试配置有问题");
+  });
+});
+
 describe("系统提示：应用的角色说明是「追加」，不是「替换」", () => {
   it("留空就用框架规则；填了就接在后面，框架规则一个字不少", () => {
     expect(composeSystemPrompt("")).toBe(DEFAULT_SYSTEM_PROMPT);
@@ -185,7 +240,7 @@ describe("系统提示：应用的角色说明是「追加」，不是「替换�
 
     const composed = composeSystemPrompt("你是这个 Todo 应用里的助手。");
     expect(composed.startsWith(DEFAULT_SYSTEM_PROMPT)).toBe(true);
-    expect(composed).toContain("## 这个应用");
+    expect(composed).toContain("## This application");
     expect(composed).toContain("你是这个 Todo 应用里的助手。");
   });
 });

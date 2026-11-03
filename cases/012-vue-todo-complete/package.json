@@ -1,5 +1,5 @@
 {
-  "name": "@pageelf/case-012-vue-todo-complete",
+  "name": "@plingjs/case-012-vue-todo-complete",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -11,8 +11,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@pageelf/agent": "workspace:*",
-    "@pageelf/core": "workspace:*",
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
     "vue": "^3"
   },
   "devDependencies": {

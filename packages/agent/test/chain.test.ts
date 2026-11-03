@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { LlmMessage } from "@pageelf/core";
+import type { LlmMessage } from "@plingjs/core";
 import { createLlmChain } from "../src/chain";
 import { errorFromStatus } from "../src/retry";
 import { Telemetry } from "../src/telemetry";

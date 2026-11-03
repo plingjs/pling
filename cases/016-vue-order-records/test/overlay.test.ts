@@ -1,8 +1,8 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
-import { createPolicy, createRuntime } from "@pageelf/core";
-import { createAgentLoop, createReplayLlm, type ReplayTurn } from "@pageelf/agent";
-import { createPageelf } from "@pageelf/vue";
+import { createPolicy, createRuntime } from "@plingjs/core";
+import { createAgentLoop, createReplayLlm, type ReplayTurn } from "@plingjs/agent";
+import { createPling } from "@plingjs/vue";
 import { nextTick } from "vue";
 import OrderAdmin from "../src/components/OrderAdmin.vue";
 import { DEFAULT_NOTE, applyInput } from "../demo/replay-args";
@@ -20,26 +20,26 @@ import { DEFAULT_NOTE, applyInput } from "../demo/replay-args";
  */
 
 function setup() {
-  const pageelf = createPageelf(undefined, { onWarn: () => {} });
-  const wrapper = mount(OrderAdmin, { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+  const pi = createPling(undefined, { ui: { locale: "zh-CN" }, onWarn: () => {} });
+  const wrapper = mount(OrderAdmin, { attachTo: document.body, global: { plugins: [pi.plugin] } });
   const runtime = createRuntime({
-    registry: pageelf.registry,
+    registry: pi.registry,
     policy: createPolicy(async () => true),
     llm: async () => ({ content: "" }),
   });
-  return { pageelf, wrapper, runtime };
+  return { pi, wrapper, runtime };
 }
 
 type Wrapper = ReturnType<typeof setup>["wrapper"];
 
-const ids = (pageelf: ReturnType<typeof setup>["pageelf"]) => pageelf.registry.snapshot().actions.map((a) => a.id);
-const unavailable = (pageelf: ReturnType<typeof setup>["pageelf"]) => pageelf.registry.snapshot().unavailable;
+const ids = (pi: ReturnType<typeof setup>["pi"]) => pi.registry.snapshot().actions.map((a) => a.id);
+const unavailable = (pi: ReturnType<typeof setup>["pi"]) => pi.registry.snapshot().unavailable;
 /**
  * 按**形状**取原因：快照里同形状只留一条代表（42 行不该产生 42 条一样的原因），
  * 具体留下的是哪一行取决于列表顺序，所以按前缀找。
  */
-const reasonOfShape = (pageelf: ReturnType<typeof setup>["pageelf"], shape: string) =>
-  unavailable(pageelf).find((item) => item.id.startsWith(shape))?.reason;
+const reasonOfShape = (pi: ReturnType<typeof setup>["pi"], shape: string) =>
+  unavailable(pi).find((item) => item.id.startsWith(shape))?.reason;
 
 /** 点某一行「编辑」按钮（等于人自己点） */
 async function openEditor(wrapper: Wrapper, id: string): Promise<void> {
@@ -84,13 +84,13 @@ describe("业务本身：编辑弹窗能用", () => {
 
 describe("弹窗打开时：底层动作消失，且原因可读", () => {
   it("列表行内动作 + 全局动作全部不可用，弹窗自己的动作可用", async () => {
-    const { pageelf, wrapper } = setup();
-    expect(ids(pageelf)).toContain("approve@order:SO-1001");
-    expect(ids(pageelf)).toContain("toggle_sort");
+    const { pi, wrapper } = setup();
+    expect(ids(pi)).toContain("approve@order:SO-1001");
+    expect(ids(pi)).toContain("toggle_sort");
 
     await openEditor(wrapper, "SO-1002");
 
-    const live = ids(pageelf);
+    const live = ids(pi);
     // 弹窗自己的动作在
     expect(live).toContain("dialog_save");
     expect(live).toContain("dialog_cancel");
@@ -103,25 +103,25 @@ describe("弹窗打开时：底层动作消失，且原因可读", () => {
     expect(live).not.toContain("search_query");
 
     // 原因要能指认「是谁把它盖住了」—— 不然模型没法据此行动
-    const rowReason = reasonOfShape(pageelf, "approve@order:");
+    const rowReason = reasonOfShape(pi, "approve@order:");
     expect(rowReason).toContain("inert");
     expect(rowReason).toContain("section.admin");
-    expect(reasonOfShape(pageelf, "toggle_sort")).toContain("inert");
+    expect(reasonOfShape(pi, "toggle_sort")).toContain("inert");
     // 同一形状只有一个代表，不会把 126 个行内动作全塞进来
-    expect(unavailable(pageelf).filter((item) => item.id.startsWith("approve@order:")).length).toBe(1);
+    expect(unavailable(pi).filter((item) => item.id.startsWith("approve@order:")).length).toBe(1);
   });
 
   it("关掉弹窗后，底层动作回到清单里", async () => {
-    const { pageelf, wrapper } = setup();
+    const { pi, wrapper } = setup();
     await openEditor(wrapper, "SO-1002");
-    expect(ids(pageelf)).not.toContain("approve@order:SO-1001");
+    expect(ids(pi)).not.toContain("approve@order:SO-1001");
 
     await wrapper.findAll(".overlay button")[1]!.trigger("click"); // 取消
     await nextTick();
 
-    expect(ids(pageelf)).toContain("approve@order:SO-1001");
+    expect(ids(pi)).toContain("approve@order:SO-1001");
     // 行内动作一个都不该留在「不可用」里（框架自带的探索动作除外，它们本来就按需出现）
-    expect(unavailable(pageelf).some((item) => item.id.startsWith("approve@") || item.id.startsWith("edit@"))).toBe(false);
+    expect(unavailable(pi).some((item) => item.id.startsWith("approve@") || item.id.startsWith("edit@"))).toBe(false);
   });
 
   it("硬调被盖住的动作用 → ACTION_UNAVAILABLE + 原因（不是静默点到遮罩上）", async () => {
@@ -141,13 +141,13 @@ describe("弹窗打开时：底层动作消失，且原因可读", () => {
 
 describe("端到端：agent 在弹窗里干活", () => {
   it("「把 SO-1002 的备注改成…」：打开弹窗 → 填备注 → 保存", async () => {
-    const { pageelf, wrapper } = setup();
+    const { pi, wrapper } = setup();
     const llm = createReplayLlm([
       { calls: [{ tool: "edit@order:SO-1002" }] },
       { calls: [{ tool: "dialog_note", args: { text: "重要客户，优先处理" } }, { tool: "dialog_save" }] },
       { content: "备注已改好。" },
     ] satisfies ReplayTurn[]);
-    const loop = createAgentLoop({ registry: pageelf.registry, policy: createPolicy(async () => true), llm });
+    const loop = createAgentLoop({ registry: pi.registry, policy: createPolicy(async () => true), llm });
 
     const answer = await loop.run("把 SO-1002 的备注改成「重要客户，优先处理」");
     await nextTick();
@@ -160,13 +160,13 @@ describe("端到端：agent 在弹窗里干活", () => {
     // 第二轮的系统提示里，弹窗打开后底下的动作是「存在但不可用 + 原因」，
     // 而不是干脆不出现（模型会因此说「这个功能不存在」）
     const system = llm.received[1]![0]!.content;
-    expect(system).toContain("## 存在但现在不可用的动作");
+    expect(system).toContain("## Actions that exist but are unavailable right now");
     expect(system).toContain("inert");
     expect(system).toContain("dialog_save");
   });
 
   it("弹窗开着时模型去点底层按钮 → 报不可用并给出原因，模型接着改走正确路径", async () => {
-    const { pageelf, wrapper } = setup();
+    const { pi, wrapper } = setup();
     const llm = createReplayLlm([
       { calls: [{ tool: "edit@order:SO-1002" }] },
       // 弹窗开着，模型想顺手审批底下那一条 —— 会被拦住
@@ -174,7 +174,7 @@ describe("端到端：agent 在弹窗里干活", () => {
       { calls: [{ tool: "dialog_cancel" }] },
       { content: "已取消弹窗。" },
     ] satisfies ReplayTurn[]);
-    const loop = createAgentLoop({ registry: pageelf.registry, policy: createPolicy(async () => true), llm });
+    const loop = createAgentLoop({ registry: pi.registry, policy: createPolicy(async () => true), llm });
 
     await loop.run("编辑 SO-1002，顺便审批 SO-1001");
     await nextTick();
@@ -192,7 +192,7 @@ describe("端到端：agent 在弹窗里干活", () => {
 
 describe("★ 照实测的输入跑一遍（用户说 A，就必须做 A）", () => {
   it("「SO-1002 备注改为 约吃饭」→ 备注就是「约吃饭」，不是脚本里写死的那句", async () => {
-    const { pageelf, wrapper } = setup();
+    const { pi, wrapper } = setup();
 
     // 与 demo 的「编辑 SO-1002 的备注（弹窗）」任务同形（见 demo/App.vue）：
     // 演示模式的脚本是替身模型，用户这句话里的目标必须替换进去。
@@ -208,7 +208,7 @@ describe("★ 照实测的输入跑一遍（用户说 A，就必须做 A）", ()
     );
 
     const llm = createReplayLlm(scripted);
-    const loop = createAgentLoop({ registry: pageelf.registry, policy: createPolicy(async () => true), llm });
+    const loop = createAgentLoop({ registry: pi.registry, policy: createPolicy(async () => true), llm });
     await loop.run("SO-1002 备注改为 约吃饭");
     await nextTick();
 

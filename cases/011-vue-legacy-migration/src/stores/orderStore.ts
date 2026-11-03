@@ -4,7 +4,7 @@ import { makeOrders, type Order } from "../data/orders";
 
 /**
  * 存量项目里最典型的样子：列表 + 筛选 + 排序 + 行内操作全塞在一个 store 里，
- * 组件只负责把它们渲染出来。接 pageelf 时这个文件**一个字都不用改**。
+ * 组件只负责把它们渲染出来。接 pi 时这个文件**一个字都不用改**。
  */
 export const useOrderStore = defineStore("orders", () => {
   const orders = ref<Order[]>(makeOrders());

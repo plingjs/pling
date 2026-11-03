@@ -16,6 +16,16 @@
  * 裁剪掉的东西**一定**留下说明 —— 模型看不到「还有」，就会以为「就这些」。
  */
 
+import { isSensitive, renderSensitive, type TokenVault } from "./sensitivity";
+
+export interface SanitizeContext {
+  /**
+   * token 模式的保险箱（S14）。没有它时 token 退化成「已隐藏」——
+   * 宁可少给模型一个代号，也不能把真值直接写进快照。
+   */
+  vault?: TokenVault;
+}
+
 export interface StateLimits {
   /** 最大嵌套深度，默认 3 */
   maxDepth?: number;
@@ -34,12 +44,14 @@ export const DEFAULT_STATE_LIMITS: Required<StateLimits> = {
   maxString: 200,
 };
 
-export function sanitizeState(value: unknown, limits: StateLimits = {}): unknown {
+export function sanitizeState(value: unknown, limits: StateLimits = {}, ctx: SanitizeContext = {}): unknown {
   const { maxDepth, maxArray, maxKeys, maxString } = { ...DEFAULT_STATE_LIMITS, ...limits };
 
   const clip = (text: string): string => (text.length > maxString ? `${text.slice(0, maxString)}…` : text);
 
   function clean(input: unknown, depth: number): unknown {
+    // 敏感值优先于一切：先换掉，再谈裁剪（否则截断后的字符串会绕过脱敏）
+    if (isSensitive(input)) return renderSensitive(input, ctx.vault);
     if (input === null) return null;
 
     switch (typeof input) {
@@ -67,7 +79,7 @@ export function sanitizeState(value: unknown, limits: StateLimits = {}): unknown
 
     if (Array.isArray(input)) {
       const shown = input.slice(0, maxArray).map((item) => clean(item, depth + 1));
-      if (input.length > maxArray) shown.push(`…（共 ${input.length} 项，此处 ${maxArray} 项）`);
+      if (input.length > maxArray) shown.push(`… (${input.length} items total; showing ${maxArray})`);
       return shown.filter((item) => item !== undefined);
     }
 
@@ -97,7 +109,7 @@ export function sanitizeState(value: unknown, limits: StateLimits = {}): unknown
       out[key] = cleaned;
       taken += 1;
     }
-    if (skipped > 0) out["…"] = `还有 ${skipped} 个字段未显示`;
+    if (skipped > 0) out["…"] = `${skipped} more fields not shown`;
     return out;
   }
 

@@ -1,0 +1,25 @@
+{
+  "name": "@plingjs/case-078-vue2-todo-basic",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Vue 2.7 首个接入案例：普通 Options API / Composition API 业务，用指令声明动作、记录、区域与只读状态",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "@plingjs/vue2": "workspace:*",
+    "vue": "2.7.16"
+  },
+  "devDependencies": {
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

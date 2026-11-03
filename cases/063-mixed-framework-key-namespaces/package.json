@@ -1,0 +1,35 @@
+{
+  "name": "@plingjs/case-063-mixed-framework-key-namespaces",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "混合框架页面的记录 / 区域 / 状态 key 命名空间：三个岛复用同一套局部身份",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "@plingjs/dom": "workspace:*",
+    "@plingjs/react": "workspace:*",
+    "@plingjs/vanilla": "workspace:*",
+    "@plingjs/vue": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^4",
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "react": "^19",
+    "react-dom": "^19",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2",
+    "vue": "^3"
+  }
+}

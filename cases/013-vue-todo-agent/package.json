@@ -1,9 +1,9 @@
 {
-  "name": "@pageelf/case-013-vue-todo-agent",
+  "name": "@plingjs/case-013-vue-todo-agent",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "最小闭环：完整版 Todo 接入 pageelf —— 每个可操作元素挂一个 v-tool，agent 聊天里一句话完成连续操作",
+  "description": "最小闭环：完整版 Todo 接入 Pling —— 每个可操作元素挂一个 v-tool，agent 聊天里一句话完成连续操作",
   "scripts": {
     "test": "vitest run",
     "dev": "vite --config ./vite.config.ts --open /demo/",
@@ -11,10 +11,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@pageelf/agent": "workspace:*",
-    "@pageelf/core": "workspace:*",
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
     "vue": "^3",
-    "@pageelf/vue": "workspace:*"
+    "@plingjs/vue": "workspace:*"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5",

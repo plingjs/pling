@@ -1,0 +1,30 @@
+{
+  "name": "@plingjs/case-051-vue-delegation-multi-instance",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "委托凭证多实例方案：共享持久化、跨进程撤销广播、共享签名会话与切换实例调用",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "node scripts/dev.mjs",
+    "dev:page": "vite --config ./vite.config.ts --open /demo/",
+    "delegation": "node delegation-server.mjs",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "@plingjs/surface": "workspace:*",
+    "@plingjs/vue": "workspace:*",
+    "vue": "^3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

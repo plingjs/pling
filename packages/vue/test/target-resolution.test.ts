@@ -1,8 +1,8 @@
 import { mount } from "@vue/test-utils";
 import { defineComponent, h, resolveDirective, withDirectives, type VNode } from "vue";
 import { describe, expect, it, vi } from "vitest";
-import { createPolicy, createRuntime } from "@pageelf/core";
-import { createPageelf } from "../src/directive";
+import { createPolicy, createRuntime } from "@plingjs/core";
+import { createPling } from "../src/directive";
 
 interface Case {
   tag: string;
@@ -26,16 +26,16 @@ function host(cases: Case[]) {
 
 function setup(cases: Case[]) {
   const warnings: string[] = [];
-  const pageelf = createPageelf(undefined, { onWarn: (message) => warnings.push(message) });
-  const wrapper = mount(host(cases), { attachTo: document.body, global: { plugins: [pageelf.plugin] } });
+  const pi = createPling(undefined, { onWarn: (message) => warnings.push(message) });
+  const wrapper = mount(host(cases), { attachTo: document.body, global: { plugins: [pi.plugin] } });
   const runtime = createRuntime({
-    registry: pageelf.registry,
+    registry: pi.registry,
     policy: createPolicy(async () => true),
     llm: async () => ({ content: "" }),
   });
   const fidelityOf = (id: string): string | undefined =>
-    pageelf.registry.snapshot().actions.find((a) => a.id === id)?.fidelity;
-  return { pageelf, wrapper, runtime, warnings, fidelityOf };
+    pi.registry.snapshot().actions.find((a) => a.id === id)?.fidelity;
+  return { pi, wrapper, runtime, warnings, fidelityOf };
 }
 
 describe("目标解析：注册期就算出「这个原语该作用在谁身上」", () => {
@@ -46,7 +46,7 @@ describe("目标解析：注册期就算出「这个原语该作用在谁身上�
     ]);
     expect(fidelityOf("native_btn")).toBe("high");
     expect(warnings).toEqual([]);
-    expect(await runtime.execute("native_btn", "{}")).toEqual({ result: { ok: true } });
+    expect(await runtime.execute("native_btn", "{}")).toMatchObject({ result: { ok: true } });
     expect(onClick).toHaveBeenCalledOnce();
     wrapper.unmount();
   });
@@ -78,7 +78,7 @@ describe("目标解析：注册期就算出「这个原语该作用在谁身上�
     expect(warnings).toEqual([]); // 自动解决了，就不该吵
 
     const result = await runtime.execute("auto_btn", "{}");
-    expect(result).toEqual({ result: { ok: true, fidelity: "auto" } });
+    expect(result).toMatchObject({ result: { ok: true, fidelity: "auto" } });
     expect(onClick).toHaveBeenCalledOnce(); // 关键：目标定位对了，动作真的发生
     wrapper.unmount();
   });

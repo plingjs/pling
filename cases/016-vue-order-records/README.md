@@ -7,8 +7,8 @@
 
 ```bash
 pnpm install
-pnpm --filter @pageelf/case-016-vue-order-records dev     # 打开 /demo/
-pnpm --filter @pageelf/case-016-vue-order-records test    # 51 个用例
+pnpm --filter @plingjs/case-016-vue-order-records dev     # 打开 /demo/
+pnpm --filter @plingjs/case-016-vue-order-records test    # 51 个用例
 ```
 
 右上角控制台里多了一行读数：**模型看到的行数据**（此处 N 条 / 共 42 条）。
@@ -16,7 +16,7 @@ pnpm --filter @pageelf/case-016-vue-order-records test    # 51 个用例
 算出金额最高的是谁（`SO-1042`），把它搜出来，再审批 —— 决策来自数据，动作只负责执行。
 （真模型拿到的是同一份数据：框架把它拼进系统消息的 `<page_data>`。）
 
-## 这一版证明了什么
+## 本案例验证了什么
 
 | 能力 | 对应文件 |
 | --- | --- |
@@ -26,5 +26,4 @@ pnpm --filter @pageelf/case-016-vue-order-records test    # 51 个用例
 | 行数据与行内动作**对称**：`remove@order:SO-1001` ↔ 记录 `SO-1001` | `packages/agent/src/prompt.ts` 的 `renderRecords` |
 | 与作用域同一条裁剪链：列表滚出视口 → 行数据也不进上下文 | 同上 + `v-scope` |
 
-教程：`docs/TUTORIAL.md`；路线图（S2）与回填：`docs/PERCEPTION-01.md`。
-上一版（层叠）见 `cases/015-vue-order-admin-overlay`。
+教程：`docs/TUTORIAL.md`。相关案例：`cases/015-vue-order-admin-overlay`（层叠与遮挡）。

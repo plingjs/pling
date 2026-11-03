@@ -1,0 +1,27 @@
+{
+  "name": "@plingjs/case-028-vue-feedback",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "表单校验与页面反馈（S9a）：提交失败后，v-feedback / ARIA 把字段与原因交给 agent",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "vue": "^3",
+    "@plingjs/vue": "workspace:*"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

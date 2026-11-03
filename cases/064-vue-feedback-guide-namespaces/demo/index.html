@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>反馈与指引命名空间 · Pling</title>
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <p class="eyebrow">PLING · FEEDBACK + GUIDE NAMESPACE</p>
+        <h1>同一条反馈，各归各岛</h1>
+        <p class="lede">
+          两个 Vue 岛使用同一个组件，业务代码都写 <code>required</code> 反馈、
+          <code>focus</code> 指引目标与 <code>submit</code> 动作；适配器的
+          <code>namespace</code> 把它们分别落成完整身份。
+        </p>
+      </header>
+
+      <section class="islands">
+        <div id="left-root"></div>
+        <div id="right-root"></div>
+      </section>
+
+      <div id="inspector-root"></div>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

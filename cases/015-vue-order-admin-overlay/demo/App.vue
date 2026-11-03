@@ -14,15 +14,15 @@
  * 脚本模型（replay）驱动，不联网、不花钱。层叠的取舍见 docs/TUTORIAL.md 与 docs/PERCEPTION-01.md。
  */
 import { ref } from "vue";
-import { AgentDock, usePageelf } from "@pageelf/vue";
-import type { SessionEvent } from "@pageelf/agent";
+import { AgentDock, usePling } from "@plingjs/vue";
+import type { SessionEvent } from "@plingjs/agent";
 import OrderAdmin from "../src/components/OrderAdmin.vue";
 import { recordActivity } from "../src/data/activity";
 import DemoConsole from "./DemoConsole.vue";
 import { pacing } from "./pacing";
 import { createScriptedLlm, tasks } from "./scripted-llm";
 
-const pageelf = usePageelf();
+const pi = usePling();
 
 /** 确认闸门：默认关掉，方便先把闭环跑顺；打开后写动作会停下等你点按钮（danger 永远只批本次）。 */
 const gateEnabled = ref(false);
@@ -35,7 +35,7 @@ const gateEnabled = ref(false);
 const config = { model: "脚本演示（不联网）", minActionIntervalMs: pacing.minActionIntervalMs };
 
 const llm = createScriptedLlm({
-  read: () => (pageelf.registry.snapshot().state.list ?? {}) as Record<string, unknown>,
+  read: () => (pi.registry.snapshot().state.list ?? {}) as Record<string, unknown>,
   stepDelayMs: pacing.stepDelayMs,
 });
 

@@ -1,4 +1,4 @@
-# 案例 015 教程 · 层叠（弹窗打开时，底下的动作不能用）
+# 弹窗层叠：底层动作为何不可用
 
 > 前置：010 已经跑通「业务 + 状态暴露 + agent 闭环」（状态暴露的细节见
 > `cases/010-vue-order-admin-state/docs/TUTORIAL.md`，本案例的业务代码就是它）。
@@ -32,8 +32,8 @@
 
 ```bash
 pnpm install
-pnpm --filter @pageelf/case-015-vue-order-admin-overlay dev     # 打开 /demo/
-pnpm --filter @pageelf/case-015-vue-order-admin-overlay test    # 42 个用例
+pnpm --filter @plingjs/case-015-vue-order-admin-overlay dev     # 打开 /demo/
+pnpm --filter @plingjs/case-015-vue-order-admin-overlay test    # 42 个用例
 ```
 
 业务侧的全部改动只有两处（都在 `src/components/OrderAdmin.vue`）：
@@ -74,7 +74,9 @@ pnpm --filter @pageelf/case-015-vue-order-admin-overlay test    # 42 个用例
 
 `DemoConsole.vue` 里是「模型此刻看到的状态」「存在但不可用的动作」「业务自己的审计日志」——
 **演示脚手架**，不是产品界面也不是业务代码。浮窗（`<AgentDock>`）里两个页签：
-**对话**（默认）与**最近操作**（框架从会话事件流里读出来的动作清单，一次一行，成功 / 失败都在）。
+**对话**（默认，只说人话：执行中是一个「正在执行…」的指示，不刷动作流水）与
+**最近操作**（框架从会话事件流里读出来的账本，一次一行：动作 id / 开发者写的说明 /
+模型填的参数 / 成功 / 失败 / 已拦截）。
 两边看到的是同一批动作：浮窗那份是**框架视角**，`DemoConsole` 里的审计是**业务视角**
 （`recordActivity`，要上报 / 落库就接这里）。
 
@@ -123,7 +125,7 @@ pnpm --filter @pageelf/case-015-vue-order-admin-overlay test    # 42 个用例
 [
   { "id": "approve@order:SO-1042", "description": "审批通过订单 SO-1042",
     "reason": "元素在 inert 子树里，被 <section.admin>禁用" },
-  { "id": "pageelf_reveal_orders", "description": "把页面滚动到「订单列表」区域…",
+  { "id": "pling_reveal_orders", "description": "把页面滚动到「订单列表」区域…",
     "reason": "「订单列表」区域当前已经在视口内，不用滚动" }
 ]
 ```
@@ -133,7 +135,7 @@ pnpm --filter @pageelf/case-015-vue-order-admin-overlay test    # 42 个用例
 - **同形状只留一条**：42 行列表被遮罩盖住时是 126 个动作、126 条一模一样的原因。
   只留一个代表（`approve@order:SO-1042`）+ 总数 `unavailableTotal`，模型照样知道「这一**类**
   动作用不了，因为弹窗开着」。提示层再按形状折叠一次，最终只占几行 token。
-- **框架自己的探索动作也有原因**：`pageelf_reveal_*` 的「区域已经在视口内，不用滚动」
+- **框架自己的探索动作也有原因**：`pling_reveal_*` 的「区域已经在视口内，不用滚动」
   其实是有效信息（告诉模型「这里你已经看全了」）。
 
 ### 4. 活动层：弹窗自己的动作照常可用
@@ -171,10 +173,10 @@ agent：备注已改好。
 | --- | --- |
 | 背景加 `:inert` / `:aria-hidden` | 弹窗打开时的标准做法；框架据此判定底层动作不可用（也可以是 `<dialog>` 的 `showModal()`，它自带 inert 语义） |
 | `v-tool="{ available: () => boolean \| string \| undefined }"` | 业务前置条件；返回字符串 = 不可用 + 原因（见案例 014/015 的 `available` 用法） |
-| `pageelf.scopes.coverOf(el): Element \| null` | 命中测试：谁盖住了它（判不了返回 `null`） |
-| `createPageelf(undefined, { scopes: { hitTest } })` | 注入命中测试：没有 `elementFromPoint` 的环境 / 测试；**注入了就等于声明「这里有布局」** |
+| `pling.scopes.coverOf(el): Element \| null` | 命中测试：谁盖住了它（判不了返回 `null`） |
+| `createPling(undefined, { scopes: { hitTest } })` | 注入命中测试：没有 `elementFromPoint` 的环境 / 测试；**注入了就等于声明「这里有布局」** |
 | `registry.snapshot().unavailable` / `.unavailableTotal` | 存在但此刻不可用的动作（同形状只留一条）与完整数量 |
-| `usePageelf().scopes.isVisible(el)` | 是否落在容器可视区（015 用它做界面高亮，框架不依赖它） |
+| `usePling().scopes.isVisible(el)` | 是否落在容器可视区（015 用它做界面高亮，框架不依赖它） |
 
 ## 已知限制
 

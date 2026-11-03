@@ -1,4 +1,4 @@
-# 008 · 给存量 Vue 业务接入 pageelf（接入教程）
+# 给存量 Vue 业务接入 Pling
 
 > 本教程针对 `cases/008-vue-order-admin`：框架收敛进 `packages/` 之后的第一个**纯业务案例**。
 > 它同时是「如何接入」的说明书——因为这个目录里没有一行框架代码。
@@ -8,8 +8,8 @@
 ### 这个案例在仓库里的位置
 
 ```
-packages/core   @pageelf/core   框架无关内核（注册表 / 原语 / 权限 / 执行流水线 / 循环）
-packages/vue    @pageelf/vue    Vue 适配器（v-tool / v-scope / 目标解析 / 可见性裁剪 / AgentPanel）
+packages/core   @plingjs/core   框架无关内核（注册表 / 原语 / 权限 / 执行流水线 / 循环）
+packages/vue    @plingjs/vue    Vue 适配器（v-tool / v-scope / 目标解析 / 可见性裁剪 / AgentPanel）
 cases/008-…     ← 本案例：只有业务
 archive/001-007 框架收敛前的逐版快照（只读证据）
 ```
@@ -20,7 +20,7 @@ archive/001-007 框架收敛前的逐版快照（只读证据）
 
 一个存量 Vue 业务从零到「agent 能操作它」，需要做的只有三件事：
 
-1. 装 `app.use(pageelf.plugin)`；
+1. 装 `app.use(pling.plugin)`；
 2. 在要暴露的交互元素上写 `v-tool="{ desc }"`；
 3. 用 `v-scope` 把长列表圈起来（可选，但强烈建议）。
 
@@ -29,8 +29,8 @@ archive/001-007 框架收敛前的逐版快照（只读证据）
 ## 快速上手
 
 ```bash
-pnpm --filter @pageelf/case-008-vue-order-admin dev      # 打开 /demo/
-pnpm --filter @pageelf/case-008-vue-order-admin test     # 8 个业务测试
+pnpm --filter @plingjs/case-008-vue-order-admin dev      # 打开 /demo/
+pnpm --filter @plingjs/case-008-vue-order-admin test     # 8 个业务测试
 ```
 
 左栏是业务页面，右栏是 `AgentPanel`：列出「模型此刻能看到的动作」、每个动作的风险等级与保真度，并能逐个执行。滚动左栏的列表，右栏暴露的动作会实时变化。
@@ -41,15 +41,15 @@ pnpm --filter @pageelf/case-008-vue-order-admin test     # 8 个业务测试
 
 ```ts
 // demo/main.ts
-import { createPageelf } from "@pageelf/vue";
+import { createPling } from "@plingjs/vue";
 
-const pageelf = createPageelf({
+const pling = createPling({
   // 注册期告警出口（候选不唯一、找不到目标等）。生产可传 () => {} 静音
   onWarn: (message) => console.warn(message),
 });
 
 const app = createApp(App);
-app.use(pageelf.plugin); // 注册 v-tool / v-scope + provide
+app.use(pling.plugin); // 注册 v-tool / v-scope + provide
 app.mount("#app");
 ```
 
@@ -78,7 +78,7 @@ app.mount("#app");
 </div>
 ```
 
-容器里 42 行 × 2 = 84 个动作，但快照里只有**当前滚到可见区的那部分**。被裁掉的不会被删掉——快照带元信息告诉模型「还有多少没展示」，并自动生成 `pageelf_scroll_orders` 这类探索动作。
+容器里 42 行 × 2 = 84 个动作，但快照里只有**当前滚到可见区的那部分**。被裁掉的不会被删掉——快照带元信息告诉模型「还有多少没展示」，并自动生成 `pling_scroll_orders` 这类探索动作。
 
 业务侧什么都不用做：没有 `setActiveScopes`，没有窗口计算。
 
@@ -123,13 +123,13 @@ app.mount("#app");
 ### 业务侧会用到的全部东西
 
 ```ts
-// @pageelf/vue
-createPageelf(options?)            // { onWarn?: (msg: string) => void }
-usePageelf()                       // → { registry, scopes, plugin, setActiveScopes() }
+// @plingjs/vue
+createPling(options?)            // { onWarn?: (msg: string) => void }
+usePling()                       // → { registry, scopes, plugin, setActiveScopes() }
 AgentPanel                         // 调试面板组件（props: title / policy；事件: @executed；插槽: #compose）
 v-tool / v-scope                   // 两个指令
 
-// @pageelf/core
+// @plingjs/core
 createPolicy(confirm | null)
 createRuntime({ registry, policy, llm, ... })
 ```
@@ -157,7 +157,7 @@ type ScopeValue = string | { id: string; label?: string };
 
 `label` 是给模型看的区域名（出现在快照元信息里）。
 
-### 快照（`pageelf.registry.snapshot()`）
+### 快照（`pling.registry.snapshot()`）
 
 ```ts
 {
@@ -177,4 +177,4 @@ type ScopeValue = string | { id: string; label?: string };
 ## 下一步
 
 - 接真实 LLM 跑通「一句话 → 多步操作 → 完成」的闭环
-- React 适配器：验一遍 `@pageelf/core` 的缝在第二框架上还成不成立
+- React 适配器：验一遍 `@plingjs/core` 的缝在第二框架上还成不成立

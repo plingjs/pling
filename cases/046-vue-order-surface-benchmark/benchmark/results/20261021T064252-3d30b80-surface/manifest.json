@@ -1,0 +1,19 @@
+{
+  "benchmark": "BENCH-01",
+  "fixtureHash": "bench-01.fixture.1",
+  "gitSha": "3d30b80f8b92a9160a65a4a270ae257e9456bd57",
+  "dirty": true,
+  "model": {
+    "provider": "api.deepseek.com",
+    "name": "deepseek-chat",
+    "temperature": 0,
+    "maxTokens": 1024,
+    "maxTurns": 12
+  },
+  "systemPromptHash": "532f15c22b542a12127b9bc368dd71759061a0941956259fca8dbe29b6de0b3a",
+  "arms": [
+    "surface-mcp"
+  ],
+  "taskManifestHash": "3d280cda4244e4b4fea3434e5ef9f16f4f2ebbc7b416acbf2a1978a54148d44b",
+  "startedAt": "2026-10-21T06:40:48.506Z"
+}

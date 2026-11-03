@@ -1,0 +1,24 @@
+{
+  "name": "@plingjs/case-062-mpa-continuity",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MPA 整页导航的会话连续性：两个真实 document 之间接上同一个任务，异常与安全边界可验证",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/core": "workspace:*",
+    "@plingjs/vanilla": "workspace:*"
+  },
+  "devDependencies": {
+    "@plingjs/agent": "workspace:*",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}

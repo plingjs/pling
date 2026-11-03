@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { modelActions } from "../src/model-actions";
 import { createRegistry, DEFAULT_RECORD_LIMITS } from "../src/registry";
 
 /**
@@ -54,6 +55,114 @@ describe("记录：行数据进快照", () => {
     expect(snapshot.recordsTotal).toBe(10);
   });
 
+  it("快照窗口：分页只影响带字段的记录，recordIds 仍覆盖整张活跃列表", () => {
+    const registry = createRegistry({ recordLimits: { maxRecords: 3 } });
+    for (let index = 1; index <= 5; index += 1) registry.declareRecord({ id: `t${index}`, fields: { i: index } });
+
+    const page = registry.snapshot({ recordOffset: 1, recordLimit: 2 });
+    expect(page.records.map((record) => record.id)).toEqual(["t2", "t3"]);
+    expect(page.recordsTotal).toBe(5);
+    expect(page.recordIds).toEqual(["t1", "t2", "t3", "t4", "t5"]);
+
+    const picked = registry.snapshot({ recordIds: ["t5", "missing"] });
+    expect(picked.records.map((record) => record.id)).toEqual(["t5"]);
+    expect(picked.recordsTotal).toBe(5);
+  });
+
+  it("记录 id 索引不受字段条数上限影响：长列表的每一行都能被行内动作引用", () => {
+    const registry = createRegistry({ recordLimits: { maxRecords: 3, maxRecordIds: 100 } });
+    for (let index = 1; index <= 10; index += 1) {
+      registry.declareRecord({ id: `SO-100${index}`, fields: { i: index } });
+    }
+
+    const snapshot = registry.snapshot();
+    expect(snapshot.records.map((record) => record.id)).toEqual(["SO-1001", "SO-1002", "SO-1003"]);
+    expect(snapshot.recordsTotal).toBe(10);
+    expect(snapshot.recordIds).toEqual(Array.from({ length: 10 }, (_, index) => `SO-100${index + 1}`));
+    expect(snapshot.recordIdsTotal).toBe(10);
+  });
+
+  it("视口外的行内动作单独收进 offscreenRecordActions：不混进可见清单，但保留可执行身份", () => {
+    const registry = createRegistry();
+    const visible = new Set(["SO-1001"]);
+    for (const id of ["SO-1001", "SO-1002", "SO-1003"]) {
+      registry.declareRecord({ id, scope: "orders", fields: { id } });
+      registry.bind({
+        descriptor: {
+          id: `remove@order:${id}`,
+          primitive: "click",
+          description: `删除订单 ${id}`,
+          kind: "danger",
+          scope: "orders",
+        },
+        isAvailable: () => true,
+        isVisible: () => visible.has(id),
+        run: async () => {},
+      });
+    }
+    registry.setActiveScopes(["orders"]);
+
+    const snapshot = registry.snapshot();
+    expect(snapshot.actions.map((action) => action.id)).toEqual(["remove@order:SO-1001"]);
+    expect(snapshot.offscreenRecordActions.map((action) => action.id)).toEqual([
+      "remove@order:SO-1002",
+      "remove@order:SO-1003",
+    ]);
+    expect(snapshot.offscreenRecordActions.every((action) => action.offscreen)).toBe(true);
+    expect(snapshot.recordIds).toEqual(["SO-1001", "SO-1002", "SO-1003"]);
+    expect(snapshot.total).toBe(3); // 不可见的行仍然计入总数，不会被误认为「只有一条」
+  });
+
+  it("折叠模板说明用 {record} 替换首行身份，筛选改变首行时语义不变", () => {
+    const registry = createRegistry();
+    for (const id of ["SO-1001", "SO-1002"]) {
+      registry.declareRecord({ id, scope: "orders", fields: { id } });
+      registry.bind({
+        descriptor: {
+          id: `remove@order:${id}`,
+          primitive: "click",
+          description: `删除订单 ${id}`,
+          kind: "danger",
+          scope: "orders",
+        },
+        isAvailable: () => true,
+        run: async () => {},
+      });
+    }
+    registry.setActiveScopes(["orders"]);
+
+    const [capability] = modelActions(registry.snapshot());
+    expect(capability?.type).toBe("fold");
+    if (capability?.type === "fold") {
+      expect(capability.folded.description).toBe("删除订单 {record}");
+    }
+  });
+
+  it("折叠模板保留声明语言的引号风格", () => {
+    const registry = createRegistry();
+    for (const id of ["t1", "t2"]) {
+      registry.declareRecord({ id, scope: "todo", fields: { text: id } });
+      registry.bind({
+        descriptor: {
+          id: `delete@${id}`,
+          primitive: "click",
+          description: `Permanently delete “${id}”.`,
+          kind: "danger",
+          scope: "todo",
+        },
+        isAvailable: () => true,
+        run: async () => {},
+      });
+    }
+    registry.setActiveScopes(["todo"]);
+
+    const [capability] = modelActions(registry.snapshot());
+    expect(capability?.type).toBe("fold");
+    if (capability?.type === "fold") {
+      expect(capability.folded.description).toBe("Permanently delete “{record}”.");
+    }
+  });
+
   it("作用域：区域不活跃 → 这行数据不进快照，但计入总数；激活后进来", () => {
     const registry = createRegistry();
     registry.declareRecord({ id: "r1", scope: "orders", fields: { a: 1 } });
@@ -81,6 +190,19 @@ describe("记录：行数据进快照", () => {
     expect(registry.snapshot().records.map((record) => record.id)).toEqual(["dup"]);
   });
 
+  it("重复 id：前一份注销后，后一份接棒（master-detail 的常见写法）", () => {
+    const registry = createRegistry();
+    const unbindRow = registry.declareRecord({ id: "t1", fields: { 在哪: "列表行" } });
+    registry.declareRecord({ id: "t1", fields: { 在哪: "详情区" } });
+
+    expect(registry.snapshot().records[0]!.fields.在哪).toBe("列表行");
+    expect(registry.snapshot().recordsTotal).toBe(1);
+
+    unbindRow(); // 行被归档 / 删除：详情区那份接管，记录不会凭空消失
+    expect(registry.snapshot().records[0]!.fields.在哪).toBe("详情区");
+    expect(registry.snapshot().recordsTotal).toBe(1);
+  });
+
   it("字段读不出来也不能把快照搞崩（一行的 getter 抛异常只影响这一行）", () => {
     const registry = createRegistry();
     const boom: Record<string, unknown> = {};
@@ -93,7 +215,34 @@ describe("记录：行数据进快照", () => {
     registry.declareRecord({ id: "r1", fields: boom });
 
     expect(() => registry.snapshot()).not.toThrow();
-    expect(registry.snapshot().records[0]!.fields).toEqual({ "（读取失败）": "读不动" });
+    expect(registry.snapshot().records[0]!.fields).toEqual({ "(read failed)": "读不动" });
+  });
+
+  it("顺序：适配器报了「页面位置」就按它排（登记顺序会被 Vue 的批量挂载打乱）", () => {
+    const registry = createRegistry();
+    // 倒着登记（Vue 实测就是这样）：t3、t2、t1
+    registry.declareRecord({ id: "t3", fields: {}, order: () => 2 });
+    registry.declareRecord({ id: "t2", fields: {}, order: () => 1 });
+    registry.declareRecord({ id: "t1", fields: {}, order: () => 0 });
+
+    expect(registry.snapshot().records.map((record) => record.id)).toEqual(["t1", "t2", "t3"]);
+  });
+
+  it("报不出位置的排在最后（信息不全时宁可不动它，也别把它塞到最前面）", () => {
+    const registry = createRegistry();
+    registry.declareRecord({ id: "unknown", fields: {}, order: () => undefined });
+    registry.declareRecord({ id: "b", fields: {}, order: () => 1 });
+    registry.declareRecord({ id: "a", fields: {}, order: () => 0 });
+
+    expect(registry.snapshot().records.map((record) => record.id)).toEqual(["a", "b", "unknown"]);
+  });
+
+  it("没人报位置时保持登记顺序（老页面一行不改，行为不变）", () => {
+    const registry = createRegistry();
+    registry.declareRecord({ id: "b", fields: {} });
+    registry.declareRecord({ id: "a", fields: {} });
+
+    expect(registry.snapshot().records.map((record) => record.id)).toEqual(["b", "a"]);
   });
 
   it("声明 / 注销都会通知（面板与快照跟着刷新）", () => {

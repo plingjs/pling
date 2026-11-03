@@ -9,7 +9,7 @@
  * 状态暴露的取舍见 docs/STATE-01.md，动手教程见 docs/TUTORIAL.md。
  */
 import { computed, onUnmounted, ref } from "vue";
-import { createPolicy } from "@pageelf/core";
+import { createPolicy } from "@plingjs/core";
 import {
   Telemetry,
   autoApprove,
@@ -19,12 +19,12 @@ import {
   type PendingApproval,
   type ReplayTurn,
   type SessionEvent,
-} from "@pageelf/agent";
-import { AgentChat, usePageelf } from "@pageelf/vue";
+} from "@plingjs/agent";
+import { AgentChat, usePling } from "@plingjs/vue";
 import OrderAdmin from "../src/components/OrderAdmin.vue";
 import { activity, recordActivity } from "../src/data/activity";
 
-const pageelf = usePageelf();
+const pi = usePling();
 
 /**
  * 确认闸门。**默认关掉**，方便先把闭环跑顺、少点几下；
@@ -192,7 +192,7 @@ function findTask(text: string): DemoTurn | null {
  * `<page_data>`（框架拼的，见 packages/agent/src/prompt.ts）。
  */
 function currentState(): Record<string, unknown> {
-  return (pageelf.registry.snapshot().state.list ?? {}) as Record<string, unknown>;
+  return (pi.registry.snapshot().state.list ?? {}) as Record<string, unknown>;
 }
 
 /** 输入里提到的订单号（`SO-1001` 这种） */
@@ -240,7 +240,7 @@ async function runScript(turns: ReplayTurn[], input: string): Promise<void> {
 
   session = createLocalSession({
     id: "demo",
-    registry: pageelf.registry,
+    registry: pi.registry,
     policy,
     llm: createReplayLlm(turns),
     telemetry,
@@ -299,7 +299,7 @@ const auditCount = computed(() => activity.filter((entry) => entry.id.startsWith
 
 /** 状态也不是响应式对象：靠注册表的变更信号把「模型看到的那份状态」接进依赖追踪 */
 const stateTick = ref(0);
-const offState = pageelf.registry.onChange(() => {
+const offState = pi.registry.onChange(() => {
   stateTick.value += 1;
 });
 onUnmounted(offState);
@@ -307,7 +307,7 @@ onUnmounted(offState);
 /** 展示给开发者看：和模型系统消息里 <page_data> 的内容是同一份 */
 const stateJson = computed(() => {
   void stateTick.value;
-  return JSON.stringify(pageelf.registry.snapshot().state);
+  return JSON.stringify(pi.registry.snapshot().state);
 });
 </script>
 
@@ -340,7 +340,7 @@ const stateJson = computed(() => {
       </div>
 
       <!--
-        问答入口来自框架（@pageelf/vue），纯展示：事件流与确认回复都由业务侧接线。
+        问答入口来自框架（@plingjs/vue），纯展示：事件流与确认回复都由业务侧接线。
         它不认识任何业务，也不需要知道循环跑在浏览器还是服务端。
       -->
       <AgentChat

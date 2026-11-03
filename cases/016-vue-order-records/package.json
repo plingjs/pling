@@ -1,5 +1,5 @@
 {
-  "name": "@pageelf/case-016-vue-order-records",
+  "name": "@plingjs/case-016-vue-order-records",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -11,9 +11,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@pageelf/agent": "workspace:*",
-    "@pageelf/core": "workspace:*",
-    "@pageelf/vue": "workspace:*",
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "@plingjs/vue": "workspace:*",
     "vue": "^3"
   },
   "devDependencies": {

@@ -7,7 +7,7 @@
  *
  * 单独放在这个文件里，是为了让它**可测**（`test/demo-args.test.ts`）。
  */
-import type { ReplayTurn } from "@pageelf/agent";
+import type { ReplayTurn } from "@plingjs/agent";
 
 /** 输入里提到的订单号（`SO-1001` 这种） */
 export const ORDER_ID = /SO-\d+/i;

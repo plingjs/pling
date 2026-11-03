@@ -32,9 +32,9 @@ Pinia / Vuex 看起来可以一键倒出来，但：
 - 契约稳定性：store 结构一改，模型的世界观跟着变，提示词与评测全部失效；
 - 语义缺失：`{ items: [...] }` 不如 `{ items: 3, total: 99 }` 可读。
 
-所以主路径是**手写视图**（`useAgentState(key, read, options)`），
-Pinia / Vuex 用同一个 API 接（`() => ({ items: cart.items.length, total: cart.total })`），
-一等公民适配器留待有真实需求再谈。
+所以主路径始终是**显式视图**：`useAgentState(key, read, options)` 接受任意读取函数；
+store 场景再加一层短写法 `useAgentStoreState(key, store, fields | selector, options)`。
+后者只省掉闭包，不改变“白名单 + 只读 + 每轮重算”的契约。
 
 ### 2.2 有界序列化的阈值
 
@@ -67,12 +67,12 @@ store 结构一改模型世界观就失效。「该让 agent 知道哪几个值�
 | --- | --- | --- |
 | core | `state.ts` | `sanitizeState()`：有界、JSON 合法、抗循环引用 |
 | core | `registry.ts` | `expose()` 进快照；读失败只影响那一组；`snapshot.stateViews` 带说明给人看 |
-| vue | `state.ts` | `useAgentState()`：一行声明、按需取值、`onScopeDispose` 注销 |
+| vue | `state.ts` | `useAgentState()`：一行声明、按需取值、`onScopeDispose` 注销，并返回手动注销函数；`useAgentStoreState()`：Pinia / Vuex 的字段白名单 + selector 逃生口 |
 | vue | `components/AgentPanel.vue` | 给开发者看「模型此刻还看到了什么」；没有暴露时提示怎么加 |
 | agent | `prompt.ts` | `renderState()`：字符预算 + 「还有几组没显示」 |
 
 顺带收敛了一处历史包袱：`packages/vue/src/adapter.ts`（001 时代）自带另一个注入 key，
-和主路径的 `PAGEELF_KEY` 不是同一个 symbol，两套插件不能混用。现在它是主路径之上的**兼容薄壳**，
+和主路径的 `PLING_KEY` 不是同一个 symbol，两套插件不能混用。现在它是主路径之上的**兼容薄壳**，
 共用同一个 key —— 状态暴露的入口只有一处实现。
 
 ## 4. 验收（案例 010）
@@ -83,6 +83,9 @@ store 结构一改模型世界观就失效。「该让 agent 知道哪几个值�
   `packages/agent`（4 个：进 `<page_data>` / 超预算少放几组 / 可整段关闭）。
 - 升级路径（`packages/vue/test/app-level-exposure.test.ts`）：`app.runWithContext()` 里一次性暴露 store 视图，
   **业务组件零改动** —— 这是给旧项目准备的入口。
+- store 适配（`packages/vue/test/state.test.ts` + `cases/039-vue-store-state`）：Pinia 字段直接读 store，
+  Vuex 先读 `state` 再读 `getters`；字段数组拼错在接入期报错；selector 可改名 / 换算 / 嵌套；
+  组件卸载或手动调用返回的 `off()` 都能注销。
 - 端到端（`cases/010/test/state-exposure.test.ts`）：**直接翻喂给模型的 system 消息**——
   第一轮 `query:"" / shown:42`，搜索之后第二轮 `query:"SO-1007" / shown:1`。
 - 浏览器实测：筛成待审批后读数变 `status:"pending" / shown:14`；问状态答对；
@@ -90,10 +93,13 @@ store 结构一改模型世界观就失效。「该让 agent 知道哪几个值�
 
 ## 5. 未做 / 后续
 
-1. **`description` 没进模型上下文**：目前只给人看（面板）。要不要给它一个 token 预算、让模型也读到，待定。
+1. **`description` 已进入模型上下文，但受同一字符预算约束**：`renderState()` 会为已显示的状态组附加说明，
+   单条超长时截到 160 字符；预算不足时从后往前省略说明并明确写出剩余条数。它仍然只是数据说明，
+   不是控制指令。
 2. **状态变化不主动唤醒模型**：只影响下一轮快照。若要做「状态一变就提醒」，得先解决通知风暴。
 3. **写入型状态的确认粒度**：`v-tool` 已经覆盖，但如果将来出现「状态即动作」（如 `select` 直接改 store），
    权限模型要重新对一遍。
-4. **Pinia / Vuex 一等公民适配器**：等真实需求（比如「一键暴露 store 的 N 个 getter 并自动生成说明」）。
+4. ~~**Pinia / Vuex 一等公民适配器**~~ → **已补轻量适配**（039）：`useAgentStoreState()` 支持字段白名单与 selector；
+   刻意不提供“整仓倒出”。自动读取 store schema / 自动生成说明仍不做。
 5. **敏感字段**：`sanitizeState` 不管数据敏感性，只做形状与长度约束。要防泄漏得靠开发者不写进 `read()`，
    或者将来加一层 key 白名单 / 脱敏钩子。

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Llm } from "@pageelf/core";
+import type { Llm } from "@plingjs/core";
 import { createLocalSession } from "../src/session";
 import { allowAll, makeRegistry, noSettle, ofType } from "./helpers";
 
@@ -31,7 +31,7 @@ describe("会话：串行与取消", () => {
     const pending = session.send("跑");
     session.cancel();
 
-    expect(await pending).toBe("（已取消）");
+    expect(await pending).toBe("(Cancelled)");
     expect(ofType(session.events(), "cancelled")).toHaveLength(1);
     expect(session.status()).toBe("cancelled");
   });
@@ -71,7 +71,7 @@ describe("会话：串行与取消", () => {
     };
     const session = createLocalSession({ registry: registry(), policy: allowAll, llm, settle: noSettle });
 
-    await expect(session.send("一")).resolves.toContain("模型调用失败");
+    await expect(session.send("一")).resolves.toContain("Model call failed");
     await expect(session.send("二")).resolves.toBe("恢复了");
   });
 });

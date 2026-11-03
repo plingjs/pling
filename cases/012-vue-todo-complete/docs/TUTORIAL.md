@@ -1,6 +1,6 @@
-# 案例 012 教程 · 完整版 Todo（基线：纯 Vue + 本地 state）
+# 完整版 Todo：纯 Vue 与本地状态
 
-> 这是一个**对照组**。前面 008–011 都在证明「接入 pageelf 之后能干什么」，
+> 这是一个**对照组**。前面 008–011 都在证明「接入 Pling 之后能干什么」，
 > 012 反过来：先放下一个正常、完整、开发者愿意维护的 Vue 应用，业务组件一行框架代码都不加；
 > 需要能力时**在外面加一层**（目前是纯聊天的 agent 入口），业务侧改动 = 0。
 > 后面要讨论「接入该加什么、API 该长什么样、会不会显得啰嗦」时，以它为参照物。
@@ -27,8 +27,8 @@
 
 ```bash
 pnpm install
-pnpm --filter @pageelf/case-012-vue-todo-complete dev     # 打开 /demo/
-pnpm --filter @pageelf/case-012-vue-todo-complete test    # 56 个用例
+pnpm --filter @plingjs/case-012-vue-todo-complete dev     # 打开 /demo/
+pnpm --filter @plingjs/case-012-vue-todo-complete test    # 56 个用例
 ```
 
 想让右下角的聊天真的能答话：
@@ -110,7 +110,7 @@ const { counts, visible } = todos;   // 解构出来的是 ref，模板里直接
 
 ### 4. 持久化
 
-写 `localStorage`，键是 `pageelf:case-012:todos`；读的时候做三件事：
+写 `localStorage`，键是 `pling:case-012:todos`；读的时候做三件事：
 
 1. 解析失败 / 不是数组 / 空数组 → 用内置演示数据（不让一条坏数据把页面搞成空白）；
 2. 写入失败（无痕模式、配额满）→ 静默降级，页面照常可用；
@@ -388,7 +388,7 @@ const todos = useTodos()      // 子组件：拿不到会明确抛错，不会�
 - **没有后端**：纯本地，换设备就没了。
 - **优先级只有三档且没有排序语义**：色条 + 下拉，不参与列表排序。
 - **聊天没有页面能力**：它不能替你加一条待办，也不该声称做了。这正是刻意的分界 ——
-  纯聊天只证明「不碰业务也能接上模型」；要让 agent 真的动手，得有下一版的元素级声明。
+  纯聊天只证明「不碰业务也能接上模型」；要让 agent 操作页面，还需要元素级动作声明。
 - **聊天不落盘**：刷新即丢（会话在内存里）；也没有跨会话记忆。
 - **`VITE_*` 会进浏览器包**：`.env.local` 里的密钥对访问者可见。测试期直连可以接受，
   正式上线走薄 Node 层（`baseUrl` 用相对路径），密钥留在服务端。

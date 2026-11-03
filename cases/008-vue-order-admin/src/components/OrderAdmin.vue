@@ -2,12 +2,12 @@
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { activity, recordActivity } from "../data/activity";
 import { makeOrders, STATUS_LABEL, STATUS_OPTIONS, type Order } from "../data/orders";
-import { usePageelf } from "@pageelf/vue";
+import { usePling } from "@plingjs/vue";
 import ExportMenu from "./ExportMenu.vue";
 import SortToggle from "./SortToggle.vue";
 import StatusSelect from "./StatusSelect.vue";
 
-const pageelf = usePageelf();
+const pi = usePling();
 
 const orders = ref<Order[]>(makeOrders());
 const query = ref("");
@@ -58,14 +58,14 @@ function syncVisible(): void {
   const next = new Set<string>();
   wrap.value?.querySelectorAll<HTMLElement>("tr[data-order]").forEach((row) => {
     const button = row.querySelector("button");
-    if (button && pageelf.scopes.isVisible(button)) next.add(row.dataset.order!);
+    if (button && pi.scopes.isVisible(button)) next.add(row.dataset.order!);
   });
   visibleIds.value = next;
 }
 let off: (() => void) | null = null;
 onMounted(() => {
   syncVisible();
-  off = pageelf.scopes.onChange(syncVisible);
+  off = pi.scopes.onChange(syncVisible);
 });
 onUnmounted(() => off?.());
 </script>

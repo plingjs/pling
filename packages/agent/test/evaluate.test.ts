@@ -3,7 +3,7 @@ import { runEvaluation, formatReport, type EvalCase } from "../src/evaluate";
 import { HookRegistry } from "../src/hooks";
 import { createAgentLoop } from "../src/loop";
 import { createReplayLlm, type ReplayTurn } from "../src/replay";
-import { allowAll, makeRegistry, noSettle } from "./helpers";
+import { allowAll, collectEvents, makeRegistry, noSettle } from "./helpers";
 
 function harness(turns: readonly ReplayTurn[], actions: readonly { id: string; kind?: "read" | "write" | "danger" }[]) {
   const hooks = new HookRegistry();
@@ -105,5 +105,72 @@ describe("评测", () => {
     hooks.addPreToolUse(seen);
     await loop.run("再跑一次");
     expect(seen).toHaveBeenCalledTimes(1);
+  });
+
+  it("verify 检查真实业务状态，失败原因会进报告", async () => {
+    const { hooks, loop } = harness([{ calls: [{ tool: "a" }] }, { content: "做完了" }], [{ id: "a" }]);
+    let state = 0;
+
+    const report = await runEvaluation({
+      run: (input) => loop.run(input),
+      hooks,
+      cases: [
+        { name: "状态成立", input: "甲", verify: () => state === 1 },
+        { name: "状态没发生", input: "乙", verify: () => state === 2 },
+      ],
+      reset: () => {
+        state = 1;
+      },
+    });
+
+    expect(report.passed).toBe(1);
+    expect(report.failed).toBe(1);
+    expect(report.results[1]!.failures).toContain("业务状态不符合预期（verify 返回 false）");
+    expect(formatReport(report)).toContain("业务状态不符合预期");
+  });
+
+  it("maxToolErrors 把「一路试错撞到答案」判成失败，measure 的读数进入报告", async () => {
+    const hooks = new HookRegistry();
+    const { events, onEvent } = collectEvents();
+    const loop = createAgentLoop({
+      registry: makeRegistry([]),
+      policy: allowAll,
+      llm: createReplayLlm([{ calls: [{ tool: "missing" }] }, { content: "完成" }]),
+      hooks,
+      settle: noSettle,
+      onEvent,
+    });
+
+    const report = await runEvaluation({
+      run: (input) => loop.run(input),
+      hooks,
+      cases: [{ input: "甲", maxToolErrors: 0 }],
+      events: () => events,
+      measure: () => ({ turns: 2, llmCalls: 2 }),
+    });
+
+    expect(report.passed).toBe(0);
+    expect(report.results[0]).toMatchObject({ toolErrors: 1, metrics: { turns: 2, llmCalls: 2 } });
+    expect(report.results[0]!.failures[0]).toContain("超过上限 0");
+  });
+
+  it("reset 可以是异步的，并且每条用例开始前都等它完成", async () => {
+    const { hooks, loop } = harness([{ content: "一" }, { content: "二" }], [{ id: "a" }]);
+    const order: string[] = [];
+
+    await runEvaluation({
+      run: async (input) => {
+        order.push(`run:${input}`);
+        return loop.run(input);
+      },
+      hooks,
+      cases: [{ input: "甲" }, { input: "乙" }],
+      reset: async () => {
+        await Promise.resolve();
+        order.push("reset");
+      },
+    });
+
+    expect(order).toEqual(["reset", "run:甲", "reset", "run:乙"]);
   });
 });

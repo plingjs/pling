@@ -1,0 +1,27 @@
+{
+  "name": "@plingjs/case-019-vue-todo-evidence",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "业务案例：完整版 Todo + 变更证据（S3：执行前后 diff，随成功回执与「最近操作」一起给出）",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite --config ./vite.config.ts --open /demo/",
+    "build": "vite build --config ./vite.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/agent": "workspace:*",
+    "@plingjs/core": "workspace:*",
+    "vue": "^3",
+    "@plingjs/vue": "workspace:*"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2"
+  }
+}
