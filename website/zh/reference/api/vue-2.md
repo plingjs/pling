@@ -16,9 +16,9 @@ Vue 2.7 适配器沿用 DOM 运行时，提供指令与共享的 DOM 问答入�
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/vue2` | vue ^2.7.0 | `0.1.0-alpha.4` |
+| `@plingjs/vue2` | vue ^2.7.0 | `0.1.0-alpha.5` |
 
-当前包版本为 `0.1.0-alpha.4`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0-alpha.5`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
 
 ## 最小示例
 
@@ -1175,6 +1175,7 @@ pling.dock(options?: VanillaDockOptions): VanillaDock
 | `navigate` | `(href: string) => void` | 否 | `window.location.replace` | 任务完成后的导航实现。 |
 | `surfaceId` | `string` | 否 | `"dock"` | 注册到任务路由的界面 id，使 `pling.ask({ surface })` 能定位这个浮窗。 |
 | `layout` | `"dock" \| "sidebar" \| "inline"` | 否 | `"dock"` | 浮动角落、贴边侧边栏，或固定在页面中的常驻面板。 |
+| `sidebarMode` | `"overlay" \| "fused"` | 否 | `"overlay"` | 侧栏覆盖页面，或作为应用栅格的一列参与布局。仅对 `layout="sidebar"` 生效。 |
 | `side` | `"left" \| "right"` | 否 | `"right"` | 侧边栏模式下的贴边方向。 |
 | `launcherPlacement` | `"bottom" \| "center"` | 否 | `"bottom"` | 侧边栏收起后启动按钮的位置。 |
 | `launcherLabel` | `string` | 否 | — | 收起状态启动按钮的自定义文案。 |
@@ -1213,10 +1214,10 @@ dock.destroy();
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
+| `@plingjs/vue` | `0.1.0-alpha.5` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.5` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.5` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.5` | — |
 
 | 项目 | 值 |
 | --- | --- |

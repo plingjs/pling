@@ -218,7 +218,7 @@ try {
   });
   const response = await fetch(new URL("/health", running.baseUrl));
   const health = await response.json();
-  if (!response.ok || health.service !== "pling-surface-gateway" || health.version !== "0.1.0-alpha.4") {
+  if (!response.ok || health.service !== "pling-surface-gateway" || health.version !== "0.1.0-alpha.5") {
     throw new Error("surface-gateway CLI health check failed: " + response.status + " " + JSON.stringify(health));
   }
 } finally {
@@ -274,7 +274,7 @@ await writeFile(
 );
 await writeFile(
   join(vue2App, "pnpm-workspace.yaml"),
-  `overrides:\n  "@plingjs/core": "file:${tarballs["@plingjs/core"]}"\n  "@plingjs/ui": "file:${tarballs["@plingjs/ui"]}"\n  "@plingjs/dom": "file:${tarballs["@plingjs/dom"]}"\n  "@plingjs/agent": "file:${tarballs["@plingjs/agent"]}"\n  "@plingjs/vanilla": "file:${tarballs["@plingjs/vanilla"]}"\n`,
+  `overrides:\n  "@plingjs/core": "file:${tarballs["@plingjs/core"]}"\n  "@plingjs/ui": "file:${tarballs["@plingjs/ui"]}"\n  "@plingjs/dom": "file:${tarballs["@plingjs/dom"]}"\n  "@plingjs/surface": "file:${tarballs["@plingjs/surface"]}"\n  "@plingjs/surface-browser": "file:${tarballs["@plingjs/surface-browser"]}"\n  "@plingjs/agent": "file:${tarballs["@plingjs/agent"]}"\n  "@plingjs/vanilla": "file:${tarballs["@plingjs/vanilla"]}"\n`,
 );
 await writeFile(
   join(vue2App, "vite.config.mjs"),

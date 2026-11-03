@@ -51,6 +51,27 @@ describe("Vanilla dock placement parity", () => {
     pling.destroy();
   });
 
+  it("supports an overlay or fused sidebar with the same dock runtime", () => {
+    const pling = createPling({ onWarn: () => {} });
+    const overlay = pling.dock({ layout: "sidebar", defaultOpen: true });
+    expect(overlay.element.dataset.sidebarMode).toBe("overlay");
+    expect(overlay.element.classList).not.toContain("pling-dock--fused");
+    overlay.destroy();
+
+    const fused = pling.dock({
+      layout: "sidebar",
+      sidebarMode: "fused",
+      side: "left",
+      defaultOpen: true,
+    });
+    expect(fused.element.dataset.sidebarMode).toBe("fused");
+    expect(fused.element.classList).toContain("pling-dock--fused");
+    expect(fused.element.classList).toContain("pling-dock--left");
+    expect(fused.element.querySelector(".pling-dock__panel")).not.toBeNull();
+    fused.destroy();
+    pling.destroy();
+  });
+
   it("keeps inline chat permanently visible, mounted in place, with no launcher or collapse control", () => {
     const mount = document.createElement("aside");
     document.body.append(mount);

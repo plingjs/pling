@@ -1123,7 +1123,7 @@ export function createPling(
         descriptor: {
           id: revealId,
           primitive: "scroll",
-          description: `Scroll the page to the "${label}" region (use when the region is outside the viewport)`,
+          description: ui.t("scroll.reveal", { label }),
           kind: "read",
         },
         isAvailable: () =>
@@ -1148,7 +1148,7 @@ export function createPling(
         descriptor: {
           id: scrollId,
           primitive: "scroll",
-          description: `Scroll inside the "${label}" region to reveal more content`,
+          description: ui.t("scroll.inside", { label }),
           kind: "read",
           params: {
             type: "object",
@@ -1156,7 +1156,7 @@ export function createPling(
               direction: {
                 type: "string",
                 enum: ["next", "prev"],
-                description: "Scroll direction; defaults to next (forward / down)",
+                description: ui.t("scroll.direction"),
               },
             },
             required: [],

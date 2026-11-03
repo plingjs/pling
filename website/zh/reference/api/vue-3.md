@@ -16,9 +16,9 @@ Vue 3 的完整 API：应用初始化、指令、组合式函数、组件，以�
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/vue` | vue ^3 | `0.1.0-alpha.4` |
+| `@plingjs/vue` | vue ^3 | `0.1.0-alpha.5` |
 
-当前包版本为 `0.1.0-alpha.4`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0-alpha.5`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
 
 ## 最小示例
 
@@ -1449,6 +1449,7 @@ createPling({
 | `registry` | `Registry` | 否 | — | 要操作的注册表。默认使用注入的 Pling 注册表。 |
 | `navigate` | `(href: string) => void` | 否 | — | 任务完成后的导航实现。默认调用 `window.location.replace`。 |
 | `layout` | `"dock" \| "sidebar"` | 否 | `"dock"` | 浮动角落布局或视口侧边栏。 |
+| `sidebarMode` | `"overlay" \| "fused"` | 否 | `"overlay"` | 侧栏覆盖页面，或作为应用栅格的一列参与布局。仅对 `layout="sidebar"` 生效。 |
 | `side` | `"left" \| "right"` | 否 | `"right"` | 侧边栏模式下的贴边方向。 |
 | `launcherPlacement` | `"bottom" \| "center"` | 否 | `"bottom"` | 侧边栏收起后启动按钮的位置。 |
 | `launcherLabel` | `string` | 否 | — | 收起状态启动按钮的自定义文案。 |
@@ -2086,10 +2087,10 @@ console.log(report.coveragePercent, report.targets);
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
+| `@plingjs/vue` | `0.1.0-alpha.5` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.5` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.5` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.5` | — |
 
 | 项目 | 值 |
 | --- | --- |

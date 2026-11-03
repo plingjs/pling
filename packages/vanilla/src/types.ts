@@ -165,6 +165,8 @@ export interface VanillaDockOptions {
   surfaceId?: string;
   /** `dock` floats, `sidebar` pins to a viewport edge, and `inline` belongs to its mount element. */
   layout?: "dock" | "sidebar" | "inline";
+  /** `overlay` keeps a sidebar above the page; `fused` makes it a normal grid column. */
+  sidebarMode?: "overlay" | "fused";
   side?: "left" | "right";
   launcherPlacement?: "bottom" | "center";
   /** Custom label for the closed launcher. */

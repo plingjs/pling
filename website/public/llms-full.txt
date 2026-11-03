@@ -8277,20 +8277,24 @@ pnpm add react-router-dom
 
 The entry point wraps the app in `BrowserRouter`; the Pling provider remains outside it:
 
-```tsx{4,9-11}
+```tsx{4,10,14}
 import { BrowserRouter } from "react-router-dom";
 import { createPling, PlingProvider } from "@plingjs/react";
+
+const routerBase = import.meta.env.BASE_URL.replace(/\/$/, "") || "/";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <PlingProvider pling={pling}>
-      <BrowserRouter>
+      <BrowserRouter basename={routerBase}>
         <App locale={locale} />
       </BrowserRouter>
     </PlingProvider>
   </StrictMode>,
 );
 ```
+
+Vite injects `BASE_URL` from the deployment path. It is `/` at a site root and keeps the prefix for `/app/` or a chapter preview. Without that `basename`, `BrowserRouter` cannot match `/tasks` below the prefix, and the page renders its shell without routed content.
 
 The route table maps URL shapes to page components:
 
@@ -8399,7 +8403,9 @@ return (
     <Link
       ref={openRef}
       className="task__body"
-      to={`/tasks/${task.id}?from=tasks`}
+      to={locale === "zh"
+        ? `/tasks/${task.id}?from=tasks&lang=zh`
+        : `/tasks/${task.id}?from=tasks`}
     >
       {task.text}
     </Link>
@@ -8408,6 +8414,8 @@ return (
 ```
 
 The model sees the folded row action `open(record)`. After selecting `t1`, it executes `open@t1`. The executor clicks the real link, React Router completes navigation, and the next snapshot is rebuilt from the new route and the declarations on the new page.
+
+The fixture also preserves the tutorial language query so the interface does not switch languages after navigation. Page identity still reads only `from` from `queryKeys`; keep your application's real business queries, and do not treat the fixture's `lang` parameter as a Pling option.
 
 This still passes through the same boundary as a user click:
 
@@ -8549,13 +8557,14 @@ The important shared property is that changing the shell does not recreate the r
 
 ## Floating dock and sidebar
 
-The example keeps the floating entrance and also allows an edge sidebar:
+The example keeps the floating entrance and also allows an edge sidebar. The sidebar can either `overlay` the page or use `fused` mode to become a grid column:
 
 ```tsx{4-8}
 <AgentDock
   title={copy.dockTitle}
   debug={{ maxCalls: 8 }}
   layout={layout}
+  sidebarMode={sidebarMode}
   side={side}
   launcherPlacement={launcherPlacement}
   launcherLabel={copy.launcherText}
@@ -8568,12 +8577,37 @@ The placement props are:
 | Prop | Values | Effect |
 | --- | --- | --- |
 | `layout` | `"dock"` / `"sidebar"` | A floating corner or a viewport-edge work surface |
+| `sidebarMode` | `"overlay"` / `"fused"` | Cover the page or join its grid |
 | `side` | `"right"` / `"left"` | Which viewport edge the sidebar uses |
 | `launcherPlacement` | `"bottom"` / `"center"` | A bottom-corner launcher or a centered edge tab while collapsed |
 | `launcherLabel` | string | Copy for the collapsed launcher; defaults to the localized “Ask Pling” |
 | `surfaceId` | string | Stable task-routing identifier; defaults to `"dock"` |
 
-`side`, `launcherPlacement`, and `launcherLabel` only apply to the sidebar layout. The default dock ignores those placement details. Layout can follow a user preference or viewport change without unmounting and remounting the assistant.
+`side`, `sidebarMode`, `launcherPlacement`, and `launcherLabel` only apply to the sidebar layout. `launcherPlacement` only affects overlay mode. Layout can follow a user preference or viewport change without unmounting and remounting the assistant.
+
+Fused mode expects the application to provide a column. `AgentDock` still owns the open state, launcher, and one conversation history:
+
+```tsx
+<div className="workspace">
+  <OrderTable />
+  <AgentDock layout="sidebar" sidebarMode="fused" side="right" title="Order copilot" />
+</div>
+```
+
+```css
+.workspace {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+}
+
+.workspace__main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+```
+
+Use `fused` when a table, editor, or dashboard must remain visible while the assistant is open. Keep `overlay` when temporary coverage is acceptable. On narrow screens, the component returns to a floating panel.
 
 On narrow screens the sidebar degrades to a floating panel. A full-height sidebar would leave no usable work area on a phone. Keeping the entrance and changing its form is more useful than preserving a desktop layout at all costs. The component owns that fallback; application code does not need a separate mobile branch.
 
@@ -8704,12 +8738,13 @@ The source is in `examples/tutorials/r-13-assistant-surfaces-layout-and-task-ent
 Open `http://127.0.0.1:5253/?lang=en` and check:
 
 1. Switch between the floating entrance and the page sidebar. Existing replies remain.
-2. In sidebar mode, change the edge and the collapsed launcher position.
-3. Collapse the assistant, then click “Summarize open tasks.” The assistant should expand and start the request.
-4. Click “Ask from page code.” The second request should appear in the same conversation.
-5. Inspect the model tools. The two task buttons should not appear.
+2. In sidebar mode, switch between **Overlay the page** and **Fuse with the page**. The business content should stay visible in fused mode.
+3. Change the edge and the collapsed launcher position. With the left edge, the fused assistant column moves before the main content.
+4. Collapse the assistant, then click “Summarize open tasks.” The assistant should expand and start the request.
+5. Click “Ask from page code.” The second request should appear in the same conversation.
+6. Inspect the model tools. The two task buttons should not appear.
 
-The deterministic check covers placement props, automatic expansion, shared history, both locales, and the “never an action” rule:
+The deterministic check covers placement props, overlay and fused modes, automatic expansion, shared history, both locales, and the “never an action” rule:
 
 ```bash
 pnpm tutorial:check r-13
@@ -8916,7 +8951,7 @@ The source is in `examples/tutorials/r-14-page-feedback-target-highlighting-and-
 
 Open `http://127.0.0.1:5254/?lang=en` and check:
 
-1. Clear the workspace name and select **Save name**. The feedback appears and the status changes to “Needs attention.”
+1. Clear the workspace name and select **Save workspace name**. The feedback appears and the status changes to “Needs attention.”
 2. Inspect Activity. The page snapshot contains the message, field, severity, and `release_check` scope; no `release_feedback` action exists.
 3. Inspect the tool list. `verification_code` is absent and `publish_changes` is present.
 4. Ask the assistant to publish changes. The handoff lists the code field and the publish button, and the spotlight follows the current step.
@@ -12936,6 +12971,7 @@ mounted() {
     placeholder: "What needs doing?",
     emptyHint: "I can work with the task list on this page.",
     quick: ["Mark the first task as completed"],
+    debug: { maxCalls: 8 },
     defaultOpen: true,
     onOpenChange: (open) => { this.assistantOpen = open; },
   });
@@ -12958,6 +12994,7 @@ The dock accepts presentation settings and an application-level agent setup:
 | `placeholder` | Prompt inside the message field |
 | `emptyHint` | Text shown before the first turn |
 | `quick` | Suggested prompts; clicking one sends it |
+| `debug` | Opens the read-only request inspector; `{ maxCalls: 8 }` retains the latest eight model calls |
 | `defaultOpen` | Whether the panel starts open |
 | `config` | Per-entry model or runtime overrides |
 | `gate` | Confirmation channel for actions that require approval |
@@ -18989,7 +19026,7 @@ The legacy entry exposes feedback, guide targets, and task entrances through its
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/react` `0.1.0-alpha.4` |
+| Applies to | `@plingjs/react` `0.1.0-alpha.5` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | React 16.8+ for the Hooks entry; React 16.3+ for the legacy entry; browsers with ES2022 modules; Node.js 20 or later for SSR and builds |
 | Peer dependencies | `react >=16.3` |
@@ -19249,7 +19286,7 @@ Attach Pling after the element exists. If a plugin replaces the DOM node afterwa
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/vanilla` `0.1.0-alpha.4` |
+| Applies to | `@plingjs/vanilla` `0.1.0-alpha.5` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for builds |
 | Peer dependencies | None; jQuery is optional |
@@ -21162,7 +21199,7 @@ Choose the framework you are integrating. Each page contains only that framework
 
 The parameter tables are the main contract here. Look up a field's type, required status, default, and applicable scenario on the current framework page; follow the linked reference only when you need field-level semantics or error codes.
 
-There are **5** API pages covering **9** capability groups; the current version is `0.1.0-alpha.4` with **preview** stability.
+There are **5** API pages covering **9** capability groups; the current version is `0.1.0-alpha.5` with **preview** stability.
 
 ## Choose by framework
 
@@ -21183,10 +21220,10 @@ Runtime, page continuity, testing, and diagnostic APIs share one implementation:
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
+| `@plingjs/vue` | `0.1.0-alpha.5` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.5` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.5` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.5` | — |
 
 | Item | Value |
 | --- | --- |
@@ -21223,9 +21260,9 @@ This page lists only `@plingjs/vue` entry points, plus the shared-package types 
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/vue` | vue ^3 | `0.1.0-alpha.4` |
+| `@plingjs/vue` | vue ^3 | `0.1.0-alpha.5` |
 
-The current package version is `0.1.0-alpha.4`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0-alpha.5`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
 ## Minimal example
 
@@ -22656,6 +22693,7 @@ Floating or sidebar assistant surface. Owns placement, task registration, open s
 | `registry` | `Registry` | No | — | Action registry to operate. Defaults to the injected Pling registry. |
 | `navigate` | `(href: string) => void` | No | — | Navigation implementation after a completed task. Defaults to window.location.replace. |
 | `layout` | `"dock" \| "sidebar"` | No | `"dock"` | Floating corner layout or viewport-edge sidebar. |
+| `sidebarMode` | `"overlay" \| "fused"` | No | `"overlay"` | Sidebar layers above the page or participates in the application grid. Applies only when layout is sidebar. |
 | `side` | `"left" \| "right"` | No | `"right"` | Sidebar edge when layout is sidebar. |
 | `launcherPlacement` | `"bottom" \| "center"` | No | `"bottom"` | Position of the collapsed sidebar launcher. |
 | `launcherLabel` | `string` | No | — | Custom label for the collapsed launcher. |
@@ -23293,10 +23331,10 @@ console.log(report.coveragePercent, report.targets);
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
+| `@plingjs/vue` | `0.1.0-alpha.5` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.5` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.5` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.5` | — |
 
 | Item | Value |
 | --- | --- |
@@ -23322,11 +23360,11 @@ This page lists only `@plingjs/react` entry points, plus the shared-package type
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/react` | react >=16.3 | `0.1.0-alpha.4` |
+| `@plingjs/react` | react >=16.3 | `0.1.0-alpha.5` |
 
 The Hooks API on this page requires React 16.8+. React 16.3–16.7 use `@plingjs/react/legacy`, a class/render-prop entry documented in the [React adapter reference](/reference/react-adapter#react-163-167-legacy-entry).
 
-The current package version is `0.1.0-alpha.4`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0-alpha.5`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
 ## Minimal example
 
@@ -24754,6 +24792,7 @@ Floating or sidebar assistant surface. Owns placement, task registration, open s
 | `onOpenChange` | `(open: boolean) => void` | No | — | Called when the dock opens or closes. |
 | `navigate` | `(href: string) => void` | No | `window.location.replace` | Navigation implementation after a completed task. |
 | `layout` | `"dock" \| "sidebar" \| "inline"` | No | `"dock"` | Floating dock, viewport-edge sidebar, or inline grid surface. |
+| `sidebarMode` | `"overlay" \| "fused"` | No | `"overlay"` | Sidebar layers above the page or participates in the application grid. Applies only when layout is sidebar. |
 | `side` | `"left" \| "right"` | No | `"right"` | Sidebar edge when layout is sidebar. |
 | `launcherPlacement` | `"bottom" \| "center"` | No | `"bottom"` | Position of the collapsed sidebar launcher. |
 | `launcherLabel` | `string` | No | — | Custom label for the collapsed launcher. |
@@ -25173,10 +25212,10 @@ const report = pling.inspectCoverage(document.getElementById("root"));
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
+| `@plingjs/vue` | `0.1.0-alpha.5` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.5` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.5` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.5` | — |
 
 | Item | Value |
 | --- | --- |
@@ -25202,9 +25241,9 @@ This page lists only `@plingjs/vue2` entry points, plus the shared-package types
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/vue2` | vue ^2.7.0 | `0.1.0-alpha.4` |
+| `@plingjs/vue2` | vue ^2.7.0 | `0.1.0-alpha.5` |
 
-The current package version is `0.1.0-alpha.4`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0-alpha.5`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
 ## Minimal example
 
@@ -26361,6 +26400,7 @@ pling.dock(options?: VanillaDockOptions): VanillaDock
 | `navigate` | `(href: string) => void` | No | `window.location.replace` | Post-task navigation implementation. |
 | `surfaceId` | `string` | No | `"dock"` | Surface id registered with the task router so pling.ask({ surface }) can target this dock. |
 | `layout` | `"dock" \| "sidebar" \| "inline"` | No | `"dock"` | Floating corner, viewport-edge sidebar, or a permanently visible panel mounted in the page. |
+| `sidebarMode` | `"overlay" \| "fused"` | No | `"overlay"` | Sidebar layers above the page or participates in the application grid. Applies only when layout is sidebar. |
 | `side` | `"left" \| "right"` | No | `"right"` | Sidebar edge when layout is sidebar. |
 | `launcherPlacement` | `"bottom" \| "center"` | No | `"bottom"` | Position of the collapsed sidebar launcher. |
 | `launcherLabel` | `string` | No | — | Custom label for the closed launcher. |
@@ -26399,10 +26439,10 @@ dock.destroy();
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
+| `@plingjs/vue` | `0.1.0-alpha.5` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.5` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.5` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.5` | — |
 
 | Item | Value |
 | --- | --- |
@@ -26428,9 +26468,9 @@ This page lists only `@plingjs/vanilla` entry points, plus the shared-package ty
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/vanilla` | — | `0.1.0-alpha.4` |
+| `@plingjs/vanilla` | — | `0.1.0-alpha.5` |
 
-The current package version is `0.1.0-alpha.4`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0-alpha.5`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
 ## Minimal example
 
@@ -27708,6 +27748,7 @@ pling.dock(options?: VanillaDockOptions): VanillaDock
 | `navigate` | `(href: string) => void` | No | `window.location.replace` | Post-task navigation implementation. |
 | `surfaceId` | `string` | No | `"dock"` | Surface id registered with the task router so pling.ask({ surface }) can target this dock. |
 | `layout` | `"dock" \| "sidebar" \| "inline"` | No | `"dock"` | Floating corner, viewport-edge sidebar, or a permanently visible panel mounted in the page. |
+| `sidebarMode` | `"overlay" \| "fused"` | No | `"overlay"` | Sidebar layers above the page or participates in the application grid. Applies only when layout is sidebar. |
 | `side` | `"left" \| "right"` | No | `"right"` | Sidebar edge when layout is sidebar. |
 | `launcherPlacement` | `"bottom" \| "center"` | No | `"bottom"` | Position of the collapsed sidebar launcher. |
 | `launcherLabel` | `string` | No | — | Custom label for the closed launcher. |
@@ -28209,10 +28250,10 @@ console.log(report.coveragePercent, report.targets);
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
+| `@plingjs/vue` | `0.1.0-alpha.5` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.5` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.5` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.5` | — |
 
 | Item | Value |
 | --- | --- |
@@ -28238,9 +28279,9 @@ This page covers public APIs in `@plingjs/core`, `@plingjs/agent`, `@plingjs/dom
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/core` | — | `0.1.0-alpha.4` |
+| `@plingjs/core` | — | `0.1.0-alpha.5` |
 
-The current package version is `0.1.0-alpha.4`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0-alpha.5`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
 ## Minimal example
 
@@ -29855,10 +29896,10 @@ const config = resolveAgentConfig({
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
+| `@plingjs/vue` | `0.1.0-alpha.5` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.5` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.5` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.5` | — |
 
 | Item | Value |
 | --- | --- |

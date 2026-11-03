@@ -4,7 +4,7 @@
   "page": "vanilla",
   "route": "/zh/reference/api/vanilla",
   "package": "@plingjs/vanilla",
-  "version": "0.1.0-alpha.4",
+  "version": "0.1.0-alpha.5",
   "since": "0.1.0-alpha.2",
   "stability": "preview",
   "compatibility": null,
@@ -2364,6 +2364,14 @@
               "defaultValue": "\"dock\"",
               "description": "Floating corner, viewport-edge sidebar, or a permanently visible panel mounted in the page.",
               "descriptionZh": "浮动角落、贴边侧边栏，或固定在页面中的常驻面板。"
+            },
+            {
+              "name": "sidebarMode",
+              "type": "\"overlay\" | \"fused\"",
+              "required": false,
+              "defaultValue": "\"overlay\"",
+              "description": "Sidebar layers above the page or participates in the application grid. Applies only when layout is sidebar.",
+              "descriptionZh": "侧栏覆盖页面，或作为应用栅格的一列参与布局。仅对 `layout=\"sidebar\"` 生效。"
             },
             {
               "name": "side",

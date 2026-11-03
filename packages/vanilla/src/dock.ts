@@ -95,6 +95,7 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
   registry.setDefaultApproval(baseConfig.defaultApproval);
 
   const layout = options.layout ?? "dock";
+  const sidebarMode = options.sidebarMode ?? "overlay";
   const side = options.side ?? "right";
   const launcherPlacement = options.launcherPlacement ?? "bottom";
   let open = options.defaultOpen ?? layout === "inline";
@@ -140,6 +141,7 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
   root.dataset.layout = layout;
   if (layout === "sidebar") {
     root.dataset.side = side;
+    root.dataset.sidebarMode = sidebarMode;
     root.dataset.launcherPlacement = launcherPlacement;
   }
   root.style.zIndex = String(PLING_UI_Z_INDEX);
@@ -1003,7 +1005,7 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
   }
 
   function applyUi(): void {
-    root.className = `pling-dock pling-dock--${layout}${open ? " is-open" : ""}${layout === "sidebar" ? ` pling-dock--${side} pling-dock--launcher-${launcherPlacement}` : ""}${ui.classNames.dock ? ` ${ui.classNames.dock}` : ""}`;
+    root.className = `pling-dock pling-dock--${layout}${open ? " is-open" : ""}${layout === "sidebar" ? ` pling-dock--${side} pling-dock--launcher-${launcherPlacement}${sidebarMode === "fused" ? " pling-dock--fused" : ""}` : ""}${ui.classNames.dock ? ` ${ui.classNames.dock}` : ""}`;
     panel.className = `pling-dock__panel${ui.classNames.panel ? ` ${ui.classNames.panel}` : ""}`;
     chat.className = `pling-chat pling-dock__view${ui.classNames.chat ? ` ${ui.classNames.chat}` : ""}`;
     launcher.className = `pling-dock__launcher${ui.classNames.launcher ? ` ${ui.classNames.launcher}` : ""}`;

@@ -4,7 +4,7 @@
   "page": "vue3",
   "route": "/reference/api/vue-3",
   "package": "@plingjs/vue",
-  "version": "0.1.0-alpha.4",
+  "version": "0.1.0-alpha.5",
   "since": "0.1.0-alpha.2",
   "stability": "preview",
   "compatibility": null,
@@ -2530,6 +2530,14 @@
               "defaultValue": "\"dock\"",
               "description": "Floating corner layout or viewport-edge sidebar.",
               "descriptionZh": "浮动角落布局或视口侧边栏。"
+            },
+            {
+              "name": "sidebarMode",
+              "type": "\"overlay\" | \"fused\"",
+              "required": false,
+              "defaultValue": "\"overlay\"",
+              "description": "Sidebar layers above the page or participates in the application grid. Applies only when layout is sidebar.",
+              "descriptionZh": "侧栏覆盖页面，或作为应用栅格的一列参与布局。仅对 `layout=\"sidebar\"` 生效。"
             },
             {
               "name": "side",

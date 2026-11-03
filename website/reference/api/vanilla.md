@@ -16,9 +16,9 @@ This page lists only `@plingjs/vanilla` entry points, plus the shared-package ty
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/vanilla` | — | `0.1.0-alpha.4` |
+| `@plingjs/vanilla` | — | `0.1.0-alpha.5` |
 
-The current package version is `0.1.0-alpha.4`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0-alpha.5`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
 ## Minimal example
 
@@ -1296,6 +1296,7 @@ pling.dock(options?: VanillaDockOptions): VanillaDock
 | `navigate` | `(href: string) => void` | No | `window.location.replace` | Post-task navigation implementation. |
 | `surfaceId` | `string` | No | `"dock"` | Surface id registered with the task router so pling.ask({ surface }) can target this dock. |
 | `layout` | `"dock" \| "sidebar" \| "inline"` | No | `"dock"` | Floating corner, viewport-edge sidebar, or a permanently visible panel mounted in the page. |
+| `sidebarMode` | `"overlay" \| "fused"` | No | `"overlay"` | Sidebar layers above the page or participates in the application grid. Applies only when layout is sidebar. |
 | `side` | `"left" \| "right"` | No | `"right"` | Sidebar edge when layout is sidebar. |
 | `launcherPlacement` | `"bottom" \| "center"` | No | `"bottom"` | Position of the collapsed sidebar launcher. |
 | `launcherLabel` | `string` | No | — | Custom label for the closed launcher. |
@@ -1797,10 +1798,10 @@ console.log(report.coveragePercent, report.targets);
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
+| `@plingjs/vue` | `0.1.0-alpha.5` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.5` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.5` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.5` | — |
 
 | Item | Value |
 | --- | --- |

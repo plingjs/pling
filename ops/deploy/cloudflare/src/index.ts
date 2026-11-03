@@ -21,6 +21,27 @@ interface Env {
 const API_PREFIX = "/api/agent";
 let gateway: PlingGateway | undefined;
 
+function tutorialIndexRequest(request: Request): Request | undefined {
+  if (request.method !== "GET" && request.method !== "HEAD") return undefined;
+  if (!request.headers.get("accept")?.includes("text/html")) return undefined;
+
+  const url = new URL(request.url);
+  const segments = url.pathname.split("/").filter(Boolean);
+  if (
+    segments.length <= 4 ||
+    segments[0] !== "demos" ||
+    segments[1] !== "tutorials" ||
+    !segments[2] ||
+    !segments[3] ||
+    segments.at(-1)?.includes(".")
+  ) {
+    return undefined;
+  }
+
+  url.pathname = `/demos/tutorials/${segments[2]}/${segments[3]}/index.html`;
+  return new Request(url, request);
+}
+
 function jsonResponse(payload: unknown, status: number, headers: HeadersInit = {}): Response {
   return new Response(JSON.stringify(payload), {
     status,
@@ -193,6 +214,11 @@ export default {
       return Response.redirect(new URL("/demos/quickstart/", url).toString(), 308);
     }
 
-    return withSecurityHeaders(await env.ASSETS.fetch(request));
+    const response = await env.ASSETS.fetch(request);
+    if (response.status === 404) {
+      const fallback = tutorialIndexRequest(request);
+      if (fallback) return withSecurityHeaders(await env.ASSETS.fetch(fallback));
+    }
+    return withSecurityHeaders(response);
   },
 };

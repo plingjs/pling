@@ -4,7 +4,7 @@
   "page": "react",
   "route": "/reference/api/react",
   "package": "@plingjs/react",
-  "version": "0.1.0-alpha.4",
+  "version": "0.1.0-alpha.5",
   "since": "0.1.0-alpha.2",
   "stability": "preview",
   "compatibility": "The Hooks API on this page requires React 16.8+. React 16.3–16.7 use `@plingjs/react/legacy`, a class/render-prop entry documented in the [React adapter reference](/reference/react-adapter#react-163-167-legacy-entry).",
@@ -2549,6 +2549,14 @@
               "defaultValue": "\"dock\"",
               "description": "Floating dock, viewport-edge sidebar, or inline grid surface.",
               "descriptionZh": "浮动浮窗、视口侧边栏或内联网格界面。"
+            },
+            {
+              "name": "sidebarMode",
+              "type": "\"overlay\" | \"fused\"",
+              "required": false,
+              "defaultValue": "\"overlay\"",
+              "description": "Sidebar layers above the page or participates in the application grid. Applies only when layout is sidebar.",
+              "descriptionZh": "侧栏覆盖页面，或作为应用栅格的一列参与布局。仅对 `layout=\"sidebar\"` 生效。"
             },
             {
               "name": "side",

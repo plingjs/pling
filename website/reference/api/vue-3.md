@@ -16,9 +16,9 @@ This page lists only `@plingjs/vue` entry points, plus the shared-package types 
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/vue` | vue ^3 | `0.1.0-alpha.4` |
+| `@plingjs/vue` | vue ^3 | `0.1.0-alpha.5` |
 
-The current package version is `0.1.0-alpha.4`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0-alpha.5`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
 ## Minimal example
 
@@ -1449,6 +1449,7 @@ Floating or sidebar assistant surface. Owns placement, task registration, open s
 | `registry` | `Registry` | No | — | Action registry to operate. Defaults to the injected Pling registry. |
 | `navigate` | `(href: string) => void` | No | — | Navigation implementation after a completed task. Defaults to window.location.replace. |
 | `layout` | `"dock" \| "sidebar"` | No | `"dock"` | Floating corner layout or viewport-edge sidebar. |
+| `sidebarMode` | `"overlay" \| "fused"` | No | `"overlay"` | Sidebar layers above the page or participates in the application grid. Applies only when layout is sidebar. |
 | `side` | `"left" \| "right"` | No | `"right"` | Sidebar edge when layout is sidebar. |
 | `launcherPlacement` | `"bottom" \| "center"` | No | `"bottom"` | Position of the collapsed sidebar launcher. |
 | `launcherLabel` | `string` | No | — | Custom label for the collapsed launcher. |
@@ -2086,10 +2087,10 @@ console.log(report.coveragePercent, report.targets);
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
+| `@plingjs/vue` | `0.1.0-alpha.5` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.5` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.5` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.5` | — |
 
 | Item | Value |
 | --- | --- |

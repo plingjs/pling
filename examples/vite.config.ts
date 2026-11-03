@@ -61,7 +61,9 @@ const MIME_TYPES: Record<string, string> = {
 function serveTutorialPreviews() {
   return {
     name: "pling-tutorial-previews",
-    configureServer(server: { middlewares: { use(handler: (req: any, res: any, next: () => void) => void): void } }) {
+    configureServer(server: {
+      middlewares: { use(handler: (req: any, res: any, next: () => void) => void): void };
+    }) {
       server.middlewares.use((req, res, next) => {
         const raw = (req.url ?? "").split("?")[0];
         const marker = "/tutorials/";
@@ -73,11 +75,28 @@ function serveTutorialPreviews() {
         } catch {
           return next();
         }
+        const insidePreviewRoot = (path: string) =>
+          path === TUTORIAL_PREVIEW_ROOT || path.startsWith(TUTORIAL_PREVIEW_ROOT + sep);
         let file = resolve(TUTORIAL_PREVIEW_ROOT, relative);
-        if (file !== TUTORIAL_PREVIEW_ROOT && !file.startsWith(TUTORIAL_PREVIEW_ROOT + sep)) return next();
-        if (!existsSync(file)) return next();
-        if (statSync(file).isDirectory()) file = resolve(file, "index.html");
-        if (!existsSync(file)) return next();
+        if (!insidePreviewRoot(file)) return next();
+        if (existsSync(file) && statSync(file).isDirectory()) file = resolve(file, "index.html");
+
+        if (!existsSync(file)) {
+          const acceptsHtml = (req.headers.accept ?? "").includes("text/html");
+          const segments = relative.split("/").filter(Boolean);
+          const [framework, id] = segments;
+          if (!framework || !id) return next();
+          const isRoute =
+            (req.method === "GET" || req.method === "HEAD") &&
+            acceptsHtml &&
+            !extname(relative) &&
+            segments.length > 2;
+          if (!isRoute) return next();
+
+          file = resolve(TUTORIAL_PREVIEW_ROOT, framework, id, "index.html");
+          if (!insidePreviewRoot(file) || !existsSync(file)) return next();
+        }
+
         res.setHeader("content-type", MIME_TYPES[extname(file).toLowerCase()] ?? "application/octet-stream");
         res.setHeader("cache-control", "no-store");
         createReadStream(file).pipe(res);

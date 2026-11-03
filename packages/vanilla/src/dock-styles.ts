@@ -141,6 +141,12 @@ export const DOCK_STYLES = `
 .pling-dock--sidebar.pling-dock--right.pling-dock--launcher-center>.pling-dock__launcher{right:0}
 .pling-dock--sidebar.pling-dock--left.pling-dock--launcher-center>.pling-dock__launcher{left:0}
 .pling-dock--sidebar.is-open>.pling-dock__launcher{display:none}
+.pling-dock--sidebar.pling-dock--fused{position:relative;inset:auto;width:max-content;height:auto;min-height:520px;align-self:stretch;gap:12px;align-items:stretch;pointer-events:auto}
+.pling-dock--sidebar.pling-dock--fused:not(.is-open){width:auto;min-height:0;align-self:flex-start}
+.pling-dock--sidebar.pling-dock--fused.pling-dock--left{order:-1}
+.pling-dock--sidebar.pling-dock--fused>.pling-dock__panel{width:var(--pling-sidebar-width,min(380px,100vw));height:auto;flex:1 1 auto;min-height:0;border:1px solid var(--pling-color-border,#e3e8f0);border-radius:var(--pling-radius-lg,14px);box-shadow:var(--pling-shadow-panel,0 18px 40px rgb(15 23 42 / 10%))}
+.pling-dock--sidebar.pling-dock--fused>.pling-dock__launcher{position:relative;inset:auto;transform:none;padding:10px 16px;writing-mode:horizontal-tb}
+.pling-dock--sidebar.pling-dock--fused.is-open>.pling-dock__launcher{display:none}
 .pling-dock__run-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:2px 4px}
 .pling-dock__run-label{margin:0;color:#64748b;font-size:11px;font-weight:600}
 .pling-dock__run-toggle{padding:2px 7px;border:1px solid #dbe7f5;border-radius:999px;background:#fff;color:#475569;font-size:11px}
@@ -194,7 +200,7 @@ export const DOCK_STYLES = `
 .debug__toolCalls{margin:3px 0 0;padding-left:16px;font-family:ui-monospace,monospace;font-size:10px}.debug__toolCalls li{word-break:break-all}.debug__toolCalls span{margin-left:5px;color:#475569}
 .debug__severity{padding:0 4px;border-radius:4px;background:#f1f5f9}.debug__severity.is-error{background:#fee2e2;color:#b91c1c}.debug__severity.is-warning{background:#fff7ed;color:#9a3412}.debug__severity.is-success{background:#f0fdf4;color:#15803d}
 .debug__error{padding:5px 6px;border-radius:6px;background:#fee2e2;color:#b91c1c;word-break:break-word}.debug__empty{color:#94a3b8;line-height:1.5}
-@media (max-width:720px){.pling-dock--sidebar{top:auto;bottom:12px;height:auto;width:auto}.pling-dock--sidebar.pling-dock--right{right:12px;left:auto}.pling-dock--sidebar.pling-dock--left{right:auto;left:12px}.pling-dock--sidebar>.pling-dock__panel{width:min(400px,calc(100vw - 24px));height:min(640px,calc(100dvh - 72px));border:1px solid #e3e8f0;border-radius:12px}.pling-dock--sidebar>.pling-dock__launcher{position:relative;inset:auto;transform:none;padding:10px 16px;writing-mode:horizontal-tb}}
+@media (max-width:720px){.pling-dock--sidebar{top:auto;bottom:12px;height:auto;width:auto}.pling-dock--sidebar.pling-dock--right{right:12px;left:auto}.pling-dock--sidebar.pling-dock--left{right:auto;left:12px}.pling-dock--sidebar>.pling-dock__panel{width:min(400px,calc(100vw - 24px));height:min(640px,calc(100dvh - 72px));border:1px solid #e3e8f0;border-radius:12px}.pling-dock--sidebar>.pling-dock__launcher{position:relative;inset:auto;transform:none;padding:10px 16px;writing-mode:horizontal-tb}.pling-dock--sidebar.pling-dock--fused{position:fixed;right:12px;bottom:12px;left:auto;width:auto;min-height:0}.pling-dock--sidebar.pling-dock--fused>.pling-dock__panel{width:min(400px,calc(100vw - 24px));height:min(640px,calc(100dvh - 72px))}}
 
 /* Shared @plingjs/ui tokens. Kept as one override layer so the structural CSS
    above stays readable while every visible colour still belongs to the theme. */

@@ -8215,20 +8215,24 @@ pnpm add react-router-dom
 
 入口用 `BrowserRouter` 包住应用，Pling 的 Provider 仍在外层：
 
-```tsx{4,9-11}
+```tsx{4,10,14}
 import { BrowserRouter } from "react-router-dom";
 import { createPling, PlingProvider } from "@plingjs/react";
+
+const routerBase = import.meta.env.BASE_URL.replace(/\/$/, "") || "/";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <PlingProvider pling={pling}>
-      <BrowserRouter>
+      <BrowserRouter basename={routerBase}>
         <App locale={locale} />
       </BrowserRouter>
     </PlingProvider>
   </StrictMode>,
 );
 ```
+
+`BASE_URL` 由 Vite 根据部署路径注入。应用位于站点根目录时结果是 `/`，位于 `/app/` 或章节预览的子路径时则保留该前缀。`BrowserRouter` 没有这个 `basename`，就无法在子路径下匹配 `/tasks`，页面会只剩外壳而没有路由内容。
 
 路由表把 URL 形状映射到页面组件：
 
@@ -8337,7 +8341,9 @@ return (
     <Link
       ref={openRef}
       className="task__body"
-      to={`/tasks/${task.id}?from=tasks`}
+      to={locale === "zh"
+        ? `/tasks/${task.id}?from=tasks&lang=zh`
+        : `/tasks/${task.id}?from=tasks`}
     >
       {task.text}
     </Link>
@@ -8346,6 +8352,8 @@ return (
 ```
 
 模型看到的是折叠后的行内动作 `open(record)`，选择 `t1` 后执行 `open@t1`。执行器点击真实链接，React Router 完成导航；下一份快照由新路由和新页面上的声明重建。
+
+示例额外保留了教程站的语言参数，这只是为了切换界面语言。页面身份仍只读取 `queryKeys` 中声明的 `from`；应用应保留自己的业务 query，不要把教程的 `lang` 当成 Pling 配置。
 
 这一过程仍然经过与用户点击相同的边界：
 
@@ -8487,13 +8495,14 @@ React 适配器把这两种职责拆成两个组件。
 
 ## 浮动与侧栏
 
-示例先保留浮动入口，再允许切换为贴边侧栏：
+示例先保留浮动入口，再允许切换为贴边侧栏。侧栏既可以是覆盖页面的 `overlay`，也可以是进入页面栅格的 `fused`：
 
 ```tsx{4-8}
 <AgentDock
   title={copy.dockTitle}
   debug={{ maxCalls: 8 }}
   layout={layout}
+  sidebarMode={sidebarMode}
   side={side}
   launcherPlacement={launcherPlacement}
   launcherLabel={copy.launcherText}
@@ -8506,12 +8515,37 @@ React 适配器把这两种职责拆成两个组件。
 | 参数 | 取值 | 作用 |
 | --- | --- | --- |
 | `layout` | `"dock"` / `"sidebar"` | 页面角落的浮层，或视口边缘的工作栏 |
+| `sidebarMode` | `"overlay"` / `"fused"` | 覆盖页面，或作为栅格的一列 |
 | `side` | `"right"` / `"left"` | 侧栏贴在哪一侧 |
 | `launcherPlacement` | `"bottom"` / `"center"` | 收起后入口位于底部角落，或作为边缘标签居中 |
 | `launcherLabel` | 字符串 | 收起入口的文案；默认使用当前语言的“Ask Pling” |
 | `surfaceId` | 字符串 | 任务路由使用的稳定标识，默认是 `"dock"` |
 
-`side`、`launcherPlacement` 和 `launcherLabel` 只在侧栏模式下有意义。浮动模式忽略这些位置参数。布局可以随用户偏好或窗口尺寸改变，但不需要卸载后再挂载一个新的助手。
+`side`、`sidebarMode`、`launcherPlacement` 和 `launcherLabel` 只在侧栏模式下有意义。`launcherPlacement` 只影响覆盖模式。布局可以随用户偏好或窗口尺寸改变，但不需要卸载后再挂载一个新的助手。
+
+融合模式要求外层给助手留出一列。`AgentDock` 仍负责展开状态、启动入口和同一份历史：
+
+```tsx
+<div className="workspace">
+  <OrderTable />
+  <AgentDock layout="sidebar" sidebarMode="fused" side="right" title="Order copilot" />
+</div>
+```
+
+```css
+.workspace {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+}
+
+.workspace__main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+```
+
+如果业务表格、编辑器或看板不能被面板盖住，用 `fused`；如果助手只是临时覆盖内容，保留 `overlay`。窄屏下组件会退回浮动面板。
 
 侧栏在窄屏下会降级为浮动面板。全高侧栏在手机上会挤掉工作区域；保留入口、改换形态比强行维持桌面布局更实用。这个降级由组件内部完成，业务代码不需要再写一套移动端分支。
 
@@ -8642,12 +8676,13 @@ pnpm tutorial:dev r-13 --locale zh
 打开 `http://127.0.0.1:5253/?lang=zh`，依次检查：
 
 1. 在浮动入口与页面侧栏之间切换。已经收到的回复仍然存在。
-2. 选择侧栏后，切换左右边缘和收起入口的位置。
-3. 收起助手，再点击“总结未完成待办”。助手应自动展开并开始请求。
-4. 点击“从页面代码提问”。第二次请求应出现在同一段对话里。
-5. 查看模型工具清单。两个任务按钮不应出现。
+2. 选择侧栏后，在覆盖页面与融入页面之间切换；融合模式下业务内容不应再被面板遮住。
+3. 切换左右边缘和收起入口的位置；融合模式的左侧会把助手列排到主内容之前。
+4. 收起助手，再点击“总结未完成待办”。助手应自动展开并开始请求。
+5. 点击“从页面代码提问”。第二次请求应出现在同一段对话里。
+6. 查看模型工具清单。两个任务按钮不应出现。
 
-确定性检查覆盖布局参数、收起后自动展开、共享历史、中英文文案和“不注册为动作”：
+确定性检查覆盖布局参数、覆盖与融合模式、收起后自动展开、共享历史、中英文文案和“不注册为动作”：
 
 ```bash
 pnpm tutorial:check r-13
@@ -8854,7 +8889,7 @@ pnpm tutorial:dev r-14 --locale zh
 
 打开 `http://127.0.0.1:5254/?lang=zh`，依次检查：
 
-1. 清空工作区名称，点击“保存名称”。反馈出现，状态变为“需要修正”。
+1. 清空工作区名称，点击“保存工作区名称”。反馈出现，状态变为“需要修正”。
 2. 打开“运行”。页面快照中应包含文案、字段、级别和 `release_check` 区域；动作清单中不应出现 `release_feedback`。
 3. 查看工具清单。`verification_code` 不在其中，`publish_changes` 在。
 4. 让助手发布变更。接力面板应列出验证码输入框和发布按钮，聚光随当前步骤移动。
@@ -8882,7 +8917,7 @@ pnpm tutorial:check r-14
 
 Canonical: https://plingjs.dev/zh/react/confirmation-and-human-handoff
 
-工作区设置页面里有三种操作。保存名称可以执行，但第一次需要用户明确同意；归档与重置每次都不可跳过；发布必须由本人输入验证码，Agent 不能代填。
+工作区设置页面里有三种操作。保存工作区名称可以执行，但第一次需要用户明确同意；归档与重置每次都不可跳过；发布必须由本人输入验证码，Agent 不能代填。
 
 这三种情况看起来都像“执行前停一下”，责任却不同。Pling 把它们分成两条独立边界：
 
@@ -12866,6 +12901,7 @@ mounted() {
     placeholder: "需要完成什么？",
     emptyHint: "我可以操作这个页面上的任务列表。",
     quick: ["把第 1 个待办标记完成"],
+    debug: { maxCalls: 8 },
     defaultOpen: true,
     onOpenChange: (open) => { this.assistantOpen = open; },
   });
@@ -12888,6 +12924,7 @@ beforeDestroy() {
 | `placeholder` | 消息输入框内的提示 |
 | `emptyHint` | 第一轮对话前的说明 |
 | `quick` | 推荐问题；点击后会直接发送 |
+| `debug` | 开启只读调试视图；`{ maxCalls: 8 }` 保留最近八次模型调用 |
 | `defaultOpen` | 是否默认展开面板 |
 | `config` | 仅针对这个入口的模型或运行时覆盖 |
 | `gate` | 需要确认的动作所使用的确认通道 |
@@ -18916,7 +18953,7 @@ legacy 入口通过 render-prop 组件提供页面反馈、分步指引和任务
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/react` `0.1.0-alpha.4` |
+| 适用版本 | `@plingjs/react` `0.1.0-alpha.5` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | Hooks 入口要求 React 16.8+，legacy 入口支持 React 16.3+；浏览器需支持 ES2022 模块；SSR 与构建需 Node.js 20 或更高版本 |
 | Peer 依赖 | `react >=16.3` |
@@ -19176,7 +19213,7 @@ $("#add").on("click", addTask);
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/vanilla` `0.1.0-alpha.4` |
+| 适用版本 | `@plingjs/vanilla` `0.1.0-alpha.5` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；构建需 Node.js 20 或更高版本 |
 | Peer 依赖 | 无；jQuery 为可选项 |
@@ -21103,7 +21140,7 @@ Canonical: https://plingjs.dev/zh/reference/api/
 
 参数表是这里的重点。遇到某个选项时，先查它在当前框架页中的类型、必填性、默认值与适用场景；需要字段级语义或错误码时，再进入对应参考页。
 
-共 **5** 个 API 页面，覆盖 **9** 类能力；当前版本 `0.1.0-alpha.4`，稳定性为 **preview**。
+共 **5** 个 API 页面，覆盖 **9** 类能力；当前版本 `0.1.0-alpha.5`，稳定性为 **preview**。
 
 ## 按框架查阅
 
@@ -21124,10 +21161,10 @@ Canonical: https://plingjs.dev/zh/reference/api/
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
+| `@plingjs/vue` | `0.1.0-alpha.5` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.5` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.5` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.5` | — |
 
 | 项目 | 值 |
 | --- | --- |
@@ -21164,9 +21201,9 @@ Vue 3 的完整 API：应用初始化、指令、组合式函数、组件，以�
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/vue` | vue ^3 | `0.1.0-alpha.4` |
+| `@plingjs/vue` | vue ^3 | `0.1.0-alpha.5` |
 
-当前包版本为 `0.1.0-alpha.4`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0-alpha.5`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
 
 ## 最小示例
 
@@ -22597,6 +22634,7 @@ createPling({
 | `registry` | `Registry` | 否 | — | 要操作的注册表。默认使用注入的 Pling 注册表。 |
 | `navigate` | `(href: string) => void` | 否 | — | 任务完成后的导航实现。默认调用 `window.location.replace`。 |
 | `layout` | `"dock" \| "sidebar"` | 否 | `"dock"` | 浮动角落布局或视口侧边栏。 |
+| `sidebarMode` | `"overlay" \| "fused"` | 否 | `"overlay"` | 侧栏覆盖页面，或作为应用栅格的一列参与布局。仅对 `layout="sidebar"` 生效。 |
 | `side` | `"left" \| "right"` | 否 | `"right"` | 侧边栏模式下的贴边方向。 |
 | `launcherPlacement` | `"bottom" \| "center"` | 否 | `"bottom"` | 侧边栏收起后启动按钮的位置。 |
 | `launcherLabel` | `string` | 否 | — | 收起状态启动按钮的自定义文案。 |
@@ -23234,10 +23272,10 @@ console.log(report.coveragePercent, report.targets);
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
+| `@plingjs/vue` | `0.1.0-alpha.5` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.5` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.5` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.5` | — |
 
 | 项目 | 值 |
 | --- | --- |
@@ -23263,11 +23301,11 @@ React Hooks 的完整 API：Provider、声明 Hook、组件，以及它们使用
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/react` | react >=16.3 | `0.1.0-alpha.4` |
+| `@plingjs/react` | react >=16.3 | `0.1.0-alpha.5` |
 
 本页的 Hooks API 要求 React 16.8+。React 16.3–16.7 使用 `@plingjs/react/legacy`，这是一套 class/render-prop 入口，详见 [React 适配器参考](/zh/reference/react-adapter#react-163-167-legacy-entry)。
 
-当前包版本为 `0.1.0-alpha.4`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0-alpha.5`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
 
 ## 最小示例
 
@@ -24695,6 +24733,7 @@ const ui = {
 | `onOpenChange` | `(open: boolean) => void` | 否 | — | 浮窗展开或收起时调用。 |
 | `navigate` | `(href: string) => void` | 否 | `window.location.replace` | 任务完成后的导航实现。 |
 | `layout` | `"dock" \| "sidebar" \| "inline"` | 否 | `"dock"` | 浮动浮窗、视口侧边栏或内联网格界面。 |
+| `sidebarMode` | `"overlay" \| "fused"` | 否 | `"overlay"` | 侧栏覆盖页面，或作为应用栅格的一列参与布局。仅对 `layout="sidebar"` 生效。 |
 | `side` | `"left" \| "right"` | 否 | `"right"` | 侧边栏模式下的贴边方向。 |
 | `launcherPlacement` | `"bottom" \| "center"` | 否 | `"bottom"` | 侧边栏收起后启动按钮的位置。 |
 | `launcherLabel` | `string` | 否 | — | 收起状态启动按钮的自定义文案。 |
@@ -25114,10 +25153,10 @@ const report = pling.inspectCoverage(document.getElementById("root"));
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
+| `@plingjs/vue` | `0.1.0-alpha.5` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.5` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.5` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.5` | — |
 
 | 项目 | 值 |
 | --- | --- |
@@ -25143,9 +25182,9 @@ Vue 2.7 适配器沿用 DOM 运行时，提供指令与共享的 DOM 问答入�
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/vue2` | vue ^2.7.0 | `0.1.0-alpha.4` |
+| `@plingjs/vue2` | vue ^2.7.0 | `0.1.0-alpha.5` |
 
-当前包版本为 `0.1.0-alpha.4`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0-alpha.5`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
 
 ## 最小示例
 
@@ -26302,6 +26341,7 @@ pling.dock(options?: VanillaDockOptions): VanillaDock
 | `navigate` | `(href: string) => void` | 否 | `window.location.replace` | 任务完成后的导航实现。 |
 | `surfaceId` | `string` | 否 | `"dock"` | 注册到任务路由的界面 id，使 `pling.ask({ surface })` 能定位这个浮窗。 |
 | `layout` | `"dock" \| "sidebar" \| "inline"` | 否 | `"dock"` | 浮动角落、贴边侧边栏，或固定在页面中的常驻面板。 |
+| `sidebarMode` | `"overlay" \| "fused"` | 否 | `"overlay"` | 侧栏覆盖页面，或作为应用栅格的一列参与布局。仅对 `layout="sidebar"` 生效。 |
 | `side` | `"left" \| "right"` | 否 | `"right"` | 侧边栏模式下的贴边方向。 |
 | `launcherPlacement` | `"bottom" \| "center"` | 否 | `"bottom"` | 侧边栏收起后启动按钮的位置。 |
 | `launcherLabel` | `string` | 否 | — | 收起状态启动按钮的自定义文案。 |
@@ -26340,10 +26380,10 @@ dock.destroy();
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
+| `@plingjs/vue` | `0.1.0-alpha.5` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.5` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.5` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.5` | — |
 
 | 项目 | 值 |
 | --- | --- |
@@ -26369,9 +26409,9 @@ Canonical: https://plingjs.dev/zh/reference/api/vanilla
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/vanilla` | — | `0.1.0-alpha.4` |
+| `@plingjs/vanilla` | — | `0.1.0-alpha.5` |
 
-当前包版本为 `0.1.0-alpha.4`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0-alpha.5`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
 
 ## 最小示例
 
@@ -27649,6 +27689,7 @@ pling.dock(options?: VanillaDockOptions): VanillaDock
 | `navigate` | `(href: string) => void` | 否 | `window.location.replace` | 任务完成后的导航实现。 |
 | `surfaceId` | `string` | 否 | `"dock"` | 注册到任务路由的界面 id，使 `pling.ask({ surface })` 能定位这个浮窗。 |
 | `layout` | `"dock" \| "sidebar" \| "inline"` | 否 | `"dock"` | 浮动角落、贴边侧边栏，或固定在页面中的常驻面板。 |
+| `sidebarMode` | `"overlay" \| "fused"` | 否 | `"overlay"` | 侧栏覆盖页面，或作为应用栅格的一列参与布局。仅对 `layout="sidebar"` 生效。 |
 | `side` | `"left" \| "right"` | 否 | `"right"` | 侧边栏模式下的贴边方向。 |
 | `launcherPlacement` | `"bottom" \| "center"` | 否 | `"bottom"` | 侧边栏收起后启动按钮的位置。 |
 | `launcherLabel` | `string` | 否 | — | 收起状态启动按钮的自定义文案。 |
@@ -28150,10 +28191,10 @@ console.log(report.coveragePercent, report.targets);
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
+| `@plingjs/vue` | `0.1.0-alpha.5` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.5` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.5` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.5` | — |
 
 | 项目 | 值 |
 | --- | --- |
@@ -28179,9 +28220,9 @@ Canonical: https://plingjs.dev/zh/reference/api/shared
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/core` | — | `0.1.0-alpha.4` |
+| `@plingjs/core` | — | `0.1.0-alpha.5` |
 
-当前包版本为 `0.1.0-alpha.4`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0-alpha.5`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
 
 ## 最小示例
 
@@ -29796,10 +29837,10 @@ const config = resolveAgentConfig({
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
+| `@plingjs/vue` | `0.1.0-alpha.5` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.5` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.5` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.5` | — |
 
 | 项目 | 值 |
 | --- | --- |
