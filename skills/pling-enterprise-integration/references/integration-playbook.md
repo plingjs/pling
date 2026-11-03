@@ -9,7 +9,8 @@ integration level in `SKILL.md`.
 | Application | Adapter | Declaration style |
 | --- | --- | --- |
 | Vue 3 | `@plingjs/vue` | `v-tool`, `v-scope`, `v-record`, composables, Dock |
-| React 18+ | `@plingjs/react` | provider, ref hooks, function-tool hook, Dock |
+| React 16.8+ | `@plingjs/react` | provider, ref hooks, function-tool hook, Dock |
+| React 16.3–16.7 | `@plingjs/react/legacy` | provider, render-prop declarations, Dock |
 | Vanilla / jQuery | `@plingjs/vanilla` | explicit `pling.tool/scope/record/state/action/dock` |
 | Vue 2.7 | `@plingjs/vue2` | Vue directives plus Vue 2.7 composables |
 | Vue 2.6 or earlier | `@plingjs/vanilla` | manual DOM wiring after mount; no Vue 3 Composition API |

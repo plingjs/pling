@@ -8,7 +8,7 @@ locale: en
 
 # React API
 
-The complete React surface: provider setup, declaration hooks, components, and the shared option types they use. Every signature below is the React form.
+The complete React Hooks surface: provider setup, declaration hooks, components, and the shared option types they use. The pre-Hooks entry for React 16.3–16.7 is covered in the React adapter reference.
 
 This page lists only `@plingjs/react` entry points, plus the shared-package types used with them.
 
@@ -16,7 +16,9 @@ This page lists only `@plingjs/react` entry points, plus the shared-package type
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/react` | react >=18 | `0.1.0-alpha.4` |
+| `@plingjs/react` | react >=16.3 | `0.1.0-alpha.4` |
+
+The Hooks API on this page requires React 16.8+. React 16.3–16.7 use `@plingjs/react/legacy`, a class/render-prop entry documented in the [React adapter reference](/reference/react-adapter#react-163-167-legacy-entry).
 
 The current package version is `0.1.0-alpha.4`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
@@ -1866,7 +1868,7 @@ const report = pling.inspectCoverage(document.getElementById("root"));
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
 | `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=18` |
+| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
 

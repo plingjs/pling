@@ -41,7 +41,7 @@ The protocol documented here is `pling.surface/0.1`, still a public draft. Versi
 | Environment | Supported range | Practical boundary |
 | --- | --- | --- |
 | Vue 3 | peer dependency `^3`; documentation targets 3.4+ | Examples use object-form `v-bind` and the Composition API |
-| React | peer dependency `>=18` | Examples use React 19; older major versions are not claimed |
+| React | peer dependency `>=16.3` | The Hooks entry requires React 16.8+; React 16.3–16.7 use `@plingjs/react/legacy` |
 | Vue 2 | `@plingjs/vue2` supports only `^2.7.0`; 2.6 and earlier can integrate manually through `@plingjs/vanilla` | 2.6 and earlier lack the Composition API needed by state helpers, directives, and automatic cleanup |
 | Vanilla JavaScript | No framework peer dependency | DOM and modern browser APIs are still required |
 | Node | Repository development and gateway examples require 20+ | This is not a restriction on unrelated application servers |

@@ -8,7 +8,7 @@ locale: zh
 
 # React API
 
-React 的完整 API：Provider、声明 Hook、组件，以及它们使用的共享选项类型。下面出现的签名都按 React 的写法给出。
+React Hooks 的完整 API：Provider、声明 Hook、组件，以及它们使用的共享选项类型。React 16.3–16.7 的 pre-Hooks 入口见 React 适配器参考。
 
 本页只列 `@plingjs/react` 的入口，以及与它一起使用的共享包类型。
 
@@ -16,7 +16,9 @@ React 的完整 API：Provider、声明 Hook、组件，以及它们使用的共
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/react` | react >=18 | `0.1.0-alpha.4` |
+| `@plingjs/react` | react >=16.3 | `0.1.0-alpha.4` |
+
+本页的 Hooks API 要求 React 16.8+。React 16.3–16.7 使用 `@plingjs/react/legacy`，这是一套 class/render-prop 入口，详见 [React 适配器参考](/zh/reference/react-adapter#react-163-167-legacy-entry)。
 
 当前包版本为 `0.1.0-alpha.4`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
 
@@ -1866,7 +1868,7 @@ const report = pling.inspectCoverage(document.getElementById("root"));
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
 | `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=18` |
+| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
 

@@ -5931,7 +5931,7 @@ The hooks return React refs. Attach the ref to the element that already performs
 
 ## Requirements and scope
 
-The adapter supports React 18 and newer and is intended for client-rendered React applications. Next.js and server rendering require explicit attention to where refs and browser APIs run; that belongs to a later chapter, not the installation path.
+The Hooks API supports React 16.8 and newer. React 16.3–16.7 applications use the separate `@plingjs/react/legacy` entry, which provides the same page concepts through class components and render props. Both entries target client-rendered applications. Next.js and server rendering require explicit attention to where refs and browser APIs run; that belongs to a later chapter, not the installation path.
 
 The examples use Vite. Pling itself does not require Vite. On another build system, pass model configuration explicitly instead of relying on the `VITE_AGENT_*` shortcut.
 
@@ -5957,7 +5957,11 @@ Install `@plingjs/react` with the package manager already used by the applicatio
 | npm | `npm install @plingjs/react` |
 | Yarn | `yarn add @plingjs/react` |
 
-`@plingjs/react` declares React 18 or newer as a peer dependency. The adapter, agent runtime, DOM execution layer, and UI styles needed by the dock are installed together. The React dock injects its own component styles; unlike the Vue 3 adapter, there is no separate `style.css` import to add.
+`@plingjs/react` supports React 16.3 and newer. The default entry uses Hooks and therefore requires React 16.8+; applications on React 16.3–16.7 import `@plingjs/react/legacy` instead. The installer brings in the adapter, agent runtime, DOM execution layer, and the styles used by the assistant. The React dock injects its own component styles; unlike the Vue 3 adapter, there is no separate `style.css` import to add.
+
+This chapter follows the Hooks entry and uses `createRoot`, so its setup applies to React 16.8+. The legacy entry has a different, render-prop API for the pre-Hooks years; it is documented in [React adapter](/reference/react-adapter#react-163-167-legacy-entry).
+
+To see the result immediately, open the [React 16.3 legacy Todo](/examples/react16-legacy-todo). It runs on real `react@16.3.0` and includes the complete source and local run command.
 
 The example uses Vite. The adapter does not depend on Vite; on another build tool, the installation and provider setup remain the same as long as the application renders in a browser. Model configuration no longer reads `VITE_AGENT_*` automatically, so pass it explicitly as shown in “Configure the model” below.
 
@@ -18779,7 +18783,7 @@ Canonical: https://plingjs.dev/reference/react-adapter
 
 `@plingjs/react` connects React refs, effects, and context to the same page runtime used by the Vue adapters. It does not ship a second executor or a second agent loop.
 
-Peer range: React 18 and later. The adapter is client-side; Next.js and other SSR hosts must create the instance after the DOM exists.
+Peer range: React 16.3 and later. The Hooks entry requires React 16.8+; React 16.3–16.7 use the legacy entry described below. Both are client-side adapters; Next.js and other SSR hosts must create the instance after the DOM exists.
 
 ## Installation and provider
 
@@ -18820,6 +18824,65 @@ createRoot(document.getElementById("root")!).render(
 | `exposePlingState(pling, key, source, options?)` | `() => void` | Register a view outside the component tree |
 
 `usePlingTool` accepts the same fields as Vue's `v-tool`: `id`, `desc`, `kind`, `params`, `run`, `available`, `expect`, `confirm`, `handoff`, `action`, `target`, `autoTarget`, and `fidelity`. The options are read from a ref, so handlers do not go stale after a re-render.
+
+<a id="react-163-167-legacy-entry"></a>
+
+## React 16.3–16.7 (legacy entry)
+
+React 16.3 has context, refs, and fragments, but it does not have Hooks. The default entry therefore stops at React 16.8. Older applications import the legacy entry instead:
+
+```tsx
+import * as React from "react";
+import * as ReactDOM from "react-dom";
+import {
+  AgentDock,
+  createPling,
+  PlingProvider,
+  PlingScope,
+  PlingState,
+  PlingTool,
+} from "@plingjs/react/legacy";
+
+const pling = createPling();
+
+class App extends React.Component {
+  state = { count: 0 };
+
+  render() {
+    return (
+      <PlingProvider pling={pling}>
+        <PlingState
+          name="counter"
+          source={() => ({ count: this.state.count })}
+          description="Current count"
+        />
+        <PlingScope options={{ id: "todo", label: "Todo list" }}>
+          {(scopeRef) => (
+            <section ref={scopeRef}>
+              <PlingTool options={{ id: "increment", desc: "Increase the count" }}>
+                {(toolRef) => (
+                  <button ref={toolRef} onClick={() => this.setState({ count: this.state.count + 1 })}>
+                    Count: {this.state.count}
+                  </button>
+                )}
+              </PlingTool>
+            </section>
+          )}
+        </PlingScope>
+        <AgentDock layout="inline" />
+      </PlingProvider>
+    );
+  }
+}
+
+ReactDOM.render(<App />, document.getElementById("root"));
+```
+
+The legacy entry uses render props instead of Hooks. `PlingTool`, `PlingScope`, `PlingRecord`, `PlingFeedback`, `PlingTask`, and `PlingGuideTarget` pass a ref callback as their only child. `PlingState` and `PlingAction` render nothing and register themselves on mount. `AgentDock` and `AgentInline` mount the shared DOM assistant; a ref to `AgentDock` exposes `open()`, `close()`, `toggle()`, `isOpen()`, and `destroy()`.
+
+The build uses the classic JSX transform and does not import `react/jsx-runtime`, so `react@16.3.0` is enough. The legacy assistant is the shared DOM dock, not a second React implementation; its Activity panel and optional debug/model settings therefore match the Vanilla adapter.
+
+Complete runnable example: [React 16.3 legacy Todo](/examples/react16-legacy-todo). It uses real `react@16.3.0`, class components, and render props, with create/read/update/delete, filters, records, a state view, and the model-backed assistant available directly from the documentation site.
 
 ## A complete row
 
@@ -18885,11 +18948,11 @@ Pass `debug` to `<AgentDock>` to enable the read-only run inspector in the activ
 
 The inspector shows the page projection at open time and the messages, tools, responses, and page snapshot for each retained model call. It uses the runtime that already drives the conversation; it does not execute actions or create a second session. `debug` is off by default. A number object bounds retained calls; `true` uses the default limit. Treat the inspector as a development surface: it can reveal outbound messages and page data, so do not enable it unconditionally in a public build.
 
-Model settings remain Vue 3-only. React applications should keep credentials behind their model gateway.
+The Hooks entry does not expose model settings. The legacy entry gets them from the shared DOM dock. In production, React applications should still keep model credentials behind their model gateway.
 
 ## Boundaries
 
-React supports actions, function tools, records, regions, state, confirmation, handoff, presence, derivation, namespaces, shared page runtimes, and the read-only run inspector.
+The Hooks entry supports actions, function tools, records, regions, state, confirmation, handoff, presence, derivation, namespaces, shared page runtimes, and the read-only run inspector.
 
 It does not currently support:
 
@@ -18901,6 +18964,8 @@ It does not currently support:
 - Router page identity.
 
 Do not import Vue components to fill these gaps. Add a React implementation or move the capability into the shared layers.
+
+The legacy entry exposes feedback, guide targets, and task entrances through its render-prop components. It is the compatibility path for React 16.3–16.7, not a drop-in replacement for the Hooks API.
 
 ## Failure modes
 
@@ -18924,10 +18989,10 @@ Do not import Vue components to fill these gaps. Add a React implementation or m
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/react` `0.1.0-alpha.3` |
+| Applies to | `@plingjs/react` `0.1.0-alpha.4` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
-| Runtime | React 18 or later in browsers with ES2022 modules; Node.js 20 or later for SSR and builds |
-| Peer dependencies | `react >=18` |
+| Runtime | React 16.8+ for the Hooks entry; React 16.3+ for the legacy entry; browsers with ES2022 modules; Node.js 20 or later for SSR and builds |
+| Peer dependencies | `react >=16.3` |
 | Stability | Pre-1.0 alpha; a minor release may change the API |
 
 The adapter does not depend on Vue or on a particular router. The provider, hooks, component names, and props on this page are the public surface at this version.
@@ -20655,6 +20720,14 @@ These five cover the product from different angles: the smallest working integra
 
 <DemoGallery />
 
+## React 16.3 compatibility example
+
+This separate example runs on real `react@16.3.0` and uses the pre-Hooks
+`@plingjs/react/legacy` entry. It proves the old-version path with runnable Todo
+behavior, source, and the same model-backed assistant as the modern adapter.
+
+<DemoGallery group="compatibility" />
+
 ## Fourteen runnable recipes
 
 Each recipe below has its own page, source tree, local command, and failure path. The model gateway and local access service start with the same command.
@@ -20911,7 +20984,7 @@ The protocol documented here is `pling.surface/0.1`, still a public draft. Versi
 | Environment | Supported range | Practical boundary |
 | --- | --- | --- |
 | Vue 3 | peer dependency `^3`; documentation targets 3.4+ | Examples use object-form `v-bind` and the Composition API |
-| React | peer dependency `>=18` | Examples use React 19; older major versions are not claimed |
+| React | peer dependency `>=16.3` | The Hooks entry requires React 16.8+; React 16.3–16.7 use `@plingjs/react/legacy` |
 | Vue 2 | `@plingjs/vue2` supports only `^2.7.0`; 2.6 and earlier can integrate manually through `@plingjs/vanilla` | 2.6 and earlier lack the Composition API needed by state helpers, directives, and automatic cleanup |
 | Vanilla JavaScript | No framework peer dependency | DOM and modern browser APIs are still required |
 | Node | Repository development and gateway examples require 20+ | This is not a restriction on unrelated application servers |
@@ -21111,14 +21184,14 @@ Runtime, page continuity, testing, and diagnostic APIs share one implementation:
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
 | `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=18` |
+| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
 
 | Item | Value |
 | --- | --- |
 | Introduced | `0.1.0-alpha.2` |
-| Runtime | ES modules for Vue 3, React 18+, Vue 2.7, or a browser |
+| Runtime | ES modules for Vue 3, React 16.3+ (Hooks entry 16.8+), Vue 2.7, or a browser |
 | Stability | Pre-1.0 alpha; a minor release may change the API |
 
 ## Machine-readable copies
@@ -23221,7 +23294,7 @@ console.log(report.coveragePercent, report.targets);
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
 | `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=18` |
+| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
 
@@ -23241,7 +23314,7 @@ console.log(report.coveragePercent, report.targets);
 
 Canonical: https://plingjs.dev/reference/api/react
 
-The complete React surface: provider setup, declaration hooks, components, and the shared option types they use. Every signature below is the React form.
+The complete React Hooks surface: provider setup, declaration hooks, components, and the shared option types they use. The pre-Hooks entry for React 16.3–16.7 is covered in the React adapter reference.
 
 This page lists only `@plingjs/react` entry points, plus the shared-package types used with them.
 
@@ -23249,7 +23322,9 @@ This page lists only `@plingjs/react` entry points, plus the shared-package type
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/react` | react >=18 | `0.1.0-alpha.4` |
+| `@plingjs/react` | react >=16.3 | `0.1.0-alpha.4` |
+
+The Hooks API on this page requires React 16.8+. React 16.3–16.7 use `@plingjs/react/legacy`, a class/render-prop entry documented in the [React adapter reference](/reference/react-adapter#react-163-167-legacy-entry).
 
 The current package version is `0.1.0-alpha.4`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
@@ -25099,7 +25174,7 @@ const report = pling.inspectCoverage(document.getElementById("root"));
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
 | `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=18` |
+| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
 
@@ -26325,7 +26400,7 @@ dock.destroy();
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
 | `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=18` |
+| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
 
@@ -28135,7 +28210,7 @@ console.log(report.coveragePercent, report.targets);
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
 | `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=18` |
+| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
 
@@ -29781,7 +29856,7 @@ const config = resolveAgentConfig({
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
 | `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=18` |
+| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
 

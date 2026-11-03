@@ -1214,7 +1214,7 @@ dock.destroy();
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
 | `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=18` |
+| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
 

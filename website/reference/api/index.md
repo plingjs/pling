@@ -34,14 +34,14 @@ Runtime, page continuity, testing, and diagnostic APIs share one implementation:
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
 | `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=18` |
+| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
 
 | Item | Value |
 | --- | --- |
 | Introduced | `0.1.0-alpha.2` |
-| Runtime | ES modules for Vue 3, React 18+, Vue 2.7, or a browser |
+| Runtime | ES modules for Vue 3, React 16.3+ (Hooks entry 16.8+), Vue 2.7, or a browser |
 | Stability | Pre-1.0 alpha; a minor release may change the API |
 
 ## Machine-readable copies

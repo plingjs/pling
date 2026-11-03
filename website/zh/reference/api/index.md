@@ -34,14 +34,14 @@ locale: zh
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
 | `@plingjs/vue` | `0.1.0-alpha.4` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.4` | `react >=18` |
+| `@plingjs/react` | `0.1.0-alpha.4` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.4` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.4` | — |
 
 | 项目 | 值 |
 | --- | --- |
 | 引入版本 | `0.1.0-alpha.2` |
-| 运行时 | ES 模块；Vue 3、React 18+、Vue 2.7 或原生浏览器环境 |
+| 运行时 | ES 模块；Vue 3、React 16.3+（Hooks 入口 16.8+）、Vue 2.7 或原生浏览器环境 |
 | 稳定性 | pre-1.0 alpha；次要版本可能改变 API |
 
 ## 机器可读副本
