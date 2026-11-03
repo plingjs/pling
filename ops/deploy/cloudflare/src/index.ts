@@ -1,4 +1,4 @@
-import { createPlingGateway, type PlingGateway } from "../../../packages/server/src/index.ts";
+import { createPlingGateway, type PlingGateway } from "../../../../packages/server/src/index.ts";
 
 interface StaticAssets {
   fetch(request: Request): Promise<Response>;
