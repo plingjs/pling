@@ -26,7 +26,8 @@ function readRootModel(): string | undefined {
 const previewModel = process.env.VITE_AGENT_MODEL?.trim() || readRootModel();
 const demos = readdirSync(new URL("./demos", import.meta.url), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
-  .map((entry) => entry.name);
+  .map((entry) => entry.name)
+  .filter((name) => name !== "course-workspace-react");
 
 const agentProxy = {
   "/api/agent": {
@@ -116,7 +117,14 @@ export default defineConfig({
   envDir: ENV_ROOT,
   plugins: [vue(), serveTutorialPreviews()],
   root: DEMOS_ROOT,
-  server: { host: "127.0.0.1", proxy: { ...agentProxy, ...recipeProxy } },
+  server: {
+    host: "127.0.0.1",
+    proxy: {
+      "^/demos/course-workspace-react(?:/|$)": { target: "http://127.0.0.1:5195", changeOrigin: true, ws: true },
+      ...agentProxy,
+      ...recipeProxy,
+    },
+  },
   preview: { host: "127.0.0.1", proxy: { ...agentProxy, ...recipeProxy } },
   build: {
     outDir: fileURLToPath(new URL("./dist", import.meta.url)),

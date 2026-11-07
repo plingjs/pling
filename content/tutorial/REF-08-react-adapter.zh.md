@@ -110,7 +110,7 @@ legacy 入口用 render props 代替 Hooks：`PlingTool`、`PlingScope`、`Pling
 
 构建使用经典 JSX 转换，不引用 `react/jsx-runtime`，因此 `react@16.3.0` 即可运行。legacy 的助手是共享 DOM Dock，不是第二套 React 实现；它的“最近操作”和可选的调试、模型设置与 Vanilla 适配器一致。
 
-完整可运行案例：[React 16.3 兼容 Todo](/zh/examples/react16-legacy-todo)。它使用真实的 `react@16.3.0`、class 组件和 render props，包含增删改查、筛选、记录、状态视图与模型助手，可直接在文档站打开。
+完整可运行案例有两个：[React 16.3 兼容 Todo](/zh/examples/react16-legacy-todo) 覆盖常规增删改查与状态视图；[React 16.3 课程管理后台](/zh/examples/course-workspace-react16) 则用同一套 legacy 入口完成新建课程、重名查找、新增老师、排课冲突与绑定行备注。两者都使用真实的 `react@16.3.0`、class 组件和 render props，可直接在文档站打开。
 
 ## 完整的一行
 
@@ -217,7 +217,7 @@ legacy 入口通过 render-prop 组件提供页面反馈、分步指引和任务
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/react` `0.1.0-alpha.5` |
+| 适用版本 | `@plingjs/react` `0.1.0-alpha.7` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | Hooks 入口要求 React 16.8+，legacy 入口支持 React 16.3+；浏览器需支持 ES2022 模块；SSR 与构建需 Node.js 20 或更高版本 |
 | Peer 依赖 | `react >=16.3` |

@@ -37,8 +37,21 @@ createRoot(document.getElementById("root")!).render(
 );
 ```
 
-The React and Vue adapters share core, DOM, and agent execution. React does not
-depend on Vue, and it does not carry a second implementation of page semantics.
+Put guided tasks inside the conversation with `AgentTaskCard` and `AgentDock`'s
+`task` prop (or `AgentChat`'s `task` prop). The React and Vue adapters share
+core, DOM, and agent execution. React does not depend on Vue, and it does not
+carry a second implementation of page semantics.
+
+`AgentGuideActions` mounts the shared compact action row. A long recommendation
+belongs in `preview`, not in the label, so the row keeps its width:
+
+```tsx
+<AgentGuideActions
+  items={[{ id: "use", label: "Fill it in", preview: note, command: "apply-note", kind: "suggestion" }]}
+  ariaLabel="Task actions"
+  onCommand={runCourseCommand}
+/>
+```
 
 For pre-Hooks React:
 

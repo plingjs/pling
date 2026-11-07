@@ -8,6 +8,7 @@
  */
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import type { Llm, Registry } from "@plingjs/core";
+import type { QuickTaskItem } from "@plingjs/ui";
 import type {
   AgentConfigOverrides,
   AgentRuntime,
@@ -25,7 +26,7 @@ const props = withDefaults(
     title?: string;
     placeholder?: string;
     emptyHint?: string;
-    quick?: readonly string[];
+    quick?: readonly QuickTaskItem[];
     defaultOpen?: boolean;
     config?: AgentConfigOverrides;
     llm?: Llm;
@@ -115,7 +116,12 @@ onMounted(() => {
 onUnmounted(() => offTask?.());
 
 const runtime = computed<AgentRuntime | undefined>(() => inline.value?.runtime);
-defineExpose({ runtime, send });
+defineExpose({
+  runtime,
+  send,
+  open: () => toggle(true),
+  close: () => toggle(false),
+});
 </script>
 
 <template>
@@ -151,7 +157,9 @@ defineExpose({ runtime, send });
       @event="(event) => emit('event', event)"
       @status="setStatus"
       @collapse="toggle(false)"
-    />
+    >
+      <template v-if="$slots.task" #task><slot name="task" /></template>
+    </AgentInline>
 
     <button
       type="button"

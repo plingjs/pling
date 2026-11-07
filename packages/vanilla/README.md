@@ -63,11 +63,89 @@ The public runtime supports the same page capabilities as `@plingjs/vue`:
 The adapter exposes but does not reimplement the shared runtime under
 `@plingjs/core`, `@plingjs/dom`, `@plingjs/agent`, and `@plingjs/surface-browser`.
 
+## Guided tasks
+
+`createTaskPanel` and `createTaskCard` render a `TaskController` from
+`@plingjs/agent` without adding another task runtime. The panel is a standalone
+workspace; the card is the compact form that belongs in the assistant
+transcript. Task steps still go through the executor or business bridge
+supplied by the host.
+
+```ts
+import { createTaskController } from "@plingjs/agent";
+import { createTaskCard } from "@plingjs/vanilla";
+
+const tasks = createTaskController({
+  invoke: (action, args) => executor.execute(action, JSON.stringify(args)),
+});
+
+const card = createTaskCard(tasks, {
+  locale: "en-US",
+  catalog: false,
+  onPrompt: (prompt) => pling.ask(prompt),
+});
+
+pling.dock({ layout: "sidebar", sidebarMode: "fused", task: card.element });
+```
+
+Set `catalog: false` when task entrances already exist on the page; call
+`card.open(...)` from a row action or a button. `card.setCatalog(false)` hides
+the catalog without closing the active run. Vue and React expose the same
+renderer as `AgentTaskCard`, mounted through `AgentDock`'s `#task` slot or
+`task` prop. `createTaskPanel()` remains available when a task needs its own
+dedicated area.
+
+When the next step is only a few actions, do not add another card. Use the
+compact action row from `@plingjs/dom` (re-exported by this package). A long
+recommendation stays a one-line preview; the full value remains in `title` and
+`aria-label`, and the button never renders business copy as its width:
+
+```ts
+import { createGuideActions } from "@plingjs/vanilla";
+
+const actions = createGuideActions({
+  ariaLabel: "Booking note actions",
+  onCommand: (command) => runCourseCommand(command),
+  items: [
+    { id: "locate", label: "Point to the field", command: "focus-note", kind: "primary" },
+    {
+      id: "use",
+      label: "Fill it in",
+      preview: "Please arrive 10 minutes early. Cancellations are not accepted within 2 hours of the class.",
+      ariaLabel: "Fill in booking notes: Please arrive 10 minutes early. Cancellations are not accepted within 2 hours of the class.",
+      command: "apply-note",
+      kind: "suggestion",
+    },
+  ],
+});
+
+document.querySelector("#course-actions")!.replaceChildren(actions.element);
+```
+
+The renderer never writes a field. It emits the host's `command`; the page still
+owns validation, the executor, and read-back.
+
+When a task belongs to the currently selected row or detail page, open it with
+the third argument. A definition marked `requiresRecord: true` cannot be started
+without a record, and the generic task list shows it as an entry point rather
+than a runnable card:
+
+```ts
+card.open("lesson.note", {}, {
+  record: { id: lesson.id, label: `${lesson.course} · ${lesson.date}` },
+});
+```
+
+The panel shows the bound record in the task header. The binding is page
+context, not user input and not an authorization grant. Register lookup fields as
+model-facing read actions with `registerTaskLookupActions(pling, tasks.list())`.
+
 ## Documentation
 
 - [Vanilla and jQuery quick start](https://plingjs.dev/vanilla/quick-start-add-pling-to-a-vanilla-page)
 - [Vanilla / jQuery adapter](https://plingjs.dev/reference/vanilla-jquery-adapter)
 - [Vanilla JavaScript API](https://plingjs.dev/reference/api/vanilla)
+- [Guided task API](https://plingjs.dev/reference/guided-task-api)
 - [Full reference source](https://github.com/plingjs/pling/blob/main/content/tutorial/REF-09-vanilla-jquery-adapter.en.md)
 
 Source and issues: [github.com/plingjs/pling](https://github.com/plingjs/pling).

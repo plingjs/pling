@@ -14,6 +14,7 @@ const PACKAGE_ROOTS = {
   "@plingjs/dom": { directory: "packages/dom", entry: "src/index.ts" },
   "@plingjs/agent": { directory: "packages/agent", entry: "src/index.ts" },
   "@plingjs/ui": { directory: "packages/ui", entry: "src/index.ts" },
+  "@plingjs/surface": { directory: "packages/surface", entry: "src/index.ts" },
   "@plingjs/vanilla": { directory: "packages/vanilla", entry: "src/index.ts" },
   "@plingjs/react": { directory: "packages/react", entry: "src/index.ts" },
   "@plingjs/vue": { directory: "packages/vue", entry: "src/index.ts" },
@@ -21,7 +22,13 @@ const PACKAGE_ROOTS = {
 };
 
 const ADAPTER_PACKAGES = new Set(["@plingjs/vue", "@plingjs/react", "@plingjs/vue2", "@plingjs/vanilla"]);
-const SHARED_PACKAGES = new Set(["@plingjs/core", "@plingjs/agent", "@plingjs/dom", "@plingjs/ui"]);
+const SHARED_PACKAGES = new Set([
+  "@plingjs/core",
+  "@plingjs/agent",
+  "@plingjs/dom",
+  "@plingjs/ui",
+  "@plingjs/surface",
+]);
 
 const ADAPTER_IDS = {
   vue3: { en: "Vue 3", zh: "Vue 3", commentZh: "Vue 3" },
@@ -111,7 +118,7 @@ const SHARED_PAGE = {
 };
 
 const PAGES = [...ADAPTER_PAGES, SHARED_PAGE];
-const FRAMEWORK_CATEGORIES = new Set(["entry", "declarations", "types", "ui", "external", "page"]);
+const FRAMEWORK_CATEGORIES = new Set(["entry", "declarations", "types", "tasks", "ui", "external", "page"]);
 const NO_PARAMETER_ENTRIES = new Set(["usePling", "usePlingUi", "plugin", "destroy", "defaultSettle"]);
 
 const SUPPORT = {

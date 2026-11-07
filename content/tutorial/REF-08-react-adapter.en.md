@@ -110,7 +110,7 @@ The legacy entry uses render props instead of Hooks. `PlingTool`, `PlingScope`, 
 
 The build uses the classic JSX transform and does not import `react/jsx-runtime`, so `react@16.3.0` is enough. The legacy assistant is the shared DOM dock, not a second React implementation; its Activity panel and optional debug/model settings therefore match the Vanilla adapter.
 
-Complete runnable example: [React 16.3 legacy Todo](/examples/react16-legacy-todo). It uses real `react@16.3.0`, class components, and render props, with create/read/update/delete, filters, records, a state view, and the model-backed assistant available directly from the documentation site.
+There are two complete runnable examples. [React 16.3 legacy Todo](/examples/react16-legacy-todo) covers ordinary create/read/update/delete and a state view; the [React 16.3 course management back office](/examples/course-workspace-react16) uses the same legacy entry for course creation, duplicate-name lookup, teacher creation, scheduling, conflict failure, and a row-bound note task. Both run on real `react@16.3.0` with class components and render props.
 
 ## A complete row
 
@@ -217,7 +217,7 @@ The legacy entry exposes feedback, guide targets, and task entrances through its
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/react` `0.1.0-alpha.5` |
+| Applies to | `@plingjs/react` `0.1.0-alpha.7` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | React 16.8+ for the Hooks entry; React 16.3+ for the legacy entry; browsers with ES2022 modules; Node.js 20 or later for SSR and builds |
 | Peer dependencies | `react >=16.3` |

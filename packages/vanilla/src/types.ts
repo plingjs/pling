@@ -18,6 +18,7 @@ import type {
   AgentTraceOptions,
   HookRegistry,
   SessionEvent,
+  TaskCatalog,
 } from "@plingjs/agent";
 import type {
   CoverageReport,
@@ -33,7 +34,7 @@ import type {
   ScopeController,
   ScopeControllerOptions,
 } from "@plingjs/dom";
-import type { PlingUiController, PlingUiOptions } from "@plingjs/ui";
+import type { PlingUiController, PlingUiOptions, QuickTaskItem } from "@plingjs/ui";
 import type { ModelSettingsSetting } from "./model-settings";
 import type { PageOptions, PageTracker } from "./page";
 import type { VanillaSurfaceGateway, VanillaSurfaceGatewayOptions } from "./surface-gateway";
@@ -41,6 +42,16 @@ import type { VanillaSurfaceGateway, VanillaSurfaceGatewayOptions } from "./surf
 export interface ToolOptionsBase {
   /** 给 agent 的说明（必填）：这个元素是什么、做什么。 */
   desc: string;
+  /** 面向人的短名称；省略时界面回退到 desc。 */
+  label?: string;
+  /** 面向人的一句解释：为什么存在、会改变什么。 */
+  summary?: string;
+  /** 任务卡 / 帮助面板展示的示例说法。 */
+  examples?: readonly string[];
+  /** 成功后展示给人的判定说明，不是执行协议。 */
+  successHint?: string;
+  /** 外部 Agent 的操作提示；不替代权限与审批。 */
+  playbook?: readonly string[];
   /** 稳定 id；省略时按绑定顺序生成一次。列表行建议显式传入。 */
   id?: string;
   /** 显式作用域；省略时继承最近的 `data-pling-scope`。 */
@@ -49,6 +60,8 @@ export interface ToolOptionsBase {
   kind?: Kind;
   /** 确认策略覆盖；省略时按 kind 推导。 */
   confirm?: boolean | "always";
+  /** 隐藏模型入口；动作仍可由页面代码与任务步骤调用。 */
+  modelVisible?: boolean;
   /** 覆盖原语推断（默认：表单输入→type，其余→click）。 */
   action?: "click" | "fill" | "select" | "press" | "hover";
   /** action: "press" 时按哪个键，默认 Enter。 */
@@ -89,8 +102,15 @@ export type ToolOptions = AtomicToolOptions | ParamsToolOptions;
 export interface ActionOptions {
   id: string;
   desc: string;
+  label?: string;
+  summary?: string;
+  examples?: readonly string[];
+  successHint?: string;
+  playbook?: readonly string[];
   kind?: Kind;
   confirm?: boolean | "always";
+  /** Keep the action callable by page code but out of the model's tool list. */
+  modelVisible?: boolean;
   params?: ParamDeclaration;
   available?: () => boolean | string;
   expect?: Expectation;
@@ -144,7 +164,9 @@ export interface VanillaDockOptions {
   placeholder?: string;
   emptyHint?: string;
   /** 推荐指令：点一下等于把这句话发出去。 */
-  quick?: readonly string[];
+  quick?: readonly QuickTaskItem[];
+  /** Optional element rendered inside the chat transcript, after the messages. */
+  task?: HTMLElement | (() => HTMLElement | null);
   defaultOpen?: boolean;
   /** 覆盖模型配置（只写想改的字段；其余从 `.env.local` 读）。 */
   config?: AgentConfigOverrides;
@@ -226,7 +248,7 @@ export interface VanillaHost {
   ui: PlingUiController;
   registry: Registry;
   scopes: ScopeController;
-  task: PlingTaskController;
+  task: PlingTaskController & TaskCatalog;
   presence: PresenceController | null;
   agent?: AgentSetup;
   revealSensitive: boolean;
@@ -241,7 +263,7 @@ export interface VanillaPling extends VanillaHost {
   /** Page identity tracker. Starts with the instance unless `page: false`. */
   page: PageTracker;
   /** Shared task router used by `ask()` and every built-in assistant surface. */
-  task: PlingTaskController;
+  task: PlingTaskController & TaskCatalog;
   /** Send a human-facing task to the mounted assistant surface. */
   ask(prompt: string, options?: PlingAskOptions): Promise<void>;
   /** 把一个 DOM 元素声明成动作；返回解绑函数。 */

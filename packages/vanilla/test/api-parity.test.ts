@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createExecutor, createPolicy } from "@plingjs/core";
+import { createTaskController } from "@plingjs/agent";
 import { createPling } from "../src";
 import { allowAll } from "./helpers";
 
@@ -44,6 +45,22 @@ describe("Vanilla API parity: actions and accessibility", () => {
 
     unbind();
     expect(pling.registry.snapshot().actions).toEqual([]);
+    pling.destroy();
+  });
+
+  it("modelVisible: false hides an element action from the model but keeps it callable", async () => {
+    const save = button();
+    const pling = createPling({ onWarn: () => {} });
+    pling.tool(save, {
+      id: "save_order",
+      desc: "Save the current order",
+      modelVisible: false,
+    });
+
+    expect(pling.registry.snapshot().actions).toEqual([]);
+    expect(pling.registry.get("save_order")).toBeTruthy();
+    await pling.registry.get("save_order")!.run!({});
+
     pling.destroy();
   });
 
@@ -230,6 +247,42 @@ describe("Vanilla API parity: actions and accessibility", () => {
     await expect(executor.execute("approve", "{}")).resolves.toMatchObject({
       error: { code: "ACTION_UNAVAILABLE", message: expect.stringContaining("Nothing selected") },
     });
+    pling.destroy();
+  });
+});
+
+describe("Vanilla guided task catalogue", () => {
+  it("binds start/update actions and writes working memory through pling.task", async () => {
+    const pling = createPling({ onWarn: () => {} });
+    const controller = createTaskController({ invoke: async () => ({ ok: true, summary: "done" }) as never });
+    const off = pling.task.define({
+      definition: {
+        id: "course.create",
+        title: "Create a course",
+        objective: "Create a publishable course",
+        fields: [
+          { name: "name", label: "Name", recommended: "Yoga foundations" },
+          { name: "cover", label: "Cover", type: "boolean", agentWritable: false },
+        ],
+        steps: [{ id: "save", label: "Save", action: "create_course" }],
+      },
+      controller,
+    });
+
+    expect(pling.registry.get("pling_start_task")).toBeTruthy();
+    const start = pling.registry.get("pling_start_task")!;
+    await start.run!({ task: "course.create", values: { name: "Pregnancy yoga" } });
+    expect(controller.snapshot()?.values.name).toBe("Pregnancy yoga");
+
+    const update = pling.registry.get("pling_update_task")!;
+    await update.run!({ task: "course.create", values: { name: "Prenatal yoga" } });
+    expect(controller.snapshot()?.values.name).toBe("Prenatal yoga");
+    await expect(update.run!({ task: "course.create", values: { cover: true } })).rejects.toMatchObject({
+      code: "INVALID_ARGS",
+    });
+
+    off();
+    expect(pling.registry.get("pling_start_task")).toBeUndefined();
     pling.destroy();
   });
 });

@@ -1,6 +1,6 @@
 # Pling 教程能力覆盖矩阵
 
-> 状态：**Aligned — 已与大纲 v1.12 对齐**（2026-10-28）
+> 状态：**Aligned — 已与大纲 v1.13 对齐**（2026-11-04）
 > 角色：回答两个问题：框架已有的能力分别在哪里教；哪些能力不进入教程主线，但必须进入 Reference、Recipe 或案例。
 > 上游：`content/TUTORIAL-OUTLINE.md` 负责章节 ID、标题、路由、顺序与可见性；本文件负责能力覆盖与内容承载方式。
 
@@ -86,6 +86,9 @@ V3 使用一个冻结的 Todo 业务应用作为主案例。业务状态、业�
 | `useAgentTool` | V3-08 | REF function tools、RCP | 没有 DOM 元素的动作；不伪造点击 |
 | `steps` / 流程续跑 | V3-16 | REF flows | 主线 |
 | `confirm` / `handoff` | V3-15 | REF approval / handoff | 主线 |
+| `TaskDefinition.objective/constraints/successCriteria` / `TaskField.recommended/agentWritable` / `TaskController` / `TaskBinding` | C-15、V3-25、R-25、J-15、V2-09 | REF-15、五个 `course-workspace*` demo | 任务层以目标和工作记忆引导现有 action；不新增执行器、权限或审批 |
+| `requiresRecord` / 行级绑定 | V3-25、R-25、J-15、V2-09 | REF-15 | 选中的记录由页面提供，不进入用户表单；绑定不是授权 |
+| `field.lookup` / `searchAction` / `registerTaskLookupActions` | C-15、V3-25 | REF-15 | 界面与助手共用同一搜索；只读窄动作，不开放整表查询 |
 | `PreToolUse` / `PostToolUse` hooks | — | REF-02、案例 038 | 进阶；企业策略层 |
 | `derive: true` / L1 自动派生 | — | REF derivation、case 020 | 可选模式；不得写成「未注册也兜底」 |
 
@@ -130,6 +133,7 @@ V3 使用一个冻结的 Todo 业务应用作为主案例。业务状态、业�
 | 生产检查 | V3-21 | OPS-04 | 主线 |
 | 存量应用迁移 | V3-22 | RCP migration、case 011 / 048 | 主线 |
 | Surface / 外部 Agent | V3-23 | S 线、REF surface | 主线只做最小接入 |
+| Surface `tasks` 描述 | — | REF surface、REF-15 | 只说明业务流程，不授予 capability；执行仍走 `invoke`、作用域、审批与审计 |
 | 一次性审批 / 委托凭证 | — | S-04 / S-09、cases 043–055 | 协议与企业能力，不在 Vue 主线 |
 | SSR / Nuxt | V3-24 | REF Vue adapter、TS-10 | 主线只讲边界 |
 
@@ -140,6 +144,7 @@ V3 使用一个冻结的 Todo 业务应用作为主案例。业务状态、业�
 | 支持范围与安装 | V2-01、V2-02 | `v2-02-install-mount` | 仅 Vue 2.7；不包含 Vue 2.6 |
 | 指令声明与共享 dock | V2-03、V2-04、V2-06 | `v2-03-quickstart`、`v2-04-directive-actions`、`v2-06-assistant-dock` | 复用 `@plingjs/vanilla` 的 DOM 执行与问答入口 |
 | 记录、弹窗与可见性 | V2-05 | `v2-05-records-and-dialogs` | 记录由当前渲染对象提供；弹窗动作随 DOM 生命周期注销 |
+| Guided Tasks 与记录绑定 | V2-09 | `course-workspace-vue2` | 复用 `@plingjs/vanilla` 的共享任务卡；行级备注任务通过 `open()` 取得当前课程 |
 | 测试与部署 | V2-07 | `v2-07-test-and-deploy` | 使用 `createReplayLlm`、执行器与 production build 验证 |
 | 迁移到 Vue 3 | V2-08 | `v2-05` + `v3-09` 对照 | 跨夹具迁移指南；不复制第三份业务页面，避免两端漂移 |
 

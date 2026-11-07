@@ -13,7 +13,7 @@ import {
 } from "@plingjs/agent";
 import { supportsAlwaysAllow } from "@plingjs/core";
 import { PLING_UI_Z_INDEX, sameOriginUrl } from "@plingjs/dom";
-import { describePlingDiagnostic, diagnosticMessageKey } from "@plingjs/ui";
+import { describePlingDiagnostic, diagnosticMessageKey, quickTaskOf } from "@plingjs/ui";
 import { readViteEnv } from "./env";
 import { renderMarkdown } from "./markdown";
 import { DOCK_STYLES } from "./dock-styles";
@@ -157,11 +157,14 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
   warn.hidden = true;
 
   const quick = make("div", "pling-dock__quick");
-  const quickButtons = (options.quick ?? []).map((task) =>
-    button(task, undefined, () => void send(task)),
-  );
-  quick.append(...quickButtons);
-  quick.hidden = !quickButtons.length;
+  const quickItems = (options.quick ?? []).map((item) => {
+    const task = quickTaskOf(item);
+    const element = button(task.label, undefined, () => void send(task.prompt));
+    if (task.description) element.title = task.description;
+    return { task, element };
+  });
+  quick.append(...quickItems.map((item) => item.element));
+  quick.hidden = !quickItems.length;
 
   const gateHint = make("span", "pling-dock__gate", t("dock.gate.off"));
   gateHint.title = t("dock.gate.offTitle");
@@ -214,6 +217,14 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
 
   const transcript = make("div", "pling-chat__transcript");
   transcript.setAttribute("aria-live", "polite");
+  const chatObserver =
+    typeof MutationObserver === "function"
+      ? new MutationObserver(() => {
+          if (!transcript.isConnected) return;
+          transcript.scrollTop = transcript.scrollHeight;
+        })
+      : null;
+  chatObserver?.observe(transcript, { childList: true, subtree: true, characterData: true });
   const pendingHost = make("div", "pling-chat__pending");
 
   const form = make("form", "pling-chat__composer");
@@ -292,6 +303,7 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
       ...(options.hooks ?? setup.hooks ? { hooks: options.hooks ?? setup.hooks } : {}),
       config: applyUserModelSettings(baseConfig, userModelSettings),
       registry,
+      taskCatalog: host.task,
       trace: traceOption,
       responseLocale: setup.responseLocale ?? (() => ui.locale),
       ...(options.llm ?? setup.llm ? { llm: options.llm ?? setup.llm } : {}),
@@ -737,7 +749,8 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
     const nodes: HTMLElement[] = [];
     const resume = renderResume();
     if (resume) nodes.push(resume);
-    if (!lines.length) {
+    const task = typeof options.task === "function" ? options.task() : options.task;
+    if (!lines.length && !task) {
       nodes.push(
         make(
           "p",
@@ -784,6 +797,8 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
         );
       }
     }
+
+    if (task) nodes.push(task);
 
     if (running && !pending && !pendingHandoff) {
       const executing = make("p", "pling-chat__line is-executing");
@@ -1058,8 +1073,8 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
     });
     const readOnly = browserScope() && runtime.continuity.leaseLost;
     clearButton.disabled = running;
-    quickButtons.forEach((item) => {
-      item.disabled = running || readOnly;
+    quickItems.forEach((item) => {
+      item.element.disabled = running || readOnly || item.task.disabled === true;
     });
 
     chatTab.classList.toggle("is-active", tab === "chat");
@@ -1081,7 +1096,7 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
     chat.hidden = tab !== "chat";
     activityView.hidden = tab !== "activity";
     tasksView.hidden = tab !== "tasks";
-    quick.hidden = tab !== "chat" || quickButtons.length === 0;
+    quick.hidden = tab !== "chat" || quickItems.length === 0;
     runningHint.hidden = !running;
     stopButton.hidden = !running;
     closeButton.hidden = layout === "inline";
@@ -1216,6 +1231,7 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
       unsubscribeUi();
       unsubscribeContinuity?.();
       unsubscribeTrace?.();
+      chatObserver?.disconnect();
       debugView?.destroy();
       debugView = null;
       runtime.session.cancel();

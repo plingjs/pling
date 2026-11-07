@@ -1,5 +1,5 @@
 import { createRegistry, type Registry } from "@plingjs/core";
-import { resolveAgentConfig } from "@plingjs/agent";
+import { createTaskCatalog, resolveAgentConfig } from "@plingjs/agent";
 import { createUiController } from "@plingjs/ui";
 import {
   createActionNamespace,
@@ -62,7 +62,13 @@ export function createPling(options: VanillaPlingOptions = {}): VanillaPling {
   const stopScopeSync = sharedPage ? null : scopes.onChange(() => registry.setAutoScopes(scopes.activeScopes()));
   const presence = createPresence(options.presence === false ? false : (options.presence ?? {}));
   const feedback = sharedPage?.feedback ?? createFeedbackCollector(registry);
-  const task = createTaskController(warn);
+  const task = Object.assign(
+    createTaskController(warn),
+    createTaskCatalog({
+      registry: baseRegistry,
+      isScopeActive: (id) => registry.isScopeActive(id),
+    }),
+  );
   const pageOptions: PageOptions = options.page === false ? { enabled: false } : (options.page ?? {});
   const page = createPageTracker(registry, pageOptions, baseRegistry);
 
@@ -322,6 +328,7 @@ export function createPling(options: VanillaPlingOptions = {}): VanillaPling {
       for (const cleanup of [...cleanups].reverse()) cleanup();
       cleanups.clear();
       deriver?.stop();
+      task.destroy();
       presence?.destroy();
       ui.destroy();
       page.stop();

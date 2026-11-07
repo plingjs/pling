@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="zh-CN" data-concept="paper">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pling · Agent 面板设计研究</title>
+    <link rel="icon" href="../../logo/ling-logo.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="review-shell">
+      <aside class="review-rail">
+        <header class="review-brand">
+          <img src="../../logo/ling-logo.svg" alt="" />
+          <div>
+            <strong>Pling</strong>
+            <span>Agent panel studies</span>
+          </div>
+        </header>
+
+        <div class="review-intro">
+          <span class="review-kicker">界面研究 / 01</span>
+          <h1>助手面板的三条路径</h1>
+          <p>同一套能力，不同的信息秩序。重点不在装饰，而在用户是否能一眼知道：正在做什么、做到哪一步、下一步由谁完成。</p>
+        </div>
+
+        <nav class="concept-list" aria-label="设计方向">
+          <button class="concept-option" type="button" data-concept-choice="paper" aria-pressed="true">
+            <span class="concept-swatch swatch-paper" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="concept-copy">
+              <strong>纸面</strong>
+              <small>克制、轻、内容优先</small>
+            </span>
+            <span class="concept-arrow" aria-hidden="true">↗</span>
+          </button>
+
+          <button class="concept-option" type="button" data-concept-choice="workbench" aria-pressed="false">
+            <span class="concept-swatch swatch-workbench" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="concept-copy">
+              <strong>工作台</strong>
+              <small>密度高、状态清楚</small>
+            </span>
+            <span class="concept-arrow" aria-hidden="true">↗</span>
+          </button>
+
+          <button class="concept-option" type="button" data-concept-choice="console" aria-pressed="false">
+            <span class="concept-swatch swatch-console" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="concept-copy">
+              <strong>操作台</strong>
+              <small>专业、重执行与证据</small>
+            </span>
+            <span class="concept-arrow" aria-hidden="true">↗</span>
+          </button>
+        </nav>
+
+        <div class="review-footnote">
+          <span class="tiny-label">共同约束</span>
+          <p>会话正文不再套第二层卡片；任务、确认与运行记录共用一套节奏；所有内容按 400–440px 浮层宽度设计。</p>
+        </div>
+      </aside>
+
+      <main class="review-main">
+        <header class="review-toolbar">
+          <div class="concept-heading">
+            <div class="concept-heading__line">
+              <span id="conceptNumber">01</span>
+              <span id="conceptEnglish">Paper</span>
+            </div>
+            <h2 id="conceptTitle">纸面</h2>
+            <p id="conceptSummary">像原系统的一部分，而不是嵌进去的聊天工具。</p>
+          </div>
+
+          <div class="review-controls" aria-label="预览控制">
+            <div class="control-group">
+              <span class="control-label">任务状态</span>
+              <div class="segmented compact" data-state-control>
+                <button type="button" data-state-choice="active" aria-pressed="true">进行中</button>
+                <button type="button" data-state-choice="approval" aria-pressed="false">待确认</button>
+                <button type="button" data-state-choice="done" aria-pressed="false">已完成</button>
+              </div>
+            </div>
+            <div class="control-group">
+              <span class="control-label">面板位置</span>
+              <div class="segmented compact" data-layout-control>
+                <button type="button" data-layout-choice="overlay" aria-pressed="true">浮层</button>
+                <button type="button" data-layout-choice="fused" aria-pressed="false">融合</button>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <section class="stage" data-layout="overlay" aria-label="课程管理页面中的 Agent 面板预览">
+          <div class="app-frame">
+            <aside class="app-sidebar">
+              <div class="app-brand">
+                <span class="app-brand__mark">冰</span>
+                <div><strong>冰草约课</strong><span>上海 · 徐汇店</span></div>
+              </div>
+
+              <nav class="app-nav" aria-label="示例后台导航">
+                <span class="app-nav__group">经营</span>
+                <button type="button"><i>⌂</i>首页</button>
+                <span class="app-nav__group">课程与排期</span>
+                <button class="is-active" type="button"><i>▤</i>课程管理</button>
+                <button type="button"><i>▦</i>团课排课</button>
+                <button type="button"><i>▥</i>私教排课</button>
+                <span class="app-nav__group">学员与卡片</span>
+                <button type="button"><i>♙</i>学员列表</button>
+                <button type="button"><i>▭</i>会员卡模板</button>
+                <button type="button"><i>▧</i>发卡记录</button>
+              </nav>
+
+              <div class="app-account">
+                <span>周</span>
+                <div><strong>周敏</strong><small>店长</small></div>
+              </div>
+            </aside>
+
+            <section class="app-workspace">
+              <header class="app-topbar">
+                <div class="app-breadcrumb"><span>首页</span><b>/</b><span>课程管理</span><b>/</b><strong>课程列表</strong></div>
+                <div class="app-top-actions"><button type="button">帮助</button><span class="app-avatar">周</span></div>
+              </header>
+
+              <main class="app-page">
+                <div class="app-page__head">
+                  <div>
+                    <span class="app-eyebrow">COURSE LIBRARY</span>
+                    <h2>课程管理</h2>
+                    <p>管理门店在售课程、老师与可预约卡片。</p>
+                  </div>
+                  <button class="app-primary" type="button"><span>＋</span> 新建课程</button>
+                </div>
+
+                <div class="app-metrics">
+                  <div><strong>12</strong><span>课程总数</span></div>
+                  <div><strong>8</strong><span>本周有排课</span></div>
+                  <div><strong>3</strong><span>待完善信息</span></div>
+                </div>
+
+                <div class="app-table" role="presentation">
+                  <div class="app-table__head"><span>课程</span><span>授课老师</span><span>可用卡片</span><span>状态</span></div>
+                  <div class="app-table__row is-target">
+                    <span class="course-cell"><i class="cover cover-a">Y</i><span><strong>流瑜伽进阶</strong><small>60 分钟 · 3 星</small></span></span>
+                    <span>周敏</span><span>月卡 · 10 次卡</span><span class="state-tag">已上架</span>
+                  </div>
+                  <div class="app-table__row">
+                    <span class="course-cell"><i class="cover cover-b">P</i><span><strong>普拉提入门</strong><small>50 分钟 · 2 星</small></span></span>
+                    <span>林琳</span><span>次卡 · 月卡</span><span class="state-tag">已上架</span>
+                  </div>
+                  <div class="app-table__row">
+                    <span class="course-cell"><i class="cover cover-c">S</i><span><strong>阴瑜伽舒缓</strong><small>75 分钟 · 1 星</small></span></span>
+                    <span>顾言</span><span>月卡</span><span class="state-tag is-muted">草稿</span>
+                  </div>
+                </div>
+
+                <div class="page-focus-hint">
+                  <span class="focus-ring"></span>
+                  <div><strong>下一步会写入这里</strong><small>课程名、老师、卡片与排课默认值</small></div>
+                </div>
+              </main>
+            </section>
+
+            <aside class="agent-panel" aria-label="Pling 助手面板">
+              <header class="agent-head">
+                <div class="agent-identity">
+                  <span class="agent-mark"><img src="../../logo/ling-logo.svg" alt="" /></span>
+                  <div>
+                    <strong>Pling</strong>
+                    <span><i></i>课程管理 · 工作助手</span>
+                  </div>
+                </div>
+                <div class="agent-tools">
+                  <button class="icon-button" type="button" data-task-toggle aria-label="查看推荐任务" aria-expanded="false">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 6h10M5 10h10M5 14h6"/><circle cx="15.5" cy="14" r="1.2"/></svg>
+                  </button>
+                  <button class="icon-button" type="button" aria-label="清空会话">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 5h11v9h-6l-3.5 2.5V14h-1.5z"/><path d="m8 8 4 4m0-4-4 4"/></svg>
+                  </button>
+                  <button class="icon-button" type="button" aria-label="收起面板">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
+                  </button>
+                </div>
+
+                <div class="task-menu" data-task-menu hidden>
+                  <div class="task-menu__head">
+                    <span>当前页面可做</span>
+                    <small>课程管理</small>
+                  </div>
+                  <button type="button"><span>新建课程</span><small>写入门店课程库</small></button>
+                  <button type="button"><span>批量调整课程</span><small>修改老师与卡片</small></button>
+                  <button type="button"><span>复制一节排期</span><small>沿用本周规则</small></button>
+                  <p>任务会根据当前页面与账号权限变化。</p>
+                </div>
+              </header>
+
+              <div class="context-strip">
+                <span class="context-symbol" aria-hidden="true"><i></i></span>
+                <div><span>当前页面</span><strong>课程管理 / 课程列表</strong></div>
+                <button type="button">定位</button>
+              </div>
+
+              <nav class="panel-tabs" role="tablist" aria-label="助手面板视图">
+                <button class="is-active" type="button" role="tab" aria-selected="true" data-panel-tab="chat">会话</button>
+                <button type="button" role="tab" aria-selected="false" data-panel-tab="run">运行 <span>4</span></button>
+                <span class="panel-status"><i></i>连接正常</span>
+              </nav>
+
+              <div class="panel-body" data-panel-body="chat">
+                <div class="conversation" data-state="active">
+                  <article class="turn turn-user">
+                    <div class="turn-label">你</div>
+                    <p>帮我创建「流瑜伽进阶」，周敏老师，月卡可约，周三晚上。</p>
+                  </article>
+
+                  <article class="turn turn-agent">
+                    <div class="turn-label"><span class="agent-dot"></span>Pling <time>21:04</time></div>
+                    <p>可以。课程名和老师已经确定。周三 19:00 周敏老师还有一节课，我把建议时间改到了 19:30。</p>
+                    <div class="inline-evidence">
+                      <span><i>✓</i>已读取课程表单</span>
+                      <span><i>✓</i>已检查老师排期</span>
+                    </div>
+                  </article>
+
+                  <section class="task-work" aria-label="当前任务：创建课程">
+                    <header class="task-work__head">
+                      <div>
+                        <span class="task-kicker"><i></i>正在执行</span>
+                        <h3>创建课程</h3>
+                      </div>
+                      <span class="task-count">2 / 4</span>
+                    </header>
+
+                    <div class="task-progress"><span></span></div>
+
+                    <ol class="task-steps">
+                      <li class="is-done"><span>1</span><b>课程信息</b></li>
+                      <li class="is-current"><span>2</span><b>老师与卡片</b></li>
+                      <li><span>3</span><b>课程封面</b></li>
+                      <li><span>4</span><b>保存核对</b></li>
+                    </ol>
+
+                    <div class="task-step-detail" data-active-step>
+                      <div class="step-heading">
+                        <span>第 2 步 / 共 4 步</span>
+                        <small>约 40 秒</small>
+                      </div>
+                      <h4>确认老师和可用卡</h4>
+                      <p>这两项决定哪些学员可以约课。保存前仍可修改。</p>
+
+                      <div class="value-list">
+                        <div class="value-row"><span>授课老师</span><strong>周敏</strong><button type="button">更改</button></div>
+                        <div class="value-row"><span>可用卡片</span><strong>月卡 · 10 次卡</strong><button type="button">更改</button></div>
+                        <div class="value-row"><span>建议排期</span><strong>周三 19:30</strong><em>已避开冲突</em></div>
+                      </div>
+
+                      <div class="task-note">
+                        <span>!</span>
+                        <p>周敏老师 19:00 已排「流瑜伽基础」，助手已顺延 30 分钟。你也可以在页面中重新选择。</p>
+                      </div>
+
+                      <div class="task-actions">
+                        <button class="primary-action" type="button">写入页面并继续</button>
+                        <button class="quiet-action" type="button">在页面中定位</button>
+                      </div>
+                    </div>
+
+                    <div class="approval-block" data-approval>
+                      <div class="approval-copy">
+                        <span class="approval-icon">✓</span>
+                        <div><strong>允许写入课程信息？</strong><p>将修改 6 个字段，并在课程列表新增一条记录。</p></div>
+                      </div>
+                      <div class="approval-actions"><button type="button">取消</button><button type="button">允许一次</button></div>
+                    </div>
+
+                    <div class="task-complete" data-complete>
+                      <div class="complete-head"><span>✓</span><div><strong>课程已创建</strong><small>已回读课程列表，字段与确认值一致。</small></div></div>
+                      <div class="complete-summary"><span>流瑜伽进阶</span><span>周敏 · 周三 19:30</span><span>月卡 · 10 次卡</span></div>
+                      <div class="task-actions"><button class="primary-action" type="button">查看新课程</button><button class="quiet-action" type="button">继续排课</button></div>
+                    </div>
+                  </section>
+
+                  <div class="interaction-meta"><span>刚刚</span><span>4 个动作</span><span>8.4k tokens</span></div>
+                  <button class="next-step" type="button"><span>继续：选择课程封面</span><i>→</i></button>
+                </div>
+
+                <div class="run-view" data-panel-view="run" hidden>
+                  <div class="run-summary">
+                    <div><strong>本次运行</strong><span>deepseek-chat</span></div>
+                    <span class="run-status">进行中</span>
+                  </div>
+                  <div class="usage-line"><span><i></i>8.4k / 64k tokens</span><span>2 轮 · 4 个动作</span><button type="button" data-debug-toggle>请求详情</button></div>
+
+                  <div class="run-metrics">
+                    <div><strong>4</strong><span>动作</span></div>
+                    <div><strong>1.8s</strong><span>模型</span></div>
+                    <div><strong>0</strong><span>异常</span></div>
+                  </div>
+
+                  <section class="activity-section">
+                    <header><span>动作记录</span><small>按执行顺序</small></header>
+                    <ol class="activity-list">
+                      <li>
+                        <div><code>read_region</code><span class="ok">完成</span><time>0.1s</time></div>
+                        <p>读取「课程管理」中 3 个可写区域</p>
+                      </li>
+                      <li>
+                        <div><code>search_teacher</code><span class="ok">完成</span><time>0.2s</time></div>
+                        <p>匹配老师「周敏」并读取周三排期</p>
+                      </li>
+                      <li>
+                        <div><code>fill_course</code><span class="ok">完成</span><time>0.4s</time></div>
+                        <p>写入课程名、难度与课程介绍</p>
+                      </li>
+                      <li class="is-waiting">
+                        <div><code>save_course</code><span class="waiting">待确认</span><time>—</time></div>
+                        <p>保存前需要用户批准</p>
+                      </li>
+                    </ol>
+                  </section>
+
+                  <div class="debug-detail" data-debug-detail hidden>
+                    <header><strong>真实请求</strong><span>只读</span></header>
+                    <p>2 条 system / 5 条消息 / 9 个工具声明</p>
+                    <button type="button">查看组装后的消息 →</button>
+                  </div>
+
+                  <p class="run-note">模型密钥只在服务端读取；面板中只保留运行摘要与动作证据。</p>
+                </div>
+              </div>
+
+              <footer class="composer-wrap">
+                <form class="composer" data-composer>
+                  <button class="composer-tool" type="button" aria-label="添加上下文">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
+                  </button>
+                  <input aria-label="告诉助手你要做什么" placeholder="继续告诉助手，或补充一项要求…" />
+                  <button class="composer-send" type="submit" aria-label="发送">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 11-6-3.4 12-2.2-4.1L4 10Z"/><path d="m9.4 11.9 2.1-2.1"/></svg>
+                  </button>
+                </form>
+                <div class="composer-note"><span>Enter 发送</span><span>写入前会再次确认</span></div>
+              </footer>
+            </aside>
+
+            <button class="agent-launcher" type="button"><span>问问 Pling</span><i></i></button>
+          </div>
+        </section>
+
+        <footer class="review-notes">
+          <div><span class="tiny-label">设计判断</span><strong id="conceptNoteTitle">先让界面安静下来</strong></div>
+          <p id="conceptNote">去掉消息外框与多余容器，用字号、留白和细线建立层级。任务卡只保留一个打开的步骤，避免用户面对一整页表单。</p>
+          <div class="review-legend"><span><i class="legend-dot"></i>可交互：切换面板、任务菜单、运行详情与状态</span><span>桌面预览按 1440 × 1000 设计</span></div>
+        </footer>
+      </main>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

@@ -173,7 +173,7 @@ Todo 首发允许访客自行注册，每个账号的数据相互隔离。账号
 
 在公开工作区执行发布检查后，统一发布到 `next`。完成条件：
 
-- 13 个包版本一致，全部带 `publishConfig.access = public`。
+- 14 个包版本一致，全部带 `publishConfig.access = public`。
 - 使用官方 registry，不以本地镜像结果代替 npm 验收。
 - 在一个全新目录安装全部首发包，完成类型检查和最小示例构建。
 - `next` 安装结果与文档中的导入路径一致。
@@ -202,7 +202,7 @@ Todo 首发允许访客自行注册，每个账号的数据相互隔离。账号
 | 面 | 必须验证 |
 | --- | --- |
 | 源码 | 公开仓无内部目录、密钥、私有 URL；许可证与 NOTICE 完整 |
-| 包 | 13 个包同版本；tarball 内只含应有源码、类型与 README |
+| 包 | 14 个包同版本；tarball 内只含应有源码、类型与 README |
 | 文档 | 中英文路由、侧栏、正文链接、示例入口、API 索引完整 |
 | 示例 | 静态案例可打开；模型请求走服务端；浏览器无 provider key |
 | 登录 | HttpOnly Cookie、用户隔离、登出失效、来源校验 |
@@ -230,12 +230,18 @@ Todo 首发允许访客自行注册，每个账号的数据相互隔离。账号
 
 ## 8. 当前状态
 
-截至 2026-10-30：
+截至 2026-11-07：
 
+- `0.1.0-alpha.7` 已发布：新增 `TaskDefinition` / `TaskRun`、任务目录、lookup 引用与面向人的执行叙述；Vue 3、React、React 16、Vue 2.7 与原生 JS 统一接入紧凑字段轨道和共享动作行；新增“引导任务 · 创建课程”案例 06。
+- `0.1.0-alpha.6` 因发布时 11 个包的 `workspace:*` 依赖未被改写，从 npm 安装会报 `EUNSUPPORTEDPROTOCOL`；该版本保留为历史记录，由 `0.1.0-alpha.7` 取代。后续发布统一使用 `pnpm pack` 产物，再由 npm 发布 tarball。
+- 公开仓 `main` 已重新导出并覆盖远端被内部目录污染的提交：当前树只包含 `packages/`、`content/`、`examples/`、`website/`、`services/`、`deploy/`、`skills/` 与发布脚本，不再包含 `archive/`、`cases/`、`docs/`、`opensource/`、`ops/`、`.llm` 或 `deploy/release`。提交作者为 `plingjs`。
+- 14 个包已发布 `0.1.0-alpha.7` 到官方 npm registry；`latest` 与 `next` 均已在官方 registry 上验证指向该版本。alpha.6 因元数据损坏不再是任何标签的目标。
+- `0.1.0-alpha.6` 的 14 个包已全部标记 deprecated（`Broken dependency metadata; install 0.1.0-alpha.7 instead.`）；`latest` 与 `next` 均指向 `0.1.0-alpha.7`。
+- Cloudflare 已部署 `0.1.0-alpha.7`（Worker Version ID `2c50bb98-c550-43a9-b039-4a655d2eb5a7`）；首页、中文案例索引、API 参考、Vue 3 / React 引导任务案例与章节均返回 `200`，`www` 返回 `308`，`https://plingjs.dev/api/agent/health` 返回 `{"ok":true,"service":"pling-gateway","edge":"cloudflare","configured":true}`。
 - 第 1 步已完成：公开导出已排除 `cases/`、`docs/`、`archive/`、`opensource/`、`ops/`、`website/legacy/`、本地密钥与 Vite 临时文件；干净目录中没有内部目录或真实密钥。
 - 生产专用的 Cloudflare Worker、Wrangler 路由、Nginx 证书安装和镜像发布脚本已移到内部 `ops/deploy/`；公开 `deploy/` 只保留通用的 Docker、Caddy 与反向代理说明，并使用 `example.com` 占位域名。
-- 第 2 步已完成：在重新生成的 `.public-export/` 中，`pnpm install --frozen-lockfile`、`check`、`release:check`、`typecheck`、`test`、`build`、`pack:check` 与文档站构建全部通过。
-- 公开示例检查覆盖 19 个示例与 4 套 recipe；文档检查覆盖 170 个目录项、166 对双语正文、65 个教程夹具；发布包为 14 个。
+- 第 2 步已完成：重新导出的 `.public-export/` 用 `pnpm install --frozen-lockfile` 安装通过，`pnpm check` 通过；公开示例检查覆盖 25 个示例与 4 套 recipe，文档检查覆盖 176 个目录项、172 对双语正文、65 个教程夹具。
+- 公开导出器会在写出公开 `package.json` 与 `pnpm-workspace.yaml` 后重新生成 lockfile，避免把内部 workspace（含 `archive/`、`cases/` 与 `wrangler`）的依赖图带进公开仓。
 - 14 个首发包已发布 `0.1.0-alpha.4` 到官方 npm registry；`latest` 与 `next` 均已指向该版本，包级描述统一为英文。
 - `0.1.0-alpha.3` 增加 `@plingjs/surface-browser`，并把 Vue 页面侧 Surface 接线收敛为 `useSurfaceGateway()`；npm README 统一改为英文并链接线上文档。
 - 在官方 registry 的全新目录中重新安装全部主包、Vue 3、React 19 与 Vue 2.7，导入、类型检查与 Vite 构建均通过；发布产物只包含 `dist`、类型声明与发布元数据。
@@ -243,8 +249,8 @@ Todo 首发允许访客自行注册，每个账号的数据相互隔离。账号
 - 验收中修复了 React `AgentDock` 在卸载瞬间仍可能执行延迟返回导航的竞态；测试改为稳定的跨时序断言。
 - 公开导出器新增示例清单完整性守卫：清单列出的文件未复制成功时立即失败，不再等到公开工作区检查阶段才暴露。
 - 公开导出补入根 `.gitignore` 与 `.dockerignore`，避免 `node_modules`、构建产物或本地密钥进入 GitHub 提交和 Docker build context。
-- 公开仓库已推送到 `https://github.com/plingjs/pling`，`main` 与本地提交一致；提交作者与提交者统一为 GitHub 账号 `plingjs`。
-- `plingjs.dev` 已切换为公开访问（Worker Version ID `c5b313fc-9ab6-445c-a66f-dd7c1f1c3e61`）。中英文首页、文档页、五个经典案例、四个框架的章节预览均返回 `200`，`www` 返回 `308`，健康检查返回 `configured:true`。
+- 公开仓库已推送到 `https://github.com/plingjs/pling`；`main` 当前为 `74c8d9c`（`fix(release): repack alpha.7 so npm installs resolve workspace packages`），提交作者与提交者统一为 GitHub 账号 `plingjs`。
+- `plingjs.dev` 已切换为公开访问；本次 alpha.7 部署后，中英文首页、文档页、五个经典案例、四个框架的章节预览均返回 `200`，`www` 返回 `308`。
 - 线上模型请求已通过 Cloudflare Worker 打到真实上游并返回 `OK`；浏览器不持有供应商密钥，模型名固定为服务端配置。
 - 本地 npm 默认 registry 仍指向镜像；发布与验收均显式使用 `https://registry.npmjs.org/`，避免把镜像缓存误当成官方状态。
 - 内部工作区仍包含研发改动；公开仓库只由 `.public-export` 推送，二者通过显式导出隔离。
@@ -278,3 +284,5 @@ Todo 首发允许访客自行注册，每个账号的数据相互隔离。账号
 | 2026-10-30 | 发布 `0.1.0-alpha.4`，修正 14 个公开包的 npm 包级英文描述，并把 `latest` 与 `next` 同步到该版本；API 与运行时行为不变 |
 | 2026-10-30 | 将生产专用部署配置移入内部 `ops/deploy/`；公开仓只保留通用自托管模板并移除固定生产域名 |
 | 2026-11-03 | 发布 `0.1.0-alpha.5`：新增 React 16.3–16.7 legacy 入口、助手 `overlay` / `fused` 布局、深层路由修复与教程 Demo 一致性更新 |
+| 2026-11-07 | 发布 `0.1.0-alpha.6`：新增任务层、lookup 引用、统一引导字段轨道与案例 06；清理公开仓内部目录 |
+| 2026-11-07 | 发布 `0.1.0-alpha.7`：修复 alpha.6 的 `workspace:*` 依赖发布错误；`latest` 与 `next` 同步，公开仓 `74c8d9c` 重新导出并修复公开 lockfile，Cloudflare Worker `2c50bb98-c550-43a9-b039-4a655d2eb5a7` 完成线上验收 |

@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
 } from "react";
 import {
   compactAt,
@@ -22,7 +23,13 @@ import {
 } from "@plingjs/agent";
 import type { Llm, Registry } from "@plingjs/core";
 import { PLING_UI_Z_INDEX, sameOriginUrl, type PlingAskOptions } from "@plingjs/dom";
-import { describePlingDiagnostic, diagnosticMessageKey, type PlingUiController } from "@plingjs/ui";
+import {
+  describePlingDiagnostic,
+  diagnosticMessageKey,
+  quickTaskOf,
+  type PlingUiController,
+  type QuickTaskItem,
+} from "@plingjs/ui";
 import { AgentChat } from "./AgentChat";
 import { AgentDebug } from "./AgentDebug";
 import { usePling, usePlingUi } from "./context";
@@ -32,10 +39,12 @@ export interface AgentDockProps {
   /** Extra class for the shell, typically for page-grid sizing. */
   className?: string;
   title?: string;
+  /** Optional task card rendered inside the conversation, after its messages. */
+  task?: ReactNode;
   placeholder?: string;
   emptyHint?: string;
   /** 推荐指令：点一下等于把这句话发出去。 */
-  quick?: readonly string[];
+  quick?: readonly QuickTaskItem[];
   defaultOpen?: boolean;
   /** 覆盖模型配置（只写想改的字段；其余从 `.env.local` 读）。 */
   config?: AgentConfigOverrides;
@@ -69,6 +78,8 @@ export interface AgentDockProps {
 }
 
 export interface AgentDockHandle {
+  open(): void;
+  close(): void;
   send(prompt: string): Promise<void>;
   ask(prompt: string, options?: PlingAskOptions): Promise<void>;
 }
@@ -83,6 +94,7 @@ export interface AgentDockHandle {
 export const AgentDock = forwardRef<AgentDockHandle, AgentDockProps>(function AgentDock({
   className,
   title,
+  task,
   placeholder,
   emptyHint,
   quick = [],
@@ -111,6 +123,7 @@ export const AgentDock = forwardRef<AgentDockHandle, AgentDockProps>(function Ag
   const placeholderText = placeholder ?? t("chat.placeholder");
   const emptyHintText = emptyHint ?? t("chat.empty");
   const launcherOpenText = launcherLabel?.trim() || t("dock.launcher.open");
+  const quickItems = quick.map(quickTaskOf);
   const registry = registryProp ?? pling.registry;
   const setup = pling.agent ?? {};
   const traceOption = debug !== undefined ? debug : setup.trace;
@@ -172,6 +185,7 @@ export const AgentDock = forwardRef<AgentDockHandle, AgentDockProps>(function Ag
       ...(traceOption ? { trace: traceOption } : {}),
       config: resolved,
       registry,
+      taskCatalog: pling.task,
       responseLocale: setup.responseLocale ?? (() => ui.locale),
       ...(llm ?? setup.llm ? { llm: llm ?? setup.llm } : {}),
       ...(gate ?? setup.gate ? { gate: gate ?? setup.gate } : {}),
@@ -293,6 +307,8 @@ export const AgentDock = forwardRef<AgentDockHandle, AgentDockProps>(function Ag
   }), [pling, surfaceId]);
 
   useImperativeHandle(ref, () => ({
+    open: () => toggle(true),
+    close: () => toggle(false),
     send: (prompt) => sendRef.current(prompt),
     ask: (prompt) => sendRef.current(prompt),
   }), []);
@@ -349,11 +365,17 @@ export const AgentDock = forwardRef<AgentDockHandle, AgentDockProps>(function Ag
         >
           {notReadyText ? <p className="pling-dock__warn">{notReadyText}</p> : null}
 
-          {quick.length && tab === "chat" ? (
+          {quickItems.length && tab === "chat" ? (
             <div className="pling-dock__quick">
-              {quick.map((task) => (
-                <button key={task} type="button" disabled={running} onClick={() => void send(task)}>
-                  {task}
+              {quickItems.map((task, index) => (
+                <button
+                  key={`${task.prompt}:${index}`}
+                  type="button"
+                  disabled={running || task.disabled}
+                  title={task.description}
+                  onClick={() => void send(task.prompt)}
+                >
+                  {task.label}
                 </button>
               ))}
             </div>
@@ -446,6 +468,7 @@ export const AgentDock = forwardRef<AgentDockHandle, AgentDockProps>(function Ag
           ) : (
             <AgentChat
               title={titleText}
+              task={task}
               placeholder={placeholderText}
               emptyHint={emptyHintText}
               ui={ui}

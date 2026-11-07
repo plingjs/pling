@@ -3,6 +3,7 @@ packages:
   - "services/*"
   - "cases/*"
   - "examples"
+  - "examples/demos/course-workspace-react"
   - "examples/apps/*"
   - "examples/recipes/*"
   - "archive/*"

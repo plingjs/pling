@@ -1977,6 +1977,188 @@ app.mount("#frame-app");
 对外教程：`website/concepts/projection-shadow-dom-and-iframes.md`；API：`website/reference/continuity-and-projection.md`；
 设计边界：`docs/PROJECTION-01.md`。
 
+### 3.29 从结果开始：引导任务（任务层）
+
+空白聊天框要求用户先学会写提示词；但预约台、客服后台和运营系统里的用户，通常只知道
+“我要给这位学员续一张会员卡”，不知道该调用哪个动作，也不该被要求填写内部 id。
+
+引导任务（Guided Tasks）把常见业务结果描述成**目标 + 约束 + 工作记忆**：应用给出任务名称、
+完成条件和边界，收集此刻仍缺失或需要人决定的内容，最后调用已经注册的动作并报告发生了什么。
+确定性 `steps` 仍可用于稳定的业务写入，但对话不按字段清单机械推进；模型要先理解用户这一轮
+是在提问、补充、修正、委托、暂停还是放弃。它解决的是“用户意图 → 字段与引用 → 可解释执行 →
+结果”的组织问题，不是第二个 Agent，也不是第二套执行器。
+
+**定义一次，界面与 Agent 共用**：
+
+```ts
+import { createTaskController } from "@plingjs/agent";
+
+const tasks = createTaskController({
+  invoke: (action, args) => executor.execute(action, JSON.stringify(args)),
+});
+
+tasks.register({
+  id: "student.cards",
+  title: "查看学员会员卡",
+  description: "按姓名或手机号找到学员，再读取会员卡。",
+  objective: "帮用户找到正确学员并看到其可用会员卡，而不是盘问内部 id。",
+  constraints: ["重名时必须让用户明确选择", "只读查询，不修改账户"],
+  successCriteria: ["返回的是用户确认的那名学员", "会员卡状态来自业务查询"],
+  risk: "read",
+  fields: [{
+    name: "studentId",
+    label: "学员",
+    type: "lookup",
+    minChars: 2,
+    searchAction: "search_students",
+    recommended: "student_li_na",
+    lookup: (query) => businessApi.searchStudents(query),
+  }],
+  steps: [{
+    label: "读取会员卡",
+    action: "get_student_cards",
+    args: (values) => ({ studentId: values.studentId }),
+  }],
+});
+```
+
+`TaskDefinition` 只描述任务，不执行 DOM，也不批准任何东西。`objective` 是目标，`constraints`
+是模型必须守住的边界，`successCriteria` 是可观察的完成条件；`fields` 是当前工作记忆，不是
+必须逐项问完的脚本。`steps` 存在时，业务写入可以确定性执行；没有 `steps` 时用 `prompt` /
+`prompt(values)` 进入 Agent 模式，控制器只生成提示词，交给现有助手会话处理。`invoke` 由宿主
+注入：可以接现有 executor、受治理的 Surface，或应用自己的业务服务；但必须保留原有校验、
+幂等、审批与审计，不能用任务层绕过。
+
+任务 active 后，模型通过 `pling_update_task` 写工作记忆；它只能更新当前任务、声明过的字段，
+并拒绝 `agentWritable: false` 的页面专属字段。`TaskField.recommended` 只是用户明确委托时的
+建议值，不会自动写入。用户的问句、模糊修正、暂停和放弃优先于“下一个字段”。工作记忆变化可
+同步回页面表单，但真正的业务写入仍然只走 `create_course` 一类动作、执行器、确认与回读。
+
+**字段只收集人的决定**。当前店铺、操作人、时间、租户等由会话或服务端推导，不做成字段。
+引用按来源拆成四种：
+
+| 来源 | 例子 | 做法 |
+| --- | --- | --- |
+| 页面已经选中 | 课表行、详情页里的订单 | `TaskBinding`，不传 id 字段 |
+| 小型封闭集合 | 老师、会员卡模板 | `values: TaskChoice[]` |
+| 大集合 | 学员、课程 | `lookup` 搜索 |
+| 服务端事实 | shopId、operatorId、创建时间 | 服务端推导，不进表单 |
+
+大集合用 `lookup(query, { signal })`，界面与助手共用同一份搜索实现；`searchAction` 指定暴露给
+模型的只读动作 id，`minChars` 约束界面与动作的最短查询。`registerTaskLookupActions` 会把这些
+字段注册成 `search_<name>`（或指定 id）的窄范围只读动作，返回最多 50 个候选。它只查，不写，
+也不会跳过后续写操作的权限检查。
+
+```ts
+import { registerTaskLookupActions } from "@plingjs/vanilla";
+
+const off = registerTaskLookupActions(
+  { registry: pling.registry, warn: console.warn },
+  tasks.list(),
+  { maxResults: 8 },
+);
+```
+
+**行级任务绑定当前记录**。当任务只对某一条记录成立时，用 `requiresRecord: true` 声明；记录通过
+`start(id, values, binding)` 或任务卡片的 `open(taskId, values, binding)` 传入。它属于页面事实，
+不是用户字段，也不是授权凭证：
+
+```ts
+tasks.register({
+  id: "lesson.note",
+  title: "写课程备注",
+  requiresRecord: true,
+  fields: [{ name: "note", label: "备注", type: "textarea" }],
+  steps: [{
+    label: "保存备注",
+    action: "update_lesson_note",
+    args: (values, binding) => ({
+      lessonId: binding.record?.id,
+      note: values.note,
+    }),
+  }],
+});
+
+tasks.start("lesson.note", {}, {
+  record: { id: lesson.id, label: `${lesson.course} · ${lesson.date}` },
+});
+```
+
+没有非空 `binding.record.id` 时，`start()` 直接拒绝。通用任务列表仍可展示这类任务的说明与入口，
+但应标记“请从记录行打开”，不能启动一个没有上下文的空运行。绑定只说明“操作哪条记录”；服务端
+仍要重新解析引用，并校验归属、作用域与写权限。
+
+**运行状态必须能解释“现在怎么样了”**：
+
+| 状态 | 含义 | 下一步 |
+| --- | --- | --- |
+| `collecting` | 还缺必填字段 | 补值；此时不能执行 |
+| `ready` | 字段已齐 | 由用户开始 |
+| `planned` | 执行顺序已冻结 | 可能等待任务级确认 |
+| `running` | 正在调用某一步 | 等待或取消 |
+| `waiting` | 在等确认或人工接力 | `waitingFor: "confirmation" \| "handoff"` |
+| `verifying` | 动作已返回，正在核对结果 | 等待回读或业务验证 |
+| `done` / `failed` / `cancelled` | 终态 | 查看结果或重新开始 |
+
+`TaskRunSnapshot` 带当前字段、绑定、每一步的状态与结果、错误和 `startedAt` / `finishedAt`。
+字段值一变就更新快照，宿主订阅 `controller.subscribe()` 即可渲染；执行开始后字段冻结。
+可选步骤失败会标成 `skipped` 并保留错误，但不阻断后续步骤；必需步骤失败则整条运行进入
+`failed`。`cancel()` 会中止正在进行的调用，不能把取消报告成成功。
+
+任务级确认与动作审批是两道独立的门：`confirm: true | "always"` 让整条计划先进入
+`waitingFor: "confirmation"`，用户确认后再继续；每个动作自己的风险、审批、作用域和审计
+仍然照常执行。任务确认不能批准一个执行器本来就会拒绝的动作。`handoff` 步骤则进入
+`waitingFor: "handoff"`，由页面或真人完成；长执行桥还可以用
+`context.report("running" | "waiting" | "verifying", waitingFor?)` 上报子状态。
+
+**任务渲染不拥有执行逻辑**。`@plingjs/vanilla` 提供两种参考外观：`createTaskPanel()` 是独立
+任务工作区，`createTaskCard()` 是放进助手对话的卡片。两者共用同一个 `TaskController`，字段、
+查找、执行、确认和失败处理只有一套。
+
+```ts
+import { createTaskCard } from "@plingjs/vanilla";
+
+const card = createTaskCard(tasks, {
+  locale: "zh-CN",
+  catalog: false,
+  onPrompt: (prompt) => pling.ask(prompt),
+  onComplete: (snapshot) => console.log(snapshot.status),
+});
+
+pling.dock({ layout: "sidebar", sidebarMode: "fused", defaultOpen: true, task: card.element });
+card.open("lesson.note", {}, {
+  record: { id: lesson.id, label: `${lesson.course} · ${lesson.date}` },
+});
+```
+
+`catalog: false` 让常用任务不长期占用聊天空间；页面按钮或表格行动作调用 `card.open(...)` 时再
+展开，`setCatalog(false)` 同样只隐藏目录，不会关掉进行中的任务或丢掉已填内容。卡片负责字段、
+lookup 候选、步骤进度、确认、错误与结果摘要。
+
+Vue / React / Vue 2 适配器复用同一个 `TaskController`。Vue 用 `AgentTaskCard` 加 `AgentDock`
+的 `#task` 插槽，React 用 `AgentTaskCard` 加 `task` 属性，Vue 2 与原生 JS 把 `card.element`
+传给 `pling.dock({ task })`。普通界面只显示 `label` / `summary` 等人话，动作 id、参数和堆栈
+留在调试面板。
+
+**写入后必须回读**。任务成功不等于 HTTP 200：如果业务允许，最后一步应通过现有 `expect`、
+刷新或业务查询确认目标真的变了。所谓“API 与 UI 双执行”也不是随意 `fetch`：查询优先窄范围
+只读 API，写入优先业务服务，视觉、上传、验证码和拖拽继续走 UI；同一条任务可以先把一步接
+UI，稳定后再换成 API，而任务定义与模型契约不变。
+
+Surface 的 `tasks` 描述是给外部 Agent 看的地图，不是钥匙。它可以帮助第三方理解哪些
+capability 配合完成一件事，但 `invoke` 仍要经过现有暴露清单、会话作用域、审批与审计；
+增加一条 task 描述不会新增任何能力。
+
+当前边界：一个运行只绑定一条记录；步骤结果还不能作为后续参数的计算来源；多记录与批量绑定
+尚未定义。真需要批量时，先在业务服务里做预检、幂等与逐项结果，不要把多条 id 塞进隐藏字段。
+
+完整示例：`examples/demos/course-workspace`、`…-vue3`、`…-react`、`…-react16`、`…-vue2`；
+对外教程：`website/concepts/tasks-references-and-guided-execution.md`；API：
+`website/reference/guided-task-api.md`；设计边界：`docs/TASK-01.md`。
+
+> 判据：用户目标稳定、步骤可预先描述、又需要少量人工决定或记录绑定时，用任务层；
+> 开放式调查、跨系统的模糊规划仍交给 Agent。两者共用同一套动作与权限，不互相取代。
+
 ---
 
 ## 4. 让模型「找得到」：可见性、作用域、可用性
@@ -3074,6 +3256,7 @@ v-scope / useAgentState      （裁剪 + 有界序列化）        （动作 →
 | **MPA 整页导航连续性（M4.7）**（`continuity: "tab"` 或对象配置；同标签页 / 同 origin 的 `sessionStorage` 检查点；恢复目标 / 历史 / 事件 / 页面身份 / 开始页；系统提示按新页面重建；截断 tool call 补「结果未知」；审批与人工接力不恢复；敏感真值不落盘；`resume: "ask" \| "auto" \| "off"`，默认 ask；auto 只消费一次且仍走确认闸门；`returnOnDone` 完成后同源返回一次，默认关闭；`ContinuityStore` 可替换） | §3.26 | `cases/062-mpa-continuity` | `website/concepts/task-continuity-across-pages-and-tabs.md`、`website/reference/continuity-and-projection.md` |
 | **跨上下文任务驻留（M4.11 + M4.12）**（`scope: "tab" \| "browser" \| "remote"`；检查点 + 执行租约；浏览器实现 `localStorage` + `BroadcastChannel` + Web Locks，缺 Web Locks fail-closed；远程实现注入 `ContinuityAuthority`，用认证用户、服务端时间与原子租约跨设备；`@plingjs/continuity-http` 提供 HTTP authority / Web handler / `ContinuityBackend` port，`/testing` 提供内存后端与 `run/assertContinuityBackendConformance`；Postgres 行锁参考见 070；`tasks()` / `follow()` / `takeover()` / `fork()`；`compareAndSwap(expectedRevision)` 防丢写；旧 owner 失权即 abort、清审批 / 接力队列、停止写检查点并补 `notice`；follower 直接发送自动 fork） | §3.27 | `cases/067-cross-tab-continuity`、`cases/068-cross-tab-fork`、`cases/069-cross-device-continuity`、`cases/070-node-continuity-postgres` | `website/concepts/task-continuity-across-pages-and-tabs.md`、`website/reference/continuity-and-projection.md`、`docs/CONTINUITY-02.md` |
 | **页面投影（M4.10）**（open Shadow DOM 组合树：祖先 / 包含 / 查询 / 命中测试；同源 iframe：`sharePlingPageWithFrame()` 显式共享、`waitForPlingPageFromParent()`、矩形 / 点坐标逐层投影、跨层滚动、页面身份先写者拥有；closed shadow root 与跨域 iframe 不穿透） | §3.28 | `cases/065-vue-shadow-dom-projection`、`cases/066-vue-iframe-projection` | `website/concepts/projection-shadow-dom-and-iframes.md`、`website/reference/continuity-and-projection.md`、`docs/PROJECTION-01.md` |
+| **引导任务（任务层）**（`TaskDefinition.objective` / `constraints` / `successCriteria`；`TaskField.recommended` / `agentWritable`；`pling_start_task` / `pling_update_task` 工作记忆；`TaskController` / `TaskRunSnapshot`；确定性 `steps` 或 Agent `prompt`；`TaskBinding` / `requiresRecord`；`lookup` / `searchAction` / `registerTaskLookupActions`；`collecting → ready → planned → running → waiting → verifying → done / failed / cancelled`；任务级确认与动作审批分离；`handoff`；写入后回读；Surface `tasks` 只描述、不授权） | §3.29 | `examples/demos/course-workspace*`（原生 JS / Vue 3 / React / React 16.3 / Vue 2.7） | `website/concepts/tasks-references-and-guided-execution.md`、`website/reference/guided-task-api.md`、`docs/TASK-01.md` |
 | **外部 Agent 能力面（实验）**（`@plingjs/surface`：`describe` 能力清单 + 有界上下文，`invoke` 原样走 executor；allowlist、行内折叠、版本校验、未暴露能力 fail-closed；不含传输 / 通用 DOM） | §10.3 | `cases/041-vue-order-surface`（双标签页 + 页面侧确认） | `docs/SURFACE-01.md`、`website/surface/surface-basics-describe-and-invoke.md` |
 | **Surface 会话与生产闸门（实验）**（已验证 `SurfaceSession`；`expose ∩ session.scope`；缺失 / 过期 / 撤销 fail-closed；按会话 `rateLimit`、`invoke` 防重放、只记元数据的 `onAudit`；`rateLimit.limiter` / `replay.guard` 可注入分布式适配器，故障 fail-closed） | §10.3 | `cases/044-vue-order-approval-issued`（身份 / 审批参考）+ `packages/surface/test` | `website/reference/surface-protocol.md`、`docs/SURFACE-01.md`、`docs/PRODUCTION-01.md` |
 | **Surface 审计落库（实验）**（`onAuditError(error, event)` 让审计失败可观测；`createPostgresSurfaceAuditSink` 参数化写 `surface_audit`，单实例串行队列 + `flush()`；只存元数据，不存 input / 正文 / token / 敏感值） | §10.3 | `cases/054-node-surface-audit-log` | `website/reference/surface-protocol.md`、`cases/054-node-surface-audit-log/docs/TUTORIAL.md` |

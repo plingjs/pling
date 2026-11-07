@@ -10,7 +10,7 @@ import type {
   ScopeController,
   CoverageReport,
 } from "@plingjs/dom";
-import type { AgentConfigOverrides, AgentRuntimeOptions } from "@plingjs/agent";
+import type { AgentConfigOverrides, AgentRuntimeOptions, TaskCatalog } from "@plingjs/agent";
 import type { PlingUiController } from "@plingjs/ui";
 
 /**
@@ -37,7 +37,7 @@ export interface PlingElement {
   /** L1 自动派生器（只在 `createPling({ derive: ... })` 时非空）。 */
   derived(): DeriveController | null;
   /** Human-facing task routing shared by all mounted surfaces. */
-  task: PlingTaskController;
+  task: PlingTaskController & TaskCatalog;
   /** Ask the mounted surface to start a task. Equivalent to `task.ask()`. */
   ask(prompt: string, options?: PlingAskOptions): Promise<void>;
   /** Read-only scan for actionable controls without a declaration. */

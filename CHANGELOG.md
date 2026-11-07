@@ -3,6 +3,26 @@
 Pling 使用[语义化版本](https://semver.org/lang/zh-CN/)。`0.x` 阶段 API 仍可能调整，
 每次影响接入方式的变更都会记录在这里，并同步到 `website/releases/index.md` 的版本策略。
 
+## [0.1.0-alpha.7] — 2026-11-07
+
+- 修复 `0.1.0-alpha.6` 的发布元数据错误：11 个包的 `workspace:*` 依赖未被改写，
+  从 npm 安装会报 `EUNSUPPORTEDPROTOCOL`。本版改用 `pnpm pack` 生成发布 tarball，
+  所有包依赖固定为 `0.1.0-alpha.7`。
+- 功能、API 与 `0.1.0-alpha.6` 相同；`latest` 与 `next` 均指向本版。
+
+## [0.1.0-alpha.6] — 2026-11-07
+
+- 新增任务层：`TaskDefinition`、`TaskRun`、任务目录、引用 / lookup、人类可读动作文案，
+  以及把任务从固定脚本降级为“目标 + 约束 + 工作记忆”的运行时。
+- Vue、React 与原生 JS 新增引导式任务卡、任务面板和跨框架一致的引导命令处理；
+  Surface 同步提供任务说明、playbook、风险与示例，外部 Agent 可复用页面声明的能力。
+- 新增共享的紧凑操作行 `createGuideActions()` / `AgentGuideActions`：长推荐值不再撑宽按钮，
+  改为短动作加单行省略预览，完整内容保留在聊天正文、`title` 与 `aria-label`。
+- 新增 V3-25、R-25、J-15、V2-09、REF-15、C-15 等中英文教程，并补齐任务 API、lookup、
+  人类可读层、API / UI 双执行与 Surface 任务的来龙去脉。
+- 新增案例 06「引导任务创建课程」，同步 Vue 3、React、React 16、Vue 2.7 与原生 JS
+  课程工作台；经典案例入口、API 索引、示例清单和机器可读文档同步更新。
+
 ## [0.1.0-alpha.5] — 2026-11-03
 
 - `@plingjs/react` 新增 React 16.3–16.7 兼容入口，React 16.3 与 16.8+

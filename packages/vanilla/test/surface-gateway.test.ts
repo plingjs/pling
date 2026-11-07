@@ -4,6 +4,7 @@ import type {
   SurfacePageSession,
   SurfaceWebSocketFactory,
 } from "@plingjs/surface-browser";
+import type { SurfaceTask } from "@plingjs/surface";
 import { createPling, type VanillaPlingOptions } from "../src";
 import { FakeSocket } from "../../surface-browser/test/fake-socket";
 import { waitFor } from "./helpers";
@@ -59,6 +60,7 @@ function harness(
     getPageSession?: () => Promise<SurfacePageSession>;
     autoClaim?: boolean;
     pling?: VanillaPlingOptions;
+    surface?: { tasks?: readonly SurfaceTask[] };
   } = {},
 ) {
   const sockets: FakeSocket[] = [];
@@ -78,6 +80,7 @@ function harness(
     autoClaim: options.autoClaim ?? false,
     webSocket,
     ...(options.getPageSession ? { getPageSession: options.getPageSession } : {}),
+    ...(options.surface ? { surface: options.surface } : {}),
   });
   return { pling, gateway, client: gatewayClient, sockets };
 }
@@ -184,5 +187,36 @@ describe("Vanilla Surface gateway", () => {
     pling.destroy();
     expect(gateway.state).toBe("closed");
     expect(gateway.surface).toBeNull();
+  });
+
+  it("passes descriptive tasks through to the public Surface description", async () => {
+    const { pling, gateway, sockets } = harness("public-demo", {
+      surface: {
+        tasks: [{
+          id: "todo.add",
+          title: "Add a todo",
+          steps: [{ action: "todo.add", label: "Add the item" }],
+        }],
+      },
+    });
+    const socket = await connect(gateway, sockets);
+    await gateway.pair();
+    await gateway.claim();
+    socket.message({
+      type: "agent_session",
+      action: "opened",
+      session: {
+        agentId: "codex",
+        sessionId: "as_1",
+        userId: "u_1",
+        scope: ["todo.add"],
+        expiresAt: Date.now() + 60_000,
+      },
+    });
+
+    expect(gateway.surface?.describe().tasks).toEqual([
+      expect.objectContaining({ id: "todo.add", title: "Add a todo" }),
+    ]);
+    pling.destroy();
   });
 });

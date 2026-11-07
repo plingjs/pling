@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>冰草约课 · 创建课程</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <path d="M8 22c0-9 6.4-14 17-14-1.2 10.1-7.4 16-17 16Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+              <path d="M8 24c4.8-5.3 9.8-8.4 14.8-10.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span>冰草约课</span>
+        </div>
+
+        <nav class="nav" aria-label="主导航">
+          <button class="nav-item" type="button">
+            <span class="nav-icon">⌂</span>
+            首页
+          </button>
+
+          <p class="nav-group">基本设置</p>
+          <button class="nav-item" type="button"><span class="nav-icon">⌑</span>店铺信息设置</button>
+          <button class="nav-item" type="button"><span class="nav-icon">♙</span>添加管理员</button>
+          <button class="nav-item" type="button"><span class="nav-icon">↗</span>开通微信支付通道</button>
+          <button class="nav-item" type="button"><span class="nav-icon">▣</span>店铺主页配置</button>
+
+          <p class="nav-group">排课设置</p>
+          <button class="nav-item is-active" type="button"><span class="nav-icon">▤</span>课程管理</button>
+          <button class="nav-item" type="button"><span class="nav-icon">▦</span>团课排课</button>
+          <button class="nav-item" type="button"><span class="nav-icon">▥</span>私教课排课</button>
+
+          <p class="nav-group">卡片管理</p>
+          <button class="nav-item" type="button"><span class="nav-icon">▭</span>卡片模板</button>
+          <button class="nav-item" type="button"><span class="nav-icon">▤</span>批量发卡</button>
+          <button class="nav-item" type="button"><span class="nav-icon">▧</span>发卡记录</button>
+        </nav>
+
+        <div class="sidebar-foot">
+          <span class="store-avatar">冰</span>
+          <div>
+            <strong>冰草约课</strong>
+            <span>上海 · 徐汇店</span>
+          </div>
+        </div>
+      </aside>
+
+      <section class="workspace">
+        <header class="topbar">
+          <div class="breadcrumb">
+            <span>首页</span><span>/</span><span>排课设置</span><span>/</span><strong>课程管理</strong>
+          </div>
+          <div class="top-actions">
+            <button type="button" class="ghost-button">帮助文档</button>
+            <button type="button" class="ghost-button">导出数据</button>
+            <span class="user-avatar">冰</span>
+          </div>
+        </header>
+
+        <main class="page-content">
+          <div class="page-head">
+            <div>
+              <p class="eyebrow">COURSE LIBRARY</p>
+              <h1>课程管理</h1>
+              <p class="page-lead">管理门店课程、可用卡片与默认排课规则。</p>
+            </div>
+            <button class="primary-button" id="open-course" type="button">
+              <span>＋</span>
+              新建课程
+            </button>
+          </div>
+
+          <div class="stat-row">
+            <div class="stat"><strong>12</strong><span>课程总数</span></div>
+            <div class="stat"><strong>8</strong><span>本周有排课</span></div>
+            <div class="stat"><strong>3</strong><span>待完善信息</span></div>
+          </div>
+
+          <section class="course-list" aria-label="课程列表">
+            <article class="course-card">
+              <div class="course-cover cover-yoga"><span>YOGA</span></div>
+              <div class="course-card__body">
+                <div class="course-card__top"><h2>流瑜伽进阶</h2><span class="status-pill">已上架</span></div>
+                <p>周敏 · 月卡 / 私教 10 次卡</p>
+                <div class="course-meta"><span>★ 4.8</span><span>扣 1 次</span><span>¥200 / 节</span></div>
+              </div>
+            </article>
+            <article class="course-card">
+              <div class="course-cover cover-pilates"><span>PILATES</span></div>
+              <div class="course-card__body">
+                <div class="course-card__top"><h2>普拉提入门</h2><span class="status-pill">已上架</span></div>
+                <p>林琳 · 次卡 / 月卡</p>
+                <div class="course-meta"><span>★ 4.6</span><span>扣 1 次</span><span>¥180 / 节</span></div>
+              </div>
+            </article>
+            <article class="course-card">
+              <div class="course-cover cover-private"><span>PRIVATE</span></div>
+              <div class="course-card__body">
+                <div class="course-card__top"><h2>私教体验课</h2><span class="status-pill is-draft">草稿</span></div>
+                <p>待选择老师 · 单次体验卡</p>
+                <div class="course-meta"><span>★ 5.0</span><span>扣 1 次</span><span>¥299 / 节</span></div>
+              </div>
+            </article>
+          </section>
+        </main>
+      </section>
+
+      <aside class="assistant" aria-label="页灵助手">
+        <header class="assistant-head">
+          <div class="assistant-identity">
+            <span class="pling-mark">π</span>
+            <div>
+              <strong>页灵助手</strong>
+              <span><i class="online-dot"></i> 正在当前页面工作</span>
+            </div>
+          </div>
+          <div class="assistant-tools">
+            <button class="icon-button" id="task-menu-button" type="button" title="可用任务" aria-label="可用任务">
+              <svg viewBox="0 0 20 20" fill="none"><path d="M4 5.5h12M4 10h12M4 14.5h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+            </button>
+            <button class="icon-button" id="reset-demo" type="button" title="重播演示" aria-label="重播演示">
+              <svg viewBox="0 0 20 20" fill="none"><path d="M15.2 7.2A6 6 0 1 0 16 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /><path d="M15.2 3.8v3.8h-3.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+            <button class="icon-button" type="button" title="收起" aria-label="收起">
+              <svg viewBox="0 0 20 20" fill="none"><path d="M5 10h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="task-menu" id="task-menu" hidden>
+          <p>当前页可用任务</p>
+          <button type="button" data-task="course"><span>创建课程</span><small>当前</small></button>
+          <button type="button" data-task="teacher"><span>新增老师</span><small>3 个字段</small></button>
+          <button type="button" data-task="schedule"><span>安排一节课程</span><small>查时段后写入</small></button>
+          <div class="task-menu__hint">任务目录可以放在聊天里，不必常驻在页面左侧。</div>
+        </div>
+
+        <div class="chat-body" id="chat-body">
+          <div class="messages" id="messages"></div>
+          <section class="task-card" id="task-card" aria-live="polite"></section>
+          <p class="assistant-note">助手会同时操作页面与整理信息。写入前会再次确认。</p>
+        </div>
+
+        <form class="composer" id="composer">
+          <button class="composer-tool" type="button" title="添加附件" aria-label="添加附件">
+            <svg viewBox="0 0 20 20" fill="none"><path d="m8.1 10.7 4.7-4.7a2.6 2.6 0 1 1 3.7 3.7l-6.2 6.2a4 4 0 0 1-5.7-5.7l6.3-6.3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /></svg>
+          </button>
+          <input id="composer-input" autocomplete="off" placeholder="告诉助手你要做什么，或继续当前任务…" />
+          <button class="composer-send" type="submit" aria-label="发送">
+            <svg viewBox="0 0 20 20" fill="none"><path d="m4 10 11-6-3.4 12-2.2-4.1L4 10Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /><path d="m9.4 11.9 2.1-2.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+          </button>
+        </form>
+      </aside>
+    </div>
+
+    <div class="modal-layer" id="modal-layer">
+      <div class="modal-shade"></div>
+      <section class="course-modal" role="dialog" aria-modal="true" aria-labelledby="course-modal-title">
+        <header class="modal-head">
+          <div>
+            <h2 id="course-modal-title">创建新课程</h2>
+            <p>页面保持原样，助手只负责带入信息和提示下一步。</p>
+          </div>
+          <button class="modal-close" id="close-modal" type="button" aria-label="关闭">×</button>
+        </header>
+
+        <div class="modal-scroll">
+          <section class="form-section">
+            <div class="form-section__head">
+              <strong>课程信息</strong>
+              <span>所填内容将展示在学员端</span>
+            </div>
+
+            <div class="form-grid">
+              <label class="field" data-field="name">
+                <span class="field-label">课程名称 <em>必填</em></span>
+                <input id="field-name" placeholder="例如：瑜伽基础" />
+              </label>
+
+              <div class="field" data-field="difficulty">
+                <span class="field-label">请标注难度</span>
+                <div class="rating" id="difficulty" aria-label="课程难度">
+                  <button type="button" data-star="1">★</button>
+                  <button type="button" data-star="2">★</button>
+                  <button type="button" data-star="3">★</button>
+                  <button type="button" data-star="4">★</button>
+                  <button type="button" data-star="5">★</button>
+                </div>
+              </div>
+
+              <label class="field" data-field="teacher">
+                <span class="field-label">选择授课老师</span>
+                <span class="control-shell">
+                  <input id="field-teacher" placeholder="选择授课老师" readonly />
+                  <svg viewBox="0 0 16 16" fill="none"><path d="m4.5 6 3.5 3.5L11.5 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /></svg>
+                </span>
+              </label>
+
+              <label class="field">
+                <span class="field-label">课程标签</span>
+                <span class="control-shell">
+                  <input value="不分类" readonly />
+                  <svg viewBox="0 0 16 16" fill="none"><path d="m4.5 6 3.5 3.5L11.5 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /></svg>
+                </span>
+              </label>
+
+              <label class="field" data-field="cards">
+                <span class="field-label">课程可用卡片 <span class="help-dot">?</span></span>
+                <input id="field-cards" placeholder="选择可以约本课的卡片" readonly />
+              </label>
+
+              <label class="field" data-field="intro">
+                <span class="field-label">课程介绍</span>
+                <textarea id="field-intro" placeholder="不超过 200 个字">从基础呼吸和体式开始，建立稳定的练习节奏。</textarea>
+                <small class="field-count">26 / 200</small>
+              </label>
+
+              <label class="field" data-field="note">
+                <span class="field-label">约课须知</span>
+                <textarea id="field-note" placeholder="不超过 200 个字"></textarea>
+                <small class="field-count">0 / 200</small>
+              </label>
+
+              <div class="field" data-field="cover">
+                <span class="field-label">课程封面</span>
+                <button class="upload-tile" id="upload-tile" type="button">
+                  <span class="upload-icon">＋</span>
+                  <span class="upload-label">上传图片</span>
+                  <span class="upload-preview" aria-hidden="true"></span>
+                  <span class="upload-done">已选择封面</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section class="form-section template-section">
+            <div class="form-section__head">
+              <strong>排课模板</strong>
+              <span>填写后，排课时将默认使用该设置。修改仅对之后创建的课生效。</span>
+            </div>
+
+            <div class="form-grid template-grid">
+              <label class="field" data-field="deduct">
+                <span class="field-label">每节课扣卡次数 <span class="help-dot">?</span></span>
+                <span class="number-shell"><input id="field-deduct" value="1.0" /><span>次</span></span>
+              </label>
+              <label class="field" data-field="price">
+                <span class="field-label">每节课扣卡金额 <span class="help-dot">?</span></span>
+                <span class="number-shell"><input id="field-price" placeholder="课时价…" /><span>元</span></span>
+              </label>
+            </div>
+          </section>
+        </div>
+
+        <footer class="modal-foot">
+          <button class="secondary-button" id="cancel-modal" type="button">取消</button>
+          <button class="primary-button save-button" id="save-course" type="button">保存</button>
+        </footer>
+      </section>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

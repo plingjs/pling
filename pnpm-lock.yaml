@@ -2932,9 +2932,15 @@ importers:
       '@plingjs/surface':
         specifier: workspace:*
         version: link:../packages/surface/dist
+      '@plingjs/vanilla':
+        specifier: workspace:*
+        version: link:../packages/vanilla/dist
       '@plingjs/vue':
         specifier: workspace:*
         version: link:../packages/vue/dist
+      '@plingjs/vue2':
+        specifier: workspace:*
+        version: link:../packages/vue2/dist
       react:
         specifier: 16.3.0
         version: 16.3.0
@@ -2947,6 +2953,9 @@ importers:
       vue-router:
         specifier: ^4
         version: 4.6.4(vue@3.5.43(typescript@5.9.3))
+      vue2:
+        specifier: npm:vue@2.7.16
+        version: vue@2.7.16
       ws:
         specifier: ^8.18.0
         version: 8.22.0
@@ -3080,6 +3089,22 @@ importers:
       vue-tsc:
         specifier: ^3.3.13
         version: 3.3.13(typescript@5.9.3)
+
+  examples/demos/course-workspace-react:
+    dependencies:
+      '@plingjs/react':
+        specifier: workspace:*
+        version: link:../../../packages/react/dist
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      vite:
+        specifier: ^6
+        version: 6.4.4(@types/node@26.6.5)(tsx@4.23.15)
 
   examples/recipes/react:
     dependencies:
@@ -3256,6 +3281,9 @@ importers:
       '@plingjs/core':
         specifier: workspace:*
         version: link:../core/dist
+      '@plingjs/ui':
+        specifier: workspace:*
+        version: link:../ui/dist
     devDependencies:
       jsdom:
         specifier: ^25
@@ -3455,6 +3483,9 @@ importers:
       '@plingjs/ui':
         specifier: workspace:*
         version: link:../ui/dist
+      '@plingjs/vanilla':
+        specifier: workspace:*
+        version: link:../vanilla/dist
       markdown-it:
         specifier: ^15.0.3
         version: 15.0.3

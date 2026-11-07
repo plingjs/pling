@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-CN" data-concept="plain">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pling · 融合模式面板研究</title>
+    <link rel="icon" href="../../logo/ling-logo.svg" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="review-shell">
+      <aside class="review-rail">
+        <header class="review-brand">
+          <span class="review-brand__eyebrow">PLING / UI STUDY</span>
+          <h1>融合模式</h1>
+          <p>助手不是浮在业务上方的另一个应用，而是页面右侧的一块固定工作面。</p>
+          <p class="review-brand__decision"><i aria-hidden="true"></i>已选定：素白 · 融合模式</p>
+        </header>
+
+        <nav class="concept-list" aria-label="融合模式方案">
+          <button class="concept-option" type="button" data-concept-choice="plain" aria-pressed="true">
+            <span class="concept-index">01</span>
+            <span><strong>素白</strong><small>默认方案 · 普适、清楚</small></span>
+            <span class="concept-arrow">↗</span>
+          </button>
+          <button class="concept-option" type="button" data-concept-choice="paper" aria-pressed="false">
+            <span class="concept-index">02</span>
+            <span><strong>宣纸</strong><small>参考方案 · 更轻、更编辑化</small></span>
+            <span class="concept-arrow">↗</span>
+          </button>
+          <button class="concept-option" type="button" data-concept-choice="mist" aria-pressed="false">
+            <span class="concept-index">03</span>
+            <span><strong>雾蓝</strong><small>参考方案 · 更紧凑的企业工作台</small></span>
+            <span class="concept-arrow">↗</span>
+          </button>
+        </nav>
+
+        <div class="review-note">
+          <span>共同约束</span>
+          <p>不展示品牌头部；推荐任务进入会话区；输入框默认两行并向上增长；发送按钮放在输入框内部。</p>
+        </div>
+      </aside>
+
+      <main class="review-main">
+        <header class="review-header">
+          <div class="review-heading">
+            <span class="review-heading__eyebrow" id="conceptNumber">01 / FUSED</span>
+            <h2 id="conceptTitle">素白</h2>
+            <p id="conceptSummary">最接近参考：干净、克制，不把面板做成另一个品牌。</p>
+          </div>
+
+          <div class="review-controls">
+            <div class="control-group">
+              <span>会话状态</span>
+              <div class="segmented" data-chat-control>
+                <button type="button" data-chat-choice="empty" aria-pressed="true">空会话</button>
+                <button type="button" data-chat-choice="active" aria-pressed="false">对话中</button>
+              </div>
+            </div>
+            <div class="control-group">
+              <span>任务状态</span>
+              <div class="segmented" data-state-control>
+                <button type="button" data-state-choice="active" aria-pressed="true">进行中</button>
+                <button type="button" data-state-choice="approval" aria-pressed="false">待确认</button>
+                <button type="button" data-state-choice="done" aria-pressed="false">已完成</button>
+              </div>
+            </div>
+          </div>
+
+          <button class="chat-jump" id="chatJump" type="button">回到对话</button>
+        </header>
+
+        <section class="stage" aria-label="融合在客户工作台中的 Agent 面板预览">
+          <div class="fused-app">
+            <aside class="app-sidebar">
+              <div class="app-brand">
+                <span class="app-brand__mark">N</span>
+                <div><strong>Northstar</strong><span>客户工作台</span></div>
+              </div>
+
+              <nav class="app-nav" aria-label="示例工作台导航">
+                <button class="is-active" type="button"><span class="app-icon">⌂</span>客户</button>
+                <button type="button"><span class="app-icon">◇</span>商机</button>
+                <button type="button"><span class="app-icon">▤</span>任务</button>
+                <button type="button"><span class="app-icon">◷</span>日程</button>
+                <span class="app-nav__label">团队</span>
+                <button type="button"><span class="app-icon">◎</span>成员</button>
+                <button type="button"><span class="app-icon">□</span>报表</button>
+              </nav>
+
+              <div class="app-user"><span>沈</span><div><strong>沈遥</strong><small>客户成功</small></div></div>
+            </aside>
+
+            <main class="app-main">
+              <header class="app-top">
+                <div class="app-breadcrumb"><span>客户</span><i>/</i><strong>星野科技</strong></div>
+                <div class="app-top__actions"><button type="button">导出</button><span>沈</span></div>
+              </header>
+
+              <div class="app-page">
+                <div class="page-title-row">
+                  <div>
+                    <span class="app-kicker">CUSTOMER</span>
+                    <h2>星野科技</h2>
+                    <p>企业版 · 华东区 · 客户成功跟进中</p>
+                  </div>
+                  <span class="app-status">续费中</span>
+                </div>
+
+                <div class="record-grid">
+                  <section class="record-card record-card--wide">
+                    <header><span>当前记录</span><button type="button">编辑</button></header>
+                    <dl class="record-fields">
+                      <div><dt>当前套餐</dt><dd>企业版 · 80 席位</dd></div>
+                      <div><dt>年费</dt><dd>¥ 128,000</dd></div>
+                      <div><dt>到期日</dt><dd>2026-11-18</dd></div>
+                      <div><dt>下次跟进</dt><dd class="is-target">2026-11-18</dd></div>
+                    </dl>
+                  </section>
+
+                  <section class="record-card">
+                    <header><span>负责人</span><button type="button">更换</button></header>
+                    <div class="owner-row"><span class="owner-avatar">沈</span><div><strong>沈遥</strong><small>客户成功经理</small></div></div>
+                  </section>
+
+                  <section class="record-card">
+                    <header><span>最近联系</span><span class="muted">2 天前</span></header>
+                    <p class="record-paragraph">客户希望本周内确认明年的席位数量，并补充一份数据迁移方案。</p>
+                  </section>
+                </div>
+
+                <section class="timeline-card">
+                  <header><strong>跟进记录</strong><button type="button">添加记录</button></header>
+                  <div class="timeline-item"><span>11.04</span><p>已完成产品使用回顾，客户关注数据权限和导出能力。</p></div>
+                  <div class="timeline-item"><span>10.28</span><p>发送续费方案与席位报价，等待财务确认。</p></div>
+                </section>
+
+                <div class="target-hint">
+                  <span class="target-hint__dot"></span>
+                  <div><strong>助手正在定位这一行</strong><small>下次跟进日期</small></div>
+                </div>
+              </div>
+            </main>
+
+            <aside class="agent-panel" aria-label="Pling 助手面板">
+              <header class="panel-head">
+                <nav class="panel-tabs" role="tablist" aria-label="助手视图">
+                  <button class="is-active" type="button" role="tab" aria-selected="true" data-panel-tab="chat">会话</button>
+                  <button type="button" role="tab" aria-selected="false" data-panel-tab="run">运行</button>
+                </nav>
+                <div class="panel-tools">
+                  <button type="button" data-task-toggle aria-label="当前页面可做" aria-expanded="false" title="当前页面可做">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5.5h7M4 10h9M4 14.5h5"/><path d="m14 11.5 1.5 1.5 2-2"/></svg>
+                  </button>
+                  <button type="button" aria-label="清空会话" title="清空会话">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 4.5h11v9h-6l-3.4 2.5V13.5H4.5z"/><path d="m8 7.5 4 4m0-4-4 4"/></svg>
+                  </button>
+                  <button type="button" aria-label="折叠面板" title="折叠面板" data-collapse>
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 5.5 13.5 10 8 14.5"/></svg>
+                  </button>
+                </div>
+
+                <div class="page-actions" data-task-menu hidden>
+                  <header><strong>当前页面可做</strong><span>客户详情 · 星野科技</span></header>
+                  <button type="button"><span>更新续费跟进</span><small>修改日期与备注</small></button>
+                  <button type="button"><span>添加跟进记录</span><small>写入时间线</small></button>
+                  <button type="button"><span>查看风险提示</span><small>只读，不写入</small></button>
+                  <p>可做项会根据当前记录、页面区域与账号权限变化。</p>
+                </div>
+              </header>
+
+              <div class="panel-body" data-chat="empty">
+                <div class="chat-scroll" id="chatScroll">
+                  <section class="chat-empty" data-empty-state>
+                    <div class="empty-heading">
+                      <h3>想在这个页面做什么？</h3>
+                      <p>描述目标，Pling 会读取当前客户、定位字段，并在保存前向你确认。</p>
+                    </div>
+
+                    <div class="prompt-list" aria-label="推荐任务">
+                      <button class="prompt-item" type="button">
+                        <strong>把续费跟进改到周五</strong>
+                        <i>↗</i>
+                      </button>
+                      <button class="prompt-item" type="button">
+                        <strong>查一下本周要回访的客户</strong>
+                        <i>↗</i>
+                      </button>
+                      <button class="prompt-item" type="button">
+                        <strong>补一条跟进记录</strong>
+                        <i>↗</i>
+                      </button>
+                    </div>
+
+                    <p class="empty-footnote">没有找到合适的操作，也可以直接用一句话描述结果。</p>
+                  </section>
+
+                  <div class="chat-messages" data-messages>
+                    <article class="message message--user">
+                      <header><span>我</span></header>
+                      <p>把星野科技的续费跟进改到周五，并补一条备注。</p>
+                    </article>
+
+                    <article class="message message--pling">
+                      <header><strong>Pling</strong><time datetime="22:44">22:44</time></header>
+                      <p>可以。我核对了当前客户记录：下次跟进仍停留在 11 月 18 日。下面这组改动会同步到客户详情和跟进时间线。</p>
+                      <div class="trace-line"><span>已读取客户详情</span><i>·</i><span>定位到 3 个可写字段</span></div>
+                    </article>
+
+                    <section class="task-card" aria-label="正在执行的任务：更新续费跟进">
+                      <header class="task-head">
+                        <div class="task-heading">
+                          <span class="task-heading-icon" aria-hidden="true">
+                            <svg viewBox="0 0 20 20"><path d="M4 5.5h6M4 10h5M4 14.5h4"/><path d="m12.5 13 1.5 1.5 2.5-3"/></svg>
+                          </span>
+                          <div>
+                            <h4>更新续费跟进</h4>
+                            <p class="task-subtitle" data-task-subtitle>第 2 步，共 4 步</p>
+                          </div>
+                        </div>
+                        <span class="task-state" data-task-state-label>进行中</span>
+                      </header>
+                      <div class="task-body">
+                        <ol class="task-steps">
+                          <li class="is-done"><span>✓</span><div><b>客户记录</b></div><em>完成</em></li>
+                          <li class="is-current"><span>2</span><div><b>跟进日期</b></div><em>当前</em></li>
+                          <li><span>3</span><div><b>跟进备注</b></div><em>待开始</em></li>
+                          <li><span>4</span><div><b>保存核对</b></div><em>待开始</em></li>
+                        </ol>
+
+                        <div class="task-step-panel" data-active-step>
+                          <div class="task-panel-heading"><span>当前步骤</span></div>
+                          <h5 data-step-title>确认新的跟进日期</h5>
+                          <p data-step-copy>11 月 24 日是周五。保存后会更新客户记录，不会改动原有跟进历史。</p>
+
+                          <div class="task-summary">
+                            <header><strong>本次改动</strong></header>
+                            <dl class="task-values">
+                              <div><dt>客户</dt><dd>星野科技</dd></div>
+                              <div><dt>原跟进日</dt><dd>11 月 18 日</dd></div>
+                              <div><dt>新的日期</dt><dd>11 月 24 日 <em>周五</em></dd></div>
+                            </dl>
+                          </div>
+
+                          <div class="task-actions">
+                            <button class="primary" type="button">继续补充备注</button>
+                            <button class="secondary" type="button">在页面中定位</button>
+                          </div>
+                          <p class="task-footnote">保存前我会重新读取客户详情，确认日期和备注一致。</p>
+                        </div>
+
+                        <div class="approval-block" data-approval>
+                          <div class="approval-copy">
+                            <span class="approval-check" aria-hidden="true">!</span>
+                            <div><strong>需要你的确认</strong><p>将修改下次跟进日期，并新增一条跟进备注。</p></div>
+                          </div>
+                          <div class="approval-actions"><button type="button">取消</button><button type="button">允许一次</button></div>
+                        </div>
+
+                        <div class="complete-block" data-complete>
+                          <div class="complete-title"><span>✓</span><div><strong>续费跟进已更新</strong><small>已回读客户详情，日期与备注一致。</small></div></div>
+                          <dl class="complete-values"><div><dt>下次跟进</dt><dd>11 月 24 日</dd></div><div><dt>备注</dt><dd>客户确认周五回电</dd></div></dl>
+                          <div class="task-actions"><button class="primary" type="button">查看客户详情</button><button class="secondary" type="button">继续添加提醒</button></div>
+                        </div>
+                      </div>
+                    </section>
+
+                    <div class="message-meta"><span>刚刚</span><i>·</i><span>4 个动作</span><i>·</i><span>8.4k tokens</span></div>
+                    <button class="next-step" type="button"><span>下一步：补充一条跟进备注</span><i>→</i></button>
+                  </div>
+
+                  <div class="run-view" data-panel-view="run" hidden>
+                    <div class="run-heading"><div><strong>本次运行</strong><span>deepseek-chat</span></div><span class="run-live">进行中</span></div>
+                    <div class="run-usage"><span><i></i>8.4k / 64k tokens</span><span>2 轮 · 4 个动作</span><button type="button" data-debug-toggle>请求详情</button></div>
+                    <div class="run-stats"><div><strong>4</strong><span>动作</span></div><div><strong>1.8s</strong><span>模型耗时</span></div><div><strong>0</strong><span>异常</span></div></div>
+                    <section class="run-actions">
+                      <header><span>动作记录</span><small>按执行顺序</small></header>
+                      <ol>
+                        <li><div><code>read_customer</code><span class="ok">完成</span><time>0.1s</time></div><p>读取当前客户记录与可见字段</p></li>
+                        <li><div><code>search_followup</code><span class="ok">完成</span><time>0.2s</time></div><p>查询当前负责人的下一次跟进记录</p></li>
+                        <li><div><code>update_followup</code><span class="ok">完成</span><time>0.4s</time></div><p>准备新的跟进日期和初始备注</p></li>
+                        <li class="waiting"><div><code>save_customer</code><span>待确认</span><time>—</time></div><p>保存前需要用户批准</p></li>
+                      </ol>
+                    </section>
+                    <div class="debug-detail" data-debug-detail hidden><header><strong>真实请求</strong><span>只读</span></header><p>2 条 system / 5 条消息 / 9 个工具声明</p><button type="button">查看组装后的消息 →</button></div>
+                    <p class="run-note">模型密钥只在服务端读取；面板中只保留运行摘要与动作证据。</p>
+                  </div>
+                </div>
+              </div>
+
+              <footer class="composer-area">
+                <div class="composer-shell">
+                  <textarea rows="2" aria-label="告诉 Pling 你想做什么" placeholder="告诉 Pling 你想做什么，或补充一项要求…"></textarea>
+                  <div class="composer-bottom">
+                    <span class="composer-hint">Enter 发送 · Shift+Enter 换行</span>
+                    <button class="send-button" type="button" aria-label="发送">
+                      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 15V5m0 0-4 4m4-4 4 4"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <p class="composer-disclaimer">内容由 AI 生成，请核对关键信息</p>
+              </footer>
+
+            </aside>
+
+            <button class="panel-expand" type="button" aria-label="展开助手面板" title="展开助手面板" data-expand>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 5.5 6.5 10 12 14.5"/></svg>
+              <span>展开助手</span>
+            </button>
+          </div>
+        </section>
+
+        <footer class="review-footer">
+          <div><span>设计判断</span><strong id="conceptNoteTitle">先把聊天做得像聊天</strong></div>
+          <p id="conceptNote">顶部只保留视图切换和三个操作；推荐任务进入空会话；消息以“我”和“Pling”为两个主体，不再叠加多层卡片。</p>
+          <div class="review-legend"><span><i></i>页面可交互：切换会话状态、任务状态、运行记录与输入框自增长</span><span>桌面预览按 1440 × 1000 设计</span></div>
+        </footer>
+      </main>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

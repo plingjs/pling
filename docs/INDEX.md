@@ -49,7 +49,7 @@ scripts/    仓库守卫脚本           边界检查：框架不碰业务、业
 `<AgentPanel>` 显示模型读到的当前页面。`page` 只读，不产生动作；query 默认不暴露。
 
 设计文档（`docs/`）：`VISION.md`（方向）· `ARCHITECTURE.md`（分层）· `AGENT-01.md`（agent 层）·
-`STATE-01.md`（状态暴露）· **`PERCEPTION-01.md`（感知/行为能力清单 + S1–S6 路线，进行中）** ·
+**`TASK-01.md`（Guided Tasks / 引用查找 / API-backed 能力）** · `STATE-01.md`（状态暴露）· **`PERCEPTION-01.md`（感知/行为能力清单 + S1–S6 路线，进行中）** ·
 **`CONTINUITY-02.md`（跨标签页 / 跨设备的会话驻留与执行租约）**。
 
 框架的能力是各版案例沉淀下来的，逐版论证见 `archive/`：
@@ -186,6 +186,7 @@ scripts/    仓库守卫脚本           边界检查：框架不碰业务、业
 | --- | --- | --- |
 | `examples/apps/retrofit-starter/` | Daylist Todo 的普通 Vue baseline + Pling 改造版，两个入口共用业务函数、文案与样式 | 最小可用改造：namespace、scope、action、record、只读 state、AgentDock；README 记录逐段改造理由与验证 |
 | `examples/apps/retrofit-full/` | Northstar 订单工作台的普通 Vue baseline + Pling 改造版，含窄化外部 Surface | 一个 `orders.set_note` 业务工具、弹窗作用域、变更证据；外部只开放 6 项能力，批准/重开/删除不可见 |
+| `examples/demos/course-workspace*/` | 课程工作台的共享业务与五种运行形态：Vanilla、Vue 3、React 19、React 16.3、Vue 2.7 | 四个 Guided Tasks、lookup 与 `searchAction`、行级 `TaskBinding`、`requiresRecord`、API-backed 读写与 read-after-write；五端共用任务定义和业务服务 |
 | `skills/retrofit-pling/SKILL.md` | 对真实项目做受控改造的 Skill | baseline 先行、能力清单人工确认、分组应用、危险边界停机、外部 allowlist 一致性测试；禁止 `click(selector)` / `eval` |
 | `skills/pling-enterprise-integration/` | 企业接入总入口 Skill：源码阅读地图、框架接入手册、Surface / BFF / Gateway 开发、生产验收 | 明确四级接入边界、能力清单、四层 scope 交集、BFF page session、Agent token、审批与审计、持久化与故障矩阵；引用专项 retrofit / local MCP Skill |
 
@@ -232,6 +233,7 @@ scripts/    仓库守卫脚本           边界检查：框架不碰业务、业
 | `docs/BRAND.md` | **命名与品牌**：为什么叫 Pling（Page + ling / 页灵 / π）、写名字的约定、代码命名现状（`@plingjs/*` 已统一；`archive/` 冻结例外） |
 | `docs/ARCHITECTURE.md` | 架构设计：分层、UI 原语表、执行流水线、上下文循环、部署拓扑、安全模型、里程碑 |
 | `docs/AGENT-01.md` | **agent 层规划与 M1 落地**：分层、同构缝、lesson13 移植对照、三条硬约束、M1–M4 |
+| `docs/TASK-01.md` | **Guided Tasks 设计契约**：任务定义/运行状态、引用查找、API/UI 双执行、四框架 demo 与教程计划 |
 | `docs/SURFACE-01.md` | **Agent Surface 总纲**：第三方 Agent 接入、能力/上下文/控制三平面、信任模型、协议 0.1、与 MCP 的关系、基准与分阶段路线。后续协议与外部 Agent 工作以此为准 |
 | `docs/PRODUCTION-01.md` | **M3.2 生产适配蓝图**：Postgres 事实来源、凭证 / outbox 事务、Redis 限流 / 重放、SSO、审计、审批、故障矩阵与两副本验收；配套 `docs/production/` 下的 DDL 与 Lua 参考 |
 | `docs/STATE-01.md` | **状态暴露**：为什么只读视图、为什么不倒 store、有界序列化阈值、落点与验收 |

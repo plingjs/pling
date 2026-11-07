@@ -9,6 +9,9 @@ export * from "./model-settings";
 export * from "./surface-gateway";
 export * from "./surface-panel";
 export * from "./debug-view";
+export * from "./task-panel";
+export * from "./task-actions";
+export * from "./task-guide";
 export { createPlingUi, type VanillaUiController } from "./ui";
 export type {
   PlingClassNames,
@@ -34,6 +37,13 @@ export {
   type FeedbackCollector,
   type FeedbackValue,
   type NormalizedFeedback,
+} from "@plingjs/dom";
+export {
+  createGuideActions,
+  type GuideActionItem,
+  type GuideActionKind,
+  type GuideActions,
+  type GuideActionsOptions,
 } from "@plingjs/dom";
 export {
   createPlingPage,
