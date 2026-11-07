@@ -4,7 +4,7 @@ Pling is an open capability layer for web applications. It lets a page declare w
 
 Pling is not a browser agent, a replacement for backend APIs, or a general-purpose click layer. It provides a bounded, auditable interface between a web application and an agent runtime. An action being visible never means it is authorized.
 
-> Status: `0.1.0-alpha.7`. The package APIs and the Surface protocol may change. See [releases and support](https://plingjs.dev/releases/) before relying on a production deployment.
+> Status: `0.1.0-alpha.8`. The package APIs and the Surface protocol may change. See [releases and support](https://plingjs.dev/releases/) before relying on a production deployment.
 
 ## What the framework provides
 

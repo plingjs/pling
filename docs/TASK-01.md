@@ -78,6 +78,12 @@ interface TaskField {
   values?: readonly TaskChoice[];
   recommended?: TaskValue;
   lookup?: (query: string, context: TaskLookupContext) => Promise<readonly TaskChoice[]> | readonly TaskChoice[];
+  min?: number;
+  max?: number;
+  minLength?: number;
+  maxLength?: number;
+  pattern?: string;
+  validate?: (value: TaskValue, values: TaskValues) => string | null | undefined;
   searchAction?: string;
   minChars?: number;
   agentWritable?: boolean;
@@ -90,6 +96,9 @@ interface TaskField {
 - `minChars` 默认按 1 处理，界面与搜索动作使用同一阈值。
 - `recommended` 是用户明确委托选择时的建议值，不是自动写入值。
 - `agentWritable: false` 表示页面专属字段（上传、验证码、签名等），模型不能通过任务动作写入。
+- `min` / `max` / `minLength` / `maxLength` / `pattern` 是值级约束，`validate(value, values)` 是业务级约束。
+  它们在模型值写入任务快照**之前**执行；任一项失败时整次更新都不写入，避免页面出现半截状态。
+- `validate` 只校验一个已经提出的值，不负责识别意图、不产生副作用；页面直接输入仍要执行同一套业务不变量。
 - 当前页面已经选中的记录，通过 `TaskBinding` 传入，不暴露成字段。
 - `shopId`、操作人、时间等由宿主/服务端推导，不进入用户表单。
 
@@ -208,6 +217,27 @@ pling.task.define({
 `TaskCatalog.updateActionId` 暴露实际绑定的更新动作 id，原因与 `actionId` 相同：多个运行时共享注册表时，id 可能带后缀。
 
 `ActiveGuidedTask.startedBy` 记录这次运行来自 `page` 还是 `agent`，便于诊断和后续策略。当前**不允许模型自由生成 TaskDefinition**。未来若支持动态任务，仍须先注册模板、校验字段与步骤，再由用户确认后进入同一目录。
+
+#### 模型可调用的页面控制工具
+
+模型不仅能看到任务，还能调用四个由页面实现、但不执行业务写入的控制动作：
+
+| 工具 | 作用 | 启用条件 |
+| --- | --- | --- |
+| `pling_focus_field` | 把声明的字段滚进视野并高亮，不写值 | 引导声明了字段 |
+| `pling_review_task` | 打开页面自己的只读核对 | `guide.agent.review` |
+| `pling_propose_save` | 打开页面确认面，不执行写入 | `guide.agent.proposeSave` |
+| `pling_cancel_task` | 结束引导，不回滚已写入页面的值 | `guide.agent.cancel` 或可见的 `guide.cancel` |
+
+这些工具**没有隐藏默认命令**。引导没有显式声明时，对应工具不会出现在模型上下文里，调用也会返回 `ACTION_UNAVAILABLE`，避免“按钮点了没反应”的空动作。`guide.agent.focusField(field)` 可以覆盖默认的 `focus-<field>` 命令，但目标仍必须是引导声明的字段。
+
+`pling_propose_save` 只发出页面命令。页面可以打开自己的确认弹窗、重新读取表单、执行 `create_course` 与回读；模型在用户确认之前不得宣称保存成功。确认仍然只属于人。
+
+#### Agent-first，不做页面侧意图分类器
+
+任务层不要求页面先写一套正则或关键词表来“猜”用户说了什么。模型读取任务目标、字段、当前值、缺口与引导阶段，再用 `pling_update_task` 写入它从整段话里理解到的值；页面只负责值校验、权限、确认和真正的业务写入。这样开发者不需要维护第二套自然语言语法，遇到问句、修正、分叉或放弃时也不会被死流程带偏。
+
+`beforeSend` 之类的本地快路径仍然可以存在，但只适合含义明确、范围很窄的确定性命令；它不是自然语言录入的默认入口。若页面必须本地处理，也要把“识别意图”和“校验值”分开：前者交给模型，后者留在页面。
 
 ## 4. 引用与查找
 
@@ -357,6 +387,8 @@ React 16.3 兼容示例与 React 19 示例不会共享同一份 React 运行时�
 
 - `@plingjs/agent` 任务状态机单测：必填字段、顺序执行、失败停止、可选步骤、取消、监听、Agent prompt。
 - `pling_start_task` / `pling_update_task`：未知字段、页面专属字段、无 active task、终态任务与推荐值边界。
+- `TaskField` 值级与业务级校验：类型、边界、长度、正则、`validate` 失败时整次更新不落地。
+- `pling_focus_field` / `pling_review_task` / `pling_propose_save` / `pling_cancel_task`：未声明对应 `guide.agent` 命令时返回 `ACTION_UNAVAILABLE`；保存提议不执行写入。
 - Prompt 必须包含 goal / constraints / success criteria / page-only / recommended，并明确“整句话不能当字段值”。
 - UI 四端行为一致：同一任务、同一字段、同一错误与结果。
 - 重名、找不到、ref 失效、权限不足、跨店铺都必须有测试。
