@@ -50,6 +50,8 @@ const props = withDefaults(
     /** 当前等待用户亲自完成的人工步骤（S5） */
     pendingHandoff?: PendingHandoff | null;
     placeholder?: string;
+    greeting?: string;
+    /** @deprecated Use `greeting`. */
     emptyHint?: string;
     /**
      * 把**动作流水**（`composer_text{"text":…}` / `ok`）也画进对话。
@@ -125,7 +127,7 @@ ensurePlingStyles();
 const t = ui.t;
 const titleText = computed(() => props.title ?? t("chat.title"));
 const placeholderText = computed(() => props.placeholder ?? t("chat.placeholder"));
-const emptyText = computed(() => props.emptyHint ?? t("chat.empty"));
+const emptyText = computed(() => props.greeting ?? props.emptyHint ?? t("chat.empty"));
 const lines = computed(() =>
   toTranscriptLines(props.events, { tools: props.tools, locale: ui.locale, translate: t }),
 );
@@ -245,14 +247,15 @@ onUnmounted(() => {
         <p class="empty pling-chat__empty">{{ emptyText }}</p>
         <div v-if="quickItems.length" class="pling-chat__quick dock__quick">
           <button
-            v-for="(task, index) in quickItems"
+            v-for="(task, index) in quickItems.slice(0, 3)"
             :key="`${task.prompt}:${index}`"
             type="button"
             :disabled="running || task.disabled"
             :title="task.description"
             @click="emit('quick', task.prompt)"
           >
-            {{ task.label }}
+            <strong>{{ task.label }}</strong>
+            <small v-if="task.description">{{ task.description }}</small>
           </button>
         </div>
       </template>
@@ -367,4 +370,3 @@ onUnmounted(() => {
     </form>
   </section>
 </template>
-

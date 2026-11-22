@@ -68,6 +68,7 @@ Specification entry point: https://plingjs.dev/spec/0.1/. Full text: https://pli
 - [Exposing selected capabilities to external agents](https://plingjs.dev/vue/exposing-selected-capabilities-to-external-agents)
 - [Nuxt and SSR](https://plingjs.dev/vue/nuxt-and-ssr)
 - [Guided tasks for a real workflow](https://plingjs.dev/vue/guided-tasks-for-a-real-workflow)
+- [User memory and custom skills](https://plingjs.dev/vue/user-memory-and-custom-skills)
 
 ## React
 
@@ -96,6 +97,7 @@ Specification entry point: https://plingjs.dev/spec/0.1/. Full text: https://pli
 - [Exposing selected capabilities to external agents](https://plingjs.dev/react/exposing-selected-capabilities-to-external-agents)
 - [Next.js and SSR](https://plingjs.dev/react/next-js-and-ssr)
 - [Guided tasks for a real workflow](https://plingjs.dev/react/guided-tasks-for-a-real-workflow)
+- [User memory and custom skills](https://plingjs.dev/react/user-memory-and-custom-skills)
 
 ## Vanilla / jQuery
 
@@ -114,6 +116,7 @@ Specification entry point: https://plingjs.dev/spec/0.1/. Full text: https://pli
 - [Add Pling to an existing jQuery app](https://plingjs.dev/vanilla/add-pling-to-an-existing-jquery-app)
 - [Expose selected capabilities to external agents](https://plingjs.dev/vanilla/expose-selected-capabilities-to-external-agents)
 - [Guided tasks for a real workflow](https://plingjs.dev/vanilla/guided-tasks-for-a-real-workflow)
+- [User memory and custom skills](https://plingjs.dev/vanilla/user-memory-and-custom-skills)
 
 ## Vue 2 Legacy
 
@@ -126,6 +129,7 @@ Specification entry point: https://plingjs.dev/spec/0.1/. Full text: https://pli
 - [Test and deploy a Vue 2 app](https://plingjs.dev/vue2/test-and-deploy-a-vue-2-app)
 - [Migrating from Vue 2 to Vue 3](https://plingjs.dev/vue2/migrating-from-vue-2-to-vue-3)
 - [Guided tasks for a real workflow](https://plingjs.dev/vue2/guided-tasks-for-a-real-workflow)
+- [User memory and custom skills](https://plingjs.dev/vue2/user-memory-and-custom-skills)
 
 ## Agent Surface
 

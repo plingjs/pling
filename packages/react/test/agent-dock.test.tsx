@@ -26,7 +26,20 @@ afterEach(async () => {
   root = null;
   host = null;
   document.body.innerHTML = "";
+  vi.unstubAllGlobals();
 });
+
+function createMemoryStorage(): Storage {
+  const values = new Map<string, string>();
+  return {
+    get length() { return values.size; },
+    clear: () => values.clear(),
+    getItem: (key) => values.get(key) ?? null,
+    key: (index) => [...values.keys()][index] ?? null,
+    removeItem: (key) => { values.delete(key); },
+    setItem: (key, value) => { values.set(key, String(value)); },
+  };
+}
 
 async function render(node: ReactNode): Promise<void> {
   await act(async () => root!.render(node));
@@ -58,7 +71,7 @@ async function say(text: string): Promise<void> {
   });
 }
 
-async function setTab(index: 0 | 1): Promise<void> {
+async function setTab(index: 0 | 1 | 2): Promise<void> {
   const button = document.querySelectorAll<HTMLButtonElement>(".pling-dock__tabs button")[index];
   await click(button ?? null);
 }
@@ -77,7 +90,12 @@ function createZh(options: PlingOptions = {}) {
   return createPling({ ...options, ui: { ...options.ui, locale: "zh-CN" } });
 }
 
-function Host({ onRun, navigate }: { onRun: () => void; navigate?: (href: string) => void }) {
+function Host({ onRun, navigate, greeting, showActivity }: {
+  onRun: () => void;
+  navigate?: (href: string) => void;
+  greeting?: string;
+  showActivity?: boolean;
+}) {
   const save = usePlingTool<HTMLButtonElement>({
     id: "save",
     desc: "保存当前草稿",
@@ -86,7 +104,7 @@ function Host({ onRun, navigate }: { onRun: () => void; navigate?: (href: string
   return (
     <>
       <button ref={save} onClick={onRun}>保存</button>
-      <AgentDock navigate={navigate} />
+      <AgentDock navigate={navigate} greeting={greeting} showActivity={showActivity} />
     </>
   );
 }
@@ -133,6 +151,51 @@ const SNAPSHOT: ContinuitySnapshot = {
 };
 
 describe("<AgentDock> · React", () => {
+  it("supports a custom empty-state greeting and hides only the Activity tab", async () => {
+    const pling = createZh({ onWarn: () => {} });
+    await render(
+      <PlingProvider pling={pling}>
+        <Host onRun={() => {}} greeting="欢迎回来，继续处理当前工单。" showActivity={false} />
+      </PlingProvider>,
+    );
+    await click(document.querySelector(".pling-dock__launcher"));
+    expect(document.querySelector(".pling-chat__empty")?.textContent).toContain("欢迎回来");
+    expect([...document.querySelectorAll(".pling-dock__tabs [role=tab]")].map((tab) => tab.textContent))
+      .toEqual(["对话", "个人设置"]);
+  });
+
+  it("automatically saves profile edits and persists clear with an Undo action", async () => {
+    const key = "pling:test:preferences:react";
+    const storage = createMemoryStorage();
+    vi.stubGlobal("localStorage", storage);
+    storage.removeItem(key);
+    const pling = createPling({ onWarn: () => {}, agent: { profileStorageKey: key } });
+    await render(<PlingProvider pling={pling}><Host onRun={() => {}} /></PlingProvider>);
+    await click(document.querySelector(".pling-dock__launcher"));
+    await setTab(2);
+
+    const memory = document.querySelector<HTMLTextAreaElement>("[data-testid=pling-memory-content]")!;
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
+    await act(async () => {
+      setter.call(memory, "Prefer clear, concise Chinese");
+      memory.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await waitFor(() => JSON.parse(storage.getItem(key) ?? "{}").memory?.content === "Prefer clear, concise Chinese");
+    expect([...document.querySelectorAll<HTMLButtonElement>(".pling-preferences button")]
+      .some((button) => /save|保存设置/iu.test(button.textContent ?? ""))).toBe(false);
+
+    const clear = [...document.querySelectorAll<HTMLButtonElement>(".pling-preferences button")]
+      .find((button) => /clear memory|清空记忆/iu.test(button.textContent ?? ""));
+    await click(clear ?? null);
+    await waitFor(() => JSON.parse(storage.getItem(key) ?? "{}").memory?.content === "");
+    const undo = [...document.querySelectorAll<HTMLButtonElement>(".pling-preferences button")]
+      .find((button) => /undo|撤销/iu.test(button.textContent ?? ""));
+    expect(undo).toBeTruthy();
+    await click(undo ?? null);
+    await waitFor(() => JSON.parse(storage.getItem(key) ?? "{}").memory?.content === "Prefer clear, concise Chinese");
+    storage.removeItem(key);
+  });
+
   it("keeps an optional task card inside the conversation transcript", async () => {
     const pling = createPling({ onWarn: () => {} });
     await render(
@@ -417,7 +480,8 @@ describe("<AgentDock> · React", () => {
 
     await click(document.querySelector(".pling-dock__launcher"));
     const quick = document.querySelector<HTMLButtonElement>(".pling-dock__quick button")!;
-    expect(quick.textContent).toBe("保存草稿");
+    expect(quick.querySelector("strong")?.textContent).toBe("保存草稿");
+    expect(quick.querySelector("small")?.textContent).toBe("写入当前版本");
     expect(quick.title).toBe("写入当前版本");
     await click(quick);
     await waitFor(() => onRun.mock.calls.length > 0);

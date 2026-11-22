@@ -21,8 +21,14 @@ const { lang } = useData();
 const demoOrigin = useDemoOrigin();
 const isZh = computed(() => lang.value.startsWith("zh"));
 const localePrefix = computed(() => (isZh.value ? "/zh" : ""));
-const props = withDefaults(defineProps<{ group?: "flagship" | "tasks" | "recipes" | "compatibility" }>(), { group: "flagship" });
+const props = withDefaults(defineProps<{ group?: "flagship" | "tasks" | "recipes" | "compatibility" | "preferences" }>(), { group: "flagship" });
 const COMPATIBILITY_IDS = new Set(["react16-legacy-todo"]);
+const PREFERENCE_IDS = new Set([
+  "assistant-memory-skills-vue3",
+  "assistant-memory-skills-react16",
+  "assistant-memory-skills-vanilla",
+  "assistant-memory-skills-vue2",
+]);
 const GUIDED_TASK_IDS = new Set(["course-workspace", "course-workspace-vue3", "course-workspace-react", "course-workspace-react16", "course-workspace-vue2"]);
 const TASK_ORDER = ["course-workspace", "course-workspace-vue3", "course-workspace-react", "course-workspace-react16", "course-workspace-vue2"];
 
@@ -174,6 +180,9 @@ const cards = computed<FlagshipCard[]>(() => {
   if (props.group === "compatibility") {
     return all.filter((card) => COMPATIBILITY_IDS.has(card.id));
   }
+  if (props.group === "preferences") {
+    return all.filter((card) => PREFERENCE_IDS.has(card.id));
+  }
   if (props.group === "tasks") {
     return TASK_ORDER
       .map((id) => all.find((card) => card.id === id))
@@ -182,7 +191,7 @@ const cards = computed<FlagshipCard[]>(() => {
   return ordered
     .map((id) => all.find((card) => card.id === id))
     .filter((card): card is FlagshipCard => Boolean(card))
-    .concat(all.filter((card) => !ordered.includes(card.id) && !card.id.startsWith("recipe-") && !COMPATIBILITY_IDS.has(card.id) && !GUIDED_TASK_IDS.has(card.id)));
+    .concat(all.filter((card) => !ordered.includes(card.id) && !card.id.startsWith("recipe-") && !COMPATIBILITY_IDS.has(card.id) && !PREFERENCE_IDS.has(card.id) && !GUIDED_TASK_IDS.has(card.id)));
 });
 </script>
 

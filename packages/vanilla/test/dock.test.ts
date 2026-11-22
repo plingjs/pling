@@ -28,6 +28,7 @@ const RESUME_SNAPSHOT: ContinuitySnapshot = {
 
 afterEach(() => {
   document.body.innerHTML = "";
+  vi.unstubAllGlobals();
 });
 
 function mountButton(label: string): HTMLButtonElement {
@@ -57,7 +58,7 @@ function say(text: string): void {
   form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
 }
 
-function setTab(index: 0 | 1): void {
+function setTab(index: 0 | 1 | 2): void {
   click(document.querySelectorAll<HTMLButtonElement>(".pling-dock__tabs button")[index] ?? null);
 }
 
@@ -74,6 +75,64 @@ function createZh(options: VanillaPlingOptions = {}) {
 }
 
 describe("pling.dock() · 原生 JS", () => {
+  it("空会话支持自定义欢迎语、长建议卡片和隐藏运行页签", () => {
+    const pling = createZh({ onWarn: () => {} });
+    pling.dock({
+      defaultOpen: true,
+      greeting: "欢迎回来，我可以帮你处理当前工单。",
+      showActivity: false,
+      quick: [{
+        label: "起草退款回复",
+        prompt: "请核对当前退款工单，并按规范起草一段回复",
+        description: "先确认课程卡、付款状态和已使用课次，再生成供人工审核的草稿。",
+      }],
+    });
+
+    expect(document.querySelector(".pling-chat__empty")?.textContent).toContain("欢迎回来");
+    const tabs = [...document.querySelectorAll<HTMLButtonElement>(".pling-dock__tabs [role=tab]")];
+    expect(tabs.filter((tab) => !tab.hidden).map((tab) => tab.textContent?.trim())).toEqual(["对话", "个人设置"]);
+    expect([...document.querySelectorAll<HTMLButtonElement>(".pling-chat__quick button")][0]?.textContent)
+      .toContain("起草退款回复");
+    expect((document.querySelector(".pling-dock__actions-menu") as HTMLElement).hidden).toBe(true);
+    pling.destroy();
+  });
+
+  it("个人设置自动保存；清空立即生效并可撤销", async () => {
+    const key = "pling:test:preferences:vanilla";
+    const values = new Map<string, string>();
+    const storage = {
+      get length() { return values.size; },
+      clear: () => values.clear(),
+      getItem: (name: string) => values.get(name) ?? null,
+      key: (index: number) => [...values.keys()][index] ?? null,
+      removeItem: (name: string) => { values.delete(name); },
+      setItem: (name: string, value: string) => { values.set(name, String(value)); },
+    } satisfies Storage;
+    vi.stubGlobal("localStorage", storage);
+    storage.removeItem(key);
+    const pling = createZh({ onWarn: () => {} });
+    pling.dock({ defaultOpen: true, profileStorageKey: key });
+    setTab(2);
+
+    const memory = document.querySelector<HTMLTextAreaElement>("[data-profile-memory]")!;
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
+    setter.call(memory, "偏好使用简洁中文");
+    memory.dispatchEvent(new Event("input", { bubbles: true }));
+    await waitFor(() => JSON.parse(storage.getItem(key) ?? "{}").memory?.content === "偏好使用简洁中文");
+    expect(document.querySelector(".pling-preferences__footer button")).toBeNull();
+
+    const clear = [...document.querySelectorAll<HTMLButtonElement>(".pling-preferences button")]
+      .find((button) => button.textContent?.includes("清空记忆"));
+    click(clear ?? null);
+    await waitFor(() => JSON.parse(storage.getItem(key) ?? "{}").memory?.content === "");
+    expect(document.querySelector<HTMLElement>("[data-profile-undo]")?.hidden).toBe(false);
+
+    click(document.querySelector("[data-profile-undo]"));
+    await waitFor(() => JSON.parse(storage.getItem(key) ?? "{}").memory?.content === "偏好使用简洁中文");
+    pling.destroy();
+    storage.removeItem(key);
+  });
+
   it("默认英文界面：不配置 ui 也显示英文", () => {
     const pling = createPling({ onWarn: () => {} });
     pling.dock();
@@ -256,7 +315,8 @@ describe("pling.dock() · 原生 JS", () => {
 
     click(document.querySelector(".pling-dock__launcher"));
     const quick = document.querySelector<HTMLButtonElement>(".pling-dock__quick button")!;
-    expect(quick.textContent).toBe("保存草稿");
+    expect(quick.querySelector("strong")?.textContent).toBe("保存草稿");
+    expect(quick.querySelector("small")?.textContent).toBe("写入当前版本");
     expect(quick.title).toBe("写入当前版本");
     quick.click();
     await waitFor(() => onSave.mock.calls.length > 0);

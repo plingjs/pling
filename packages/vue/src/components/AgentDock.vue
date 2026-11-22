@@ -25,7 +25,12 @@ const props = withDefaults(
   defineProps<{
     title?: string;
     placeholder?: string;
+    greeting?: string;
+    /** @deprecated Use `greeting`; retained for existing integrations. */
     emptyHint?: string;
+    /** Show the Activity tab. Defaults to true; hiding it does not disable callbacks or audit events. */
+    showActivity?: boolean;
+    /** Empty-state suggestions; up to three appear as cards, with the full list in the actions menu. */
     quick?: readonly QuickTaskItem[];
     /** Render speaker names and timestamps above messages. */
     speakers?: boolean;
@@ -60,6 +65,7 @@ const props = withDefaults(
   }>(),
   {
     quick: () => [],
+    showActivity: true,
     defaultOpen: false,
     layout: "dock",
     sidebarMode: "fused",
@@ -157,6 +163,8 @@ defineExpose({
       :title="title"
       :placeholder="placeholder"
       :empty-hint="emptyHint"
+      :greeting="greeting"
+      :show-activity="showActivity"
       :quick="quick"
       :speakers="speakers"
       :config="config"
@@ -189,4 +197,3 @@ defineExpose({
     </button>
   </div>
 </template>
-

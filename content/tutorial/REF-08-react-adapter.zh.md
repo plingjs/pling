@@ -161,12 +161,14 @@ function TaskList({ tasks }: { tasks: Task[] }) {
 ```tsx
 <AgentDock
   title="待办助手"
-  quick={["新增一条待办", "把第一条待办标记完成"]}
+  greeting="你好，我可以帮你处理当前待办。"
+  showActivity={false}
+  quick={[{ label: "新增待办", prompt: "新增一条待办", description: "填写标题后再确认创建" }]}
   config={{ limits: { maxTurns: 100 } }}
 />
 ```
 
-`<AgentDock>` 负责 runtime、确认面板、人工接力面板与最近操作；`<AgentChat>` 只负责展示，适合宿主自己管理 runtime 和事件流的场景。
+`greeting` 控制空会话欢迎语，旧属性 `emptyHint` 仍保留但已弃用。`showActivity={false}` 只隐藏“运行”页签，不会关闭会话事件或审计回调。`quick` 支持字符串或 `{ label, prompt, description }`，空会话展示前 3 个；长标题自动换行，完整列表仍可从页面操作菜单打开。建议短标题、完整 `prompt`、可选说明分开写。`<AgentDock>` 负责 runtime、确认面板、人工接力面板与最近操作；`<AgentChat>` 只负责展示，适合宿主自己管理 runtime 和事件流的场景。
 
 给 `<AgentDock>` 传 `debug` 可在运行页开启只读检查器：
 
@@ -217,7 +219,7 @@ legacy 入口通过 render-prop 组件提供页面反馈、分步指引和任务
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/react` `0.1.0-alpha.10` |
+| 适用版本 | `@plingjs/react` `0.1.0-alpha.11` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | Hooks 入口要求 React 16.8+，legacy 入口支持 React 16.3+；浏览器需支持 ES2022 模块；SSR 与构建需 Node.js 20 或更高版本 |
 | Peer 依赖 | `react >=16.3` |

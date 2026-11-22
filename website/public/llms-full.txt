@@ -6938,6 +6938,94 @@ See the [guided task API](/reference/guided-task-api) for every parameter, state
 
 ---
 
+# User memory and custom skills
+
+Canonical: https://plingjs.dev/vue/user-memory-and-custom-skills
+
+Support agents should not have to repeat “keep replies concise” or “check class usage before discussing a refund” in every conversation. Personal settings let users keep those preferences in the current browser and apply them to later requests when enabled.
+
+This Vue 3 example follows a support-ticket workflow. The page exposes the current ticket and a reply draft. The user adds a memory and a refund skill in the assistant’s **Personal settings**. Pling drafts a reply into the page’s real textarea; the user still reviews and sends it.
+
+<DemoPlayground id="assistant-memory-skills-vue3" />
+
+## Memory and skills serve different purposes
+
+| Setting | Use it for | Default behavior |
+| --- | --- | --- |
+| Memory | Stable preferences, such as “be concise and friendly” | Off; the user writes and enables it. Explicit “Remember…” requests can be saved automatically |
+| Custom skill | Reusable text procedures, such as refund checks | User-created; matched to a request or set to run globally |
+
+Here, a skill is plain-text guidance stored in personal settings. It is not executable code, an npm package, or an Agent Skill specification, and it does not register a page action. Pling does not collect or infer memories from ordinary chat. A new skill is matched locally by name and optional keywords against the current request and safe page labels; at most three relevant skills are added per turn. This selection does not make another model request. Older saved skills remain global for compatibility.
+
+## Try the example
+
+1. Open the assistant and select **Personal settings**.
+2. Enable Memory and enter the response preference shown on the page. Changes save automatically.
+3. Add a skill, enter the refund checks shown on the page, and choose its matching keywords.
+4. Return to chat and ask: “Use my memory and refund skill to draft a reply.”
+5. Review the page draft. Disable memory or the skill and compare a new response.
+
+The page declares only a ticket record and a draft-fill action. It has no send or refund action, so personal guidance cannot turn “draft” into “send” or “refund.”
+
+Memory stays off until the user enables it. The automatic capture switch is on by default, but it saves only explicit “Remember…” requests; it does not summarize or archive ordinary chat. Edits save automatically after a short pause. Clearing memory is immediate and can be undone for eight seconds.
+
+## Configure a Vue 3 application
+
+Set `profileStorageKey` when creating the adapter. A user-scoped key separates preferences when multiple accounts share a browser:
+
+```ts
+import { createApp } from "vue";
+import { createPling } from "@plingjs/vue";
+import App from "./App.vue";
+
+const pling = createPling({
+  agent: {
+    profileStorageKey: `pling:assistant-preferences:${account.id}`,
+  },
+});
+
+createApp(App).use(pling.plugin).mount("#app");
+```
+
+Declare the page data and control as usual:
+
+```vue
+<article v-record="{ data: ticket, label: ticket.subject }">
+  <!-- ticket details -->
+</article>
+
+<textarea
+  v-model="reply"
+  v-tool="{ id: 'reply_draft', action: 'fill', desc: 'Fill the reply draft' }"
+/>
+
+<AgentDock title="Support assistant" />
+```
+
+The dock owns the profile UI. The adapter reads enabled preferences before each model request, so application code does not need to splice memory into every prompt or register extra actions for personal guidance.
+
+## Storage and privacy boundaries
+
+- Before enabling profile settings, Pling probes `localStorage` access, write, read, and removal. If the browser blocks storage, the UI reports that settings are unavailable instead of claiming a save succeeded. It reports save status in a fixed bar; there is no separate Save button.
+- Memory is limited to 2,000 characters. A profile can contain up to 8 skills; each name is limited to 80 characters and each instruction to 2,000 characters.
+- The default key is `pling:assistant-preferences:v1`. Use a user-scoped key in shared-account applications, and clear that user’s data according to your sign-out policy.
+- Data stays in the current browser and origin; it is not synchronized across devices. Same-origin scripts and browser extensions may read it. When enabled, the text is included in model requests and sent to the model service configured by the application.
+- Do not store passwords, API keys, payment details, or other secrets. Disabling memory keeps its text on the device but excludes it from requests; users can edit or delete it in settings.
+
+Memory and skills are model context, not authorization. The user’s latest explicit request takes priority, while declared actions, permissions, and confirmation rules remain the application’s boundary.
+
+## Run and inspect
+
+```bash
+pnpm dev:examples
+```
+
+Open the [Vue 3 live example](/demos/assistant-memory-skills-vue3/). For local preview, use `http://127.0.0.1:5191/demos/assistant-memory-skills-vue3/`. The [source and integration guide](/examples/assistant-memory-skills-vue3) shows the complete example.
+
+After refresh, profile settings should remain in this browser, while the chat transcript does not return. Disabling a preference should exclude it from the next request; the ticket record and reply action continue to work as declared by the page.
+
+---
+
 # React learning path
 
 Canonical: https://plingjs.dev/react/
@@ -11806,6 +11894,81 @@ React 16.3 has no Hooks, but its business result, task definition, and guide com
 
 ---
 
+# User memory and custom skills
+
+Canonical: https://plingjs.dev/react/user-memory-and-custom-skills
+
+People should not have to repeat stable preferences in every chat. The React adapter puts user-maintained memory and custom skills in the assistant’s **Personal settings** and adds enabled content to model requests.
+
+This chapter uses a support ticket: the assistant reads the current record and drafts a response into the page’s existing textarea. The person reviews and sends it.
+
+<DemoPlayground id="assistant-memory-skills-react16" />
+
+The live example above runs on React 16.3 and uses `@plingjs/react/legacy` to verify the no-Hooks path. The Hooks setup in this chapter applies to React 16.8 and newer. React 16.3–16.7 applications can follow the example’s `PlingProvider` and render-prop integration; profile behavior is the same.
+
+## What these settings can do
+
+Memory is for durable preferences such as “be concise and friendly.” A custom skill stores a reusable text procedure, such as checking payment and usage before discussing a refund. Memory starts disabled. Edits save automatically; clearing memory is immediate and offers Undo for eight seconds. With memory enabled, the default-on capture setting saves only explicit requests that start with “Remember…”. Ordinary chat is never inferred or archived as memory. New skills default to local matching against the current request and safe page labels using the skill name or keywords; at most three are selected per turn. A user can make a skill global. Older saved skills remain global for compatibility. These are user-maintained settings, not executable extensions, and they do not add tools or permissions.
+
+The example declares a ticket record and a `reply_draft` fill action. It declares no send or refund action. Even if a skill says “complete the refund,” the assistant has no such capability on this page.
+
+## Configure a React application
+
+Choose the profile storage key when creating Pling. Use a stable account identifier when a browser can be shared by several signed-in users:
+
+```tsx
+import { createPling, PlingProvider, AgentDock } from "@plingjs/react";
+
+const pling = createPling({
+  agent: {
+    profileStorageKey: `pling:assistant-preferences:${account.id}`,
+  },
+});
+
+root.render(
+  <PlingProvider pling={pling}>
+    <TicketPage />
+    <AgentDock title="Support assistant" />
+  </PlingProvider>,
+);
+```
+
+Use the normal React data flow to expose the record and bind the real control:
+
+```tsx
+<PlingRecord value={{ id: ticket.id, label: ticket.subject, fields: ticket }}>
+  {(ref) => <article ref={ref}>{ticket.subject}</article>}
+</PlingRecord>
+
+<PlingTool options={{ id: "reply_draft", action: "fill", desc: "Fill the reply draft" }}>
+  {(ref) => <textarea ref={ref} value={reply} onChange={updateReply} />}
+</PlingTool>
+```
+
+`AgentDock` uses the shared profile UI. The application does not need a second preference store in its business components or a handler that copies chat settings into React state.
+
+## React 16.3–16.7
+
+The feature also works without Hooks. The legacy example uses `@plingjs/react/legacy`, a class component, and `ReactDOM.render`; `PlingRecord` and `PlingTool` bind actual DOM nodes with render props. The stored preference behavior is the same—the component integration differs.
+
+## Local storage and request boundaries
+
+Pling checks whether `localStorage` can be accessed and read/written before offering profile editing. Changes are saved automatically after a short debounce, and a failed write is reported. Clearing memory writes immediately and offers Undo for eight seconds. Memory is limited to 2,000 characters; a profile supports up to 8 skills, each with an 80-character name and 2,000-character instruction limit.
+
+The default key is `pling:assistant-preferences:v1`. Enabled text is added dynamically before a model request. Chat history is not saved by this feature, and preferences do not sync across devices. Same-origin scripts and extensions may read the storage, and enabled text is sent to the model service configured by the app. Do not store secrets or sensitive personal data.
+
+Disabling memory or one skill excludes it from the next request; its text remains in local storage until edited or deleted. The latest user instruction takes priority, and application actions and confirmation rules do not change.
+
+## Run the example
+
+```bash
+pnpm dev:examples
+```
+
+Open the [React 16.3 live example](/demos/assistant-memory-skills-react16/) or `http://127.0.0.1:5191/demos/assistant-memory-skills-react16/` locally. Read the [source and integration guide](/examples/assistant-memory-skills-react16). For React 19, use `@plingjs/react`; React 16.3–16.7 projects use the `/legacy` entry.
+
+---
+
 # Vanilla and jQuery overview
 
 Canonical: https://plingjs.dev/vanilla/
@@ -13629,6 +13792,70 @@ React, Vue 3, Vue 2.7, and vanilla share the same task definition, field derivat
 
 ---
 
+# User memory and custom skills
+
+Canonical: https://plingjs.dev/vanilla/user-memory-and-custom-skills
+
+A vanilla application can offer user-editable assistant preferences without adding a state library or building another chat UI. Pling’s DOM dock includes **Personal settings** and reads enabled memory and skills before a model request.
+
+The example follows a support-ticket workflow. The page exposes a read-only ticket record and fills the existing reply textarea. It has no message-send or refund capability.
+
+<DemoPlayground id="assistant-memory-skills-vanilla" />
+
+## Connect the page
+
+Create the runtime, set the profile key, and use ordinary DOM APIs to declare the ticket, textarea, and assistant entry:
+
+```ts
+import { createPling } from "@plingjs/vanilla";
+
+const pling = createPling({
+  agent: {
+    profileStorageKey: `pling:assistant-preferences:${account.id}`,
+  },
+});
+
+const offRecord = pling.record(ticketElement, {
+  id: ticket.id,
+  label: ticket.subject,
+  fields: { subject: ticket.subject, plan: ticket.plan, payment: ticket.payment },
+});
+
+const offReply = pling.tool(replyElement, {
+  id: "reply_draft",
+  action: "fill",
+  desc: "Fill the reply draft",
+});
+
+const dock = pling.dock({ title: "Support assistant" });
+```
+
+If you omit `profileStorageKey`, Pling uses the default key. A signed-in application should use a stable account identifier as the suffix, without putting personal details such as an email address or phone number in the key itself.
+
+## User workflow
+
+The user opens **Personal settings**, enables memory, and writes a preference. Edits save automatically after a short pause; there is no separate Save button. Clearing memory takes effect immediately and offers a brief Undo action. The user can then add a skill with repeatable business checks and ask for a response based on the current ticket.
+
+Memory starts disabled. When memory and its default-on automatic capture switch are enabled, a request that starts with “Remember…” is saved locally; ordinary conversation is never inferred or archived as memory. New skills default to matching the current request and safe page labels by name or keywords; Pling selects at most three per turn without another model call. The user can mark a skill global. Older saved skills remain global for compatibility. A skill is plain text; it does not execute scripts or register Pling actions. The example has no send or refund action, so Pling can only place a draft in the textarea.
+
+## Browser storage and model requests
+
+Before showing profile controls, Pling probes `localStorage` access, write, read, and removal. If browser privacy settings block storage or quota is exhausted, the settings are disabled or the failed save is reported. Text edits are saved automatically after a short debounce; clearing memory writes immediately and offers Undo for eight seconds.
+
+Preferences stay in the current browser and origin. Memory is limited to 2,000 characters; a profile can contain up to 8 skills, each with an 80-character name and 2,000-character instruction limit. Enabled text is included in later model requests and sent to the model service configured by the application. Same-origin scripts and extensions may also read `localStorage`; do not save passwords, provider keys, or sensitive data.
+
+For multi-account applications, isolate the profile key and clear the user’s data according to the sign-out policy. `localStorage` does not provide cross-device sync, and this feature does not save conversation history.
+
+## Run and inspect
+
+```bash
+pnpm dev:examples
+```
+
+Open the [Vanilla JS live example](/demos/assistant-memory-skills-vanilla/) or `http://127.0.0.1:5191/demos/assistant-memory-skills-vanilla/` locally. The [example source page](/examples/assistant-memory-skills-vanilla) contains the complete integration guide.
+
+---
+
 # Vue 2 support statement
 
 Canonical: https://plingjs.dev/vue2/
@@ -14771,6 +14998,76 @@ Vue 2.7 is the last Vue 2 release with the Composition API, so this example can 
 5. Read business data back before showing completion.
 
 Vue 2.7, Vue 3, React 19, React 16.3, and vanilla share the same task definition, field derivation, and action row. Only the adapter mount changes.
+
+---
+
+# User memory and custom skills
+
+Canonical: https://plingjs.dev/vue2/user-memory-and-custom-skills
+
+Vue 2.7 applications can reuse Pling’s profile UI instead of building a separate settings view for memory and skills. This chapter uses a support ticket: the user saves a response preference and a refund-check procedure, then the assistant drafts a response in the existing reply field.
+
+<DemoPlayground id="assistant-memory-skills-vue2" />
+
+## Create the Vue 2.7 adapter
+
+Create Pling in the application entry, choose a user-scoped profile key, and install the plugin:
+
+```ts
+import Vue from "vue";
+import { createPling } from "@plingjs/vue2";
+
+const pling = createPling({
+  agent: {
+    profileStorageKey: `pling:assistant-preferences:${account.id}`,
+  },
+});
+
+Vue.use(pling.plugin);
+```
+
+The runnable workspace demo aliases its Vue 2 dependency as `vue2` so Vue 2.7 and Vue 3 can coexist. A normal Vue 2.7 application imports from `vue`.
+
+Keep the existing Vue 2.7 template. `v-record` exposes only the ticket fields needed to draft a response; `v-tool` binds the actual textarea:
+
+```html
+<article v-record="{ data: ticket, label: ticket.subject }">
+  <!-- ticket details -->
+</article>
+
+<textarea
+  v-model="reply"
+  v-tool="{ id: 'reply_draft', action: 'fill', desc: 'Fill the reply draft' }"
+></textarea>
+```
+
+The assistant entry uses the shared DOM dock:
+
+```ts
+pling.dock({ title: "Support assistant", placeholder: "Ask about this ticket…" });
+```
+
+The dock manages personal preferences. Vue components do not need to watch memory fields, assemble system prompts, or copy local storage into business state.
+
+## What memory and skills cannot do
+
+Memory starts disabled and is written by the user. When memory and its default-on automatic capture option are enabled, only explicit requests starting with “Remember…” are saved; ordinary chat is never inferred or archived. Edits save automatically; clearing memory takes effect immediately and offers Undo for eight seconds. A new skill defaults to local matching against the current request and safe page labels by its name or keywords; Pling selects at most three per turn without another model call. Users can set a skill to apply globally; older saved skills remain global for compatibility. Skills are plain-text procedures, not scripts or permission declarations. They do not add page actions, bypass confirmation, or change page permissions.
+
+This example declares only ticket reading and draft filling. It has no action for sending a message or issuing a refund, so the model cannot perform either operation through the page.
+
+## Storage, limits, and privacy
+
+Pling checks whether the current browser can access and read/write `localStorage`. The settings UI reports when storage is unavailable; edits are saved automatically, and a failed write is not treated as successful. Clearing memory writes immediately. The default key is `pling:assistant-preferences:v1`; memory is limited to 2,000 characters, and a profile supports up to 8 skills with an 80-character name and 2,000-character instruction limit each.
+
+Use an account-scoped key when several signed-in users share one browser, and clear the corresponding data according to your sign-out flow. Preferences remain on this origin and do not sync across devices. Enabled text is sent to the configured model service with model requests. Same-origin scripts and browser extensions may read it, so do not store passwords, API keys, or sensitive personal information. This feature does not save chat history.
+
+## Run the example
+
+```bash
+pnpm dev:examples
+```
+
+Open the [Vue 2.7 live example](/demos/assistant-memory-skills-vue2/) or `http://127.0.0.1:5191/demos/assistant-memory-skills-vue2/` locally. The [source page](/examples/assistant-memory-skills-vue2) includes the integration steps. This case targets Vue 2.7. Earlier Vue 2 versions can use the Vanilla JS adapter and register/clean up declarations through the page’s own lifecycle.
 
 ---
 
@@ -19148,7 +19445,7 @@ This is the difference between “the model can click a button” and “the mod
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/core` `0.1.0-alpha.3` |
+| Applies to | `@plingjs/core` `0.1.0-alpha.11` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
 | Peer dependencies | None |
@@ -19226,6 +19523,40 @@ Explicit values win per field. Nested `limits` and `retry` values are merged ins
 | `limits.keepRecent` | `6` | Recent messages kept verbatim during compaction |
 
 An injected `llm` is sufficient for a deterministic test or a custom gateway client. In that case `baseUrl` and `apiKey` are not required for readiness. The runtime still checks limits and retry values.
+
+## User memory and custom skills
+
+The built-in `<AgentDock>`, React `AgentDock`, and the Vanilla / Vue 2 dock include a **Profile** tab for browser-local preferences:
+
+- **Memory** is a note the user edits with durable preferences or background. It is off by default and enters model context only when enabled. The “Automatically save explicit remember requests” setting is on by default; an explicit “remember…” request is saved locally. Ordinary chat is never collected as memory.
+- **Custom skills** are named, plain-text instructions with optional keywords. New skills are matched locally against the current request and declared page titles, regions, actions, and tasks; at most three are selected per turn. A user can also choose to apply a skill to every request. Skills do not register actions or add permissions. Older saved skills remain global for compatibility.
+
+Edits save automatically; there is no off-screen Save button. Clearing memory takes effect immediately and briefly offers Undo. Save status stays at the top of the settings view. Editing is available only when the localStorage capability check succeeds.
+
+Pling probes `localStorage` for read and write access before using it. If the probe fails, the profile editor is disabled with an explanation. A later quota or permission error is reported as a failed save. Data uses the versioned key `pling:assistant-preferences:v1` and stays in this browser and origin; it is not synced across devices. For a site with multiple signed-in users, provide a stable account-scoped key:
+
+```ts
+const pling = createPling({
+  agent: {
+    profileStorageKey: `pling:assistant-preferences:${account.id}`,
+  },
+});
+```
+
+Do not put passwords, API keys, or sensitive personal data in memory or skills. Same-origin page scripts and browser extensions may read `localStorage`. Enabled preferences are rebuilt into the system context before each model request. Saving them does not reset the current conversation. User content cannot override framework permissions, approval gates, or the actions declared by the page.
+
+An application may also provide dynamic per-request context:
+
+```ts
+createPling({
+  agent: {
+    personalization: ({ userMessage, pageText }) =>
+      `Current account preference: ${getCurrentAccountPreference()}\nCurrent request: ${userMessage}\nPage labels: ${pageText}`,
+  },
+});
+```
+
+The lower-level `AgentRuntimeOptions.personalization` callback receives `AgentPersonalizationContext`: `userMessage` is the current request, and `pageText` contains only the page title, path, active regions, action descriptions, and task titles—not records or store state. It is evaluated before every model request. Do not add secrets or business data the page has not authorized.
 
 ## Live time and timezone
 
@@ -19439,7 +19770,7 @@ Traces are opt-in and bounded. They are diagnostic data, not an audit log, and t
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/agent` `0.1.0-alpha.3` |
+| Applies to | `@plingjs/agent` `0.1.0-alpha.11` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
 | Peer dependencies | None |
@@ -19625,7 +19956,7 @@ Do not send the whole application translation catalog into the model context. Th
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/ui` `0.1.0-alpha.3` |
+| Applies to | `@plingjs/ui` `0.1.0-alpha.11` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
 | Peer dependencies | None |
@@ -19808,7 +20139,7 @@ The adapter around this call still owns authentication, HTTP, SSE, CORS, body li
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/surface` `0.1.0-alpha.3` |
+| Applies to | `@plingjs/surface` `0.1.0-alpha.11` |
 | Protocol | `pling.surface/0.1` (Draft) |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
@@ -19970,7 +20301,7 @@ Reference implementations cover credentials, revocation, multi-instance invalida
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/delegation` `0.1.0-alpha.3` |
+| Applies to | `@plingjs/delegation` `0.1.0-alpha.11` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later on the server |
 | Peer dependencies | None; the application supplies the store, event bus, and identity adapter |
@@ -20138,7 +20469,7 @@ The gateway is not a policy engine, secret vault, cost-accounting service, or pr
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/server` `0.1.0-alpha.3` |
+| Applies to | `@plingjs/server` `0.1.0-alpha.11` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Node.js 20 or later |
 | Peer dependencies | None |
@@ -20240,13 +20571,18 @@ Peer range: Vue 3. The adapter does not depend on Vue Router or Pinia. Router su
 | `<AgentChat>` | Render the conversation without owning placement |
 | `<AgentPanel>` | Development-only snapshot view; not a production assistant |
 
-`<AgentDock>` supports `layout="dock" | "sidebar"`, `side`, `launcherPlacement`, `launcherLabel`, `quick`, `config`, `debug`, and `modelSettings`.
+`<AgentDock>` supports `layout="dock" | "sidebar"`, `side`, `launcherPlacement`, `launcherLabel`, `quick`, `greeting`, `showActivity`, `config`, `debug`, and `modelSettings`. `greeting` controls the empty-conversation welcome text; `emptyHint` remains as a deprecated alias. Set `showActivity="false"` to hide the Activity tab. Session events and audit callbacks continue to run.
+
+`quick` accepts strings or `{ label, prompt, description }` items. An empty conversation shows at most three suggestion cards; long text wraps, and descriptions are clamped to two lines. The complete list remains available from the page-actions menu. Give users a short label and keep the full request in `prompt`:
 
 ```vue
 <AgentDock
   layout="sidebar"
   side="right"
   launcher-placement="bottom"
+  greeting="Hi, I can help with the current order."
+  :show-activity="false"
+  :quick="[{ label: 'Check order status', prompt: 'Check the status of the current order', description: 'Reads only the order shown on this page' }]"
   :debug="{ maxCalls: 8 }"
   :model-settings="{ mode: 'byok', persist: 'session' }"
 />
@@ -20341,7 +20677,7 @@ Two rules do not move into the wrapper:
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/vue` `0.1.0-alpha.3` |
+| Applies to | `@plingjs/vue` `0.1.0-alpha.11` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Vue 3 in browsers with ES2022 modules; Node.js 20 or later for SSR and builds |
 | Peer dependencies | `vue ^3` |
@@ -20507,12 +20843,14 @@ function TaskList({ tasks }: { tasks: Task[] }) {
 ```tsx
 <AgentDock
   title="Task assistant"
-  quick={["Add a task", "Complete the first task"]}
+  greeting="Hi, I can help with the current task."
+  showActivity={false}
+  quick={[{ label: "Add a task", prompt: "Add a task to the list", description: "Review the title before creating it" }]}
   config={{ limits: { maxTurns: 100 } }}
 />
 ```
 
-`<AgentDock>` owns the runtime, confirmation panel, handoff panel, and activity view. `<AgentChat>` is presentation-only and is useful when the host already owns the runtime and event stream.
+`greeting` controls the empty-conversation welcome text; `emptyHint` remains as a deprecated alias. `showActivity={false}` hides only the Activity tab; it does not disable session events or audit callbacks. `quick` accepts strings or `{ label, prompt, description }` items and shows the first three in the empty conversation. Long labels wrap, and the full list stays in the page-actions menu. Keep the label short, put the complete request in `prompt`, and add an optional description. `<AgentDock>` owns the runtime, confirmation panel, handoff panel, and activity view. `<AgentChat>` is presentation-only and is useful when the host already owns the runtime and event stream.
 
 Pass `debug` to `<AgentDock>` to enable the read-only run inspector in the activity view:
 
@@ -20563,7 +20901,7 @@ The legacy entry exposes feedback, guide targets, and task entrances through its
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/react` `0.1.0-alpha.10` |
+| Applies to | `@plingjs/react` `0.1.0-alpha.11` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | React 16.8+ for the Hooks entry; React 16.3+ for the legacy entry; browsers with ES2022 modules; Node.js 20 or later for SSR and builds |
 | Peer dependencies | `react >=16.3` |
@@ -20740,13 +21078,15 @@ pling.declareTask(document.querySelector("#ask-assistant")!, {
 ```ts
 const dock = pling.dock({
   layout: "dock",
-  quick: ["Summarize the current order"],
+  greeting: "Hi, I can help check the current order.",
+  showActivity: false,
+  quick: [{ label: "Check order", prompt: "Check whether this order is missing required information", description: "Checks only the order on this page" }],
   debug: { maxCalls: 8 },
   modelSettings: { mode: "readonly" },
 });
 ```
 
-`layout` can be `dock`, `sidebar`, or `inline`; `side` and `launcherPlacement` control the sidebar position. `debug` opens the read-only inspector in Activity and shows the page projection, actual request messages, tools, responses, and the latest call trace. `modelSettings: "readonly"` shows the application-managed endpoint; `{ mode: "byok", persist: "session" }` lets a trusted page use its own model key. `persist` supports only `memory` and `session`, not `localStorage`.
+`layout` can be `dock`, `sidebar`, or `inline`; `side` and `launcherPlacement` control the sidebar position. `greeting` controls the empty-conversation welcome text; `emptyHint` is a deprecated compatibility alias. `showActivity: false` hides Activity but leaves event callbacks active. `quick` accepts strings or `{ label, prompt, description }` items. The empty state shows the first three; long text wraps and the full list remains in the page-actions menu. `debug` opens the read-only inspector in Activity and shows the page projection, actual request messages, tools, responses, and the latest call trace. Leave Activity visible when users need the inspector. `modelSettings: "readonly"` shows the application-managed endpoint; `{ mode: "byok", persist: "session" }` lets a trusted page use its own model key. `persist` supports only `memory` and `session`, not `localStorage`.
 
 When `continuity.scope` is `browser` or `remote`, the dock also shows a Tasks tab. A person can follow another tab or device read-only, take the task over, or fork it into an independent task. A page whose continuity is local to one tab keeps the tab hidden.
 
@@ -20823,7 +21163,7 @@ Attach Pling after the element exists. If a plugin replaces the DOM node afterwa
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/vanilla` `0.1.0-alpha.10` |
+| Applies to | `@plingjs/vanilla` `0.1.0-alpha.11` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for builds |
 | Peer dependencies | None; jQuery is optional |
@@ -20948,11 +21288,17 @@ The field array is checked during registration. A missing field throws instead o
 ```ts
 const dock = pling.dock({
   title: "Task assistant",
+  greeting: "Hi, I can help with the current task.",
+  showActivity: false,
   quick: ["Add a task", "Complete the first task"],
 });
 ```
 
-The dock is the shared vanilla surface. It supports the same conversation, confirmation, handoff, activity, and telemetry behavior as the other adapters. It does not include the Vue 3 model-settings panel or debug inspector.
+The dock is the shared vanilla surface. It supports the same conversation, confirmation, handoff, activity, and telemetry behavior as the other adapters. It does not include the Vue 3 model-settings panel or debug inspector. `greeting` sets the empty-conversation greeting; `emptyHint` remains as a deprecated compatibility alias. `showActivity: false` hides only the Activity tab and leaves session events and audit callbacks enabled.
+
+`quick` accepts either a string array or `{ label, prompt, description }` items. The empty state shows the first three and wraps long copy; the full list remains available in the page-actions menu. Keep `label` short, put the complete request in `prompt`, and add `description` when useful.
+
+The shared dock also includes Personal settings. Memory is off by default; when enabled, explicit “Remember…” requests can be saved automatically, while ordinary conversation is never collected. Memory and custom skills stay in browser `localStorage`. Edits save automatically; clearing takes effect immediately and offers a brief undo. Skills can always apply or match by name, keywords, and safe page labels; at most three matching skills are included per request. Skills do not grant additional action permissions. The panel reports when browser storage is unavailable.
 
 ## Supported subset
 
@@ -21008,7 +21354,7 @@ Do not infer Vue 3 parity from the shared directive names. Compare the [Vue 3 ad
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/vue2` `0.1.0-alpha.3` |
+| Applies to | `@plingjs/vue2` `0.1.0-alpha.11` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Vue 2.7 in browsers with ES2022 modules; Node.js 20 or later for builds |
 | Peer dependencies | `vue ^2.7.0` |
@@ -21128,7 +21474,7 @@ Do not map codes to adapter-specific strings in business code. Use `describePlin
 
 | Item | Value |
 | --- | --- |
-| Applies to | Runtime and adapter error surfaces in `@plingjs/*` `0.1.0-alpha.3` |
+| Applies to | Runtime and adapter error surfaces in `@plingjs/*` `0.1.0-alpha.11` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
 | Peer dependencies | Those of the adapter being used |
@@ -21299,7 +21645,7 @@ Relevant examples cover MPA continuity, Shadow DOM projection, same-origin ifram
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/continuity-http` `0.1.0-alpha.3` |
+| Applies to | `@plingjs/continuity-http` `0.1.0-alpha.11` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for the HTTP backend |
 | Peer dependencies | None |
@@ -21444,7 +21790,7 @@ A future public conformance kit may exist, but until it is versioned, published,
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/surface` `0.1.0-alpha.3` |
+| Applies to | `@plingjs/surface` `0.1.0-alpha.11` |
 | Protocol | `pling.surface/0.1` (Draft) |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
@@ -21585,7 +21931,7 @@ If these artifacts are added later, they must be generated from the same types a
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/surface` `0.1.0-alpha.3` |
+| Applies to | `@plingjs/surface` `0.1.0-alpha.11` |
 | Protocol | `pling.surface/0.1` (Draft) |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
@@ -22238,7 +22584,7 @@ Unknown task ids, unknown fields, duplicate definitions, a missing bound record,
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/agent`, `@plingjs/vanilla`, `@plingjs/surface` `0.1.0-alpha.10` |
+| Applies to | `@plingjs/agent`, `@plingjs/vanilla`, `@plingjs/surface` `0.1.0-alpha.11` |
 | Introduced | `0.1.0-alpha.6` |
 | `goal()` introduced | `0.1.0-alpha.9` |
 | Runtime | Browsers with ES2022 modules; the task controller runs in Node.js 20 or later |
@@ -23077,6 +23423,12 @@ The guided task example starts from a business outcome instead of an empty promp
 
 <DemoGallery group="tasks" />
 
+## Personal memory and custom skills
+
+These four examples use the same support-ticket workflow across Vue 3, React 16.3, Vanilla JS, and Vue 2.7. The user edits browser-local guidance in the assistant; it shapes model context without adding page actions or permissions.
+
+<DemoGallery group="preferences" />
+
 ## React 16.3 compatibility example
 
 This separate example runs on real `react@16.3.0` and uses the pre-Hooks
@@ -23318,24 +23670,24 @@ An upgrade starts by separating those two version lines and then deciding what h
 
 ## Current release line
 
-All public packages are at `0.1.0-alpha.3`. This is an alpha line: APIs may change, and security fixes are provided only for the latest published alpha. A package being published or a demo running does not mean it is production-ready.
+All public packages are at `0.1.0-alpha.11`. This is an alpha line: APIs may change, and security fixes are provided only for the latest published alpha. A package being published or a demo running does not mean it is production-ready.
 
 | Package | Responsibility | Current line |
 | --- | --- | --- |
-| `@plingjs/core` | Registry, execution, policy, and result primitives | `0.1.0-alpha.3` |
-| `@plingjs/dom` | DOM targeting, projection, scrolling, and browser primitives | `0.1.0-alpha.3` |
-| `@plingjs/agent` | Loop, context, tools, and continuity contracts | `0.1.0-alpha.3` |
-| `@plingjs/surface` | Agent Surface projection and `describe` / `invoke` | `0.1.0-alpha.3` |
-| `@plingjs/surface-browser` | Page-side Surface sessions, WebSocket transport, bridge, and reconnect lifecycle | `0.1.0-alpha.3` |
-| `@plingjs/surface-gateway` | Node transport and control plane for page sessions, pairing, MCP, scope, revocation, and audit | `0.1.0-alpha.3` |
-| `@plingjs/delegation` | Optional delegation credential lifecycle | `0.1.0-alpha.3` |
-| `@plingjs/continuity-http` | Optional remote continuity over HTTP | `0.1.0-alpha.3` |
-| `@plingjs/server` | OpenAI-compatible model gateway | `0.1.0-alpha.3` |
-| `@plingjs/ui` | Shared interface components and styles for adapters | `0.1.0-alpha.3` |
-| `@plingjs/vue` | Vue 3 adapter | `0.1.0-alpha.3` |
-| `@plingjs/react` | React adapter | `0.1.0-alpha.3` |
-| `@plingjs/vanilla` | Framework-free DOM adapter | `0.1.0-alpha.3` |
-| `@plingjs/vue2` | Vue 2.7 adapter | `0.1.0-alpha.3` |
+| `@plingjs/core` | Registry, execution, policy, and result primitives | `0.1.0-alpha.11` |
+| `@plingjs/dom` | DOM targeting, projection, scrolling, and browser primitives | `0.1.0-alpha.11` |
+| `@plingjs/agent` | Loop, context, tools, and continuity contracts | `0.1.0-alpha.11` |
+| `@plingjs/surface` | Agent Surface projection and `describe` / `invoke` | `0.1.0-alpha.11` |
+| `@plingjs/surface-browser` | Page-side Surface sessions, WebSocket transport, bridge, and reconnect lifecycle | `0.1.0-alpha.11` |
+| `@plingjs/surface-gateway` | Node transport and control plane for page sessions, pairing, MCP, scope, revocation, and audit | `0.1.0-alpha.11` |
+| `@plingjs/delegation` | Optional delegation credential lifecycle | `0.1.0-alpha.11` |
+| `@plingjs/continuity-http` | Optional remote continuity over HTTP | `0.1.0-alpha.11` |
+| `@plingjs/server` | OpenAI-compatible model gateway | `0.1.0-alpha.11` |
+| `@plingjs/ui` | Shared interface components and styles for adapters | `0.1.0-alpha.11` |
+| `@plingjs/vue` | Vue 3 adapter | `0.1.0-alpha.11` |
+| `@plingjs/react` | React adapter | `0.1.0-alpha.11` |
+| `@plingjs/vanilla` | Framework-free DOM adapter | `0.1.0-alpha.11` |
+| `@plingjs/vue2` | Vue 2.7 adapter | `0.1.0-alpha.11` |
 
 The protocol documented here is `pling.surface/0.1`, still a public draft. Version 0.1 defines only `describe` and `invoke`. It does not promise `attach`, `observe`, `handoff`, `detach`, or a mandatory transport.
 
@@ -23385,6 +23737,16 @@ For a gradual release, run the new build under the old capability scope with rea
 ## Release records
 
 Every release note should state package versions, protocol version, commit or artefact identifier, test commands, migration impact, and known limits. Benchmark or evaluation claims must point to a frozen task set and recorded model; they do not generalize to every site or provider.
+
+### 0.1.0-alpha.11 · 2026-11-22
+
+- All 14 public packages move to `0.1.0-alpha.11`. The Surface protocol remains `pling.surface/0.1`.
+- Source tag: [`v0.1.0-alpha.11`](https://github.com/plingjs/pling/tree/v0.1.0-alpha.11). The npm release includes [`@plingjs/core@0.1.0-alpha.11`](https://www.npmjs.com/package/@plingjs/core/v/0.1.0-alpha.11); all adapters and shared packages use the same version. Both `latest` and `next` point to this release.
+- Adds browser-local memory and custom Skills. Memory is off by default and captures only explicit “remember” requests. Settings autosave, and a clear can be undone briefly.
+- All four adapters add Personal settings and configurable greetings, quick suggestions, and the Activity tab. Existing integrations keep their behavior when these options are omitted.
+- Migration impact: new APIs are optional. Existing integrations need no changes. Set a user-specific `preferencesStorageKey` before enabling memory in a shared-account application.
+- Verification: package, case, and archive regressions, `pnpm build`, `pnpm pack:check`, and the website build passed. The aggregate examples typecheck still has React/Vue JSX type conflicts; individual packages and cases pass.
+- Known limits: memory and Skills stay in the current browser and do not sync across browsers or devices. Alpha APIs may change.
 
 See the [Documentation map](/roadmap) and [Upgrade Pling safely](/operations/upgrade-pling-safely) for the rest of the site and the operational procedure.
 
@@ -23522,7 +23884,7 @@ Choose the framework you are integrating. Each page contains only that framework
 
 The parameter tables are the main contract here. Look up a field's type, required status, default, and applicable scenario on the current framework page; follow the linked reference only when you need field-level semantics or error codes.
 
-There are **5** API pages covering **10** capability groups; the current version is `0.1.0-alpha.10` with **preview** stability.
+There are **5** API pages covering **10** capability groups; the current version is `0.1.0-alpha.11` with **preview** stability.
 
 ## Choose by framework
 
@@ -23535,7 +23897,7 @@ There are **5** API pages covering **10** capability groups; the current version
 
 ## Shared package API
 
-Runtime, page continuity, testing, and diagnostic APIs share one implementation: **73** entries.
+Runtime, page continuity, testing, and diagnostic APIs share one implementation: **86** entries.
 
 [Open the shared package API](/reference/api/shared)
 
@@ -23543,10 +23905,10 @@ Runtime, page continuity, testing, and diagnostic APIs share one implementation:
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.10` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.10` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.10` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.10` | — |
+| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
 
 | Item | Value |
 | --- | --- |
@@ -23583,9 +23945,9 @@ This page lists only `@plingjs/vue` entry points, plus the shared-package types 
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/vue` | vue ^3 | `0.1.0-alpha.10` |
+| `@plingjs/vue` | vue ^3 | `0.1.0-alpha.11` |
 
-The current package version is `0.1.0-alpha.10`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0-alpha.11`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
 ## Minimal example
 
@@ -24501,7 +24863,7 @@ interface AgentStateOptions { description?: string }
 
 ### `AgentSetup`
 
-Application-level runtime options: model overrides, hooks, gates, event handling, trace, and continuity.
+Application-level runtime options: model overrides, user profile storage, hooks, gates, events, tracing, and continuity.
 
 **Imports**
 
@@ -24514,6 +24876,7 @@ Application-level runtime options: model overrides, hooks, gates, event handling
 type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
   config?: AgentConfigOverrides;
   modelSettings?: ModelSettingsSetting;
+  profileStorageKey?: string;
   gate?: () => boolean;
 }
 ```
@@ -24524,6 +24887,7 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | --- | --- | --- | --- | --- |
 | `config` | `AgentConfigOverrides` | No | — | Partial model and runtime configuration. Omitted fields are read from VITE_AGENT_* environment variables or framework defaults. |
 | `context` | `ContextOptions` | No | — | Bounds the page information included in model context, including the live clock. |
+| `personalization` | `(context: AgentPersonalizationContext) => string` | No | — | Adds dynamic, application-supplied context to every model request. The context includes the current user message and safe page labels; re-read values per request and do not add undeclared business data or secrets. |
 | `clock` | `AgentClock` | No | — | Adds the current instant, viewer timezone, and business timezone to every model request. This is context only; business services remain authoritative for writes. |
 | `llm` | `Llm` | No | — | Injects the model call function. Use it for a test model, a server proxy, or a non-OpenAI-compatible transport. |
 | `responseLocale` | `string \| (() => string)` | No | — | Locale used when composing the response-language instruction. A function is re-read before each model request. |
@@ -24542,6 +24906,7 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | `onLeaseLost` | `() => void` | No | — | Called when another tab or host takes over the shared session lease. |
 | `continuity` | `ContinuitySetting` | No | — | Enables bounded conversation continuity across full-page navigation. "tab" uses sessionStorage. Omit to disable it. |
 | `gate` | `() => boolean` | No | `true` | Returns false to disable the built-in confirmation channel for this application. Defaults to enabled. |
+| `profileStorageKey` | `string` | No | `pling:assistant-preferences:v1` | Overrides the localStorage key used by the built-in memory and custom-skills panel. Use a stable user-scoped key when a browser origin serves multiple accounts. |
 | `modelSettings` | `ModelSettingsSetting` | No | `off` | Exposes model connection settings in the Activity view. "readonly" shows application settings; "byok" allows user-entered endpoint, model, and key on trusted pages. |
 
 **Example 1 · Application-level assistant setup**
@@ -25024,8 +25389,10 @@ Floating or sidebar assistant surface. Owns placement, task registration, open s
 | --- | --- | --- | --- | --- |
 | `title` | `string` | No | — | Assistant title. Defaults to the localized catalog value. |
 | `placeholder` | `string` | No | — | Composer placeholder. |
-| `emptyHint` | `string` | No | — | Message shown before the first turn. |
-| `quick` | `readonly string[]` | No | `[]` | Suggested prompts that remain available between runs. |
+| `greeting` | `string` | No | — | Configurable welcome message shown while the conversation is empty. |
+| `emptyHint` | `string` | No | — | Deprecated alias for greeting, retained for compatibility. |
+| `quick` | `readonly QuickTaskItem[]` | No | `[]` | Suggested actions. Strings are shorthand; structured items separate the short label, full prompt, and optional description. The empty state shows at most three. |
+| `showActivity` | `boolean` | No | `true` | Shows the Activity tab. Set false to hide its entry without disabling events or audit callbacks. |
 | `speakers` | `boolean` | No | `true` | Shows a speaker header with name and time above each chat message. |
 | `taskPlacement` | `"inline" \| "pinned" \| "none"` | No | `"pinned"` | Keeps the active task above the transcript, in the message flow, or hidden when the host owns all guidance. |
 | `defaultOpen` | `boolean` | No | `false` | Whether the surface starts open. |
@@ -25085,9 +25452,11 @@ Embeds the conversation in a business column instead of a floating surface.
 | --- | --- | --- | --- | --- |
 | `title` | `string` | No | — | Assistant title. |
 | `placeholder` | `string` | No | — | Composer placeholder. |
-| `emptyHint` | `string` | No | — | Empty-state copy. |
+| `greeting` | `string` | No | — | Welcome copy shown while the conversation is empty. |
+| `emptyHint` | `string` | No | — | Deprecated compatibility alias for greeting. |
+| `showActivity` | `boolean` | No | `true` | Shows the Activity tab without disabling session events or audit callbacks. |
 | `speakers` | `boolean` | No | `true` | Shows a speaker header with name and time above each chat message. |
-| `quick` | `readonly string[]` | No | `[]` | Suggested prompts. |
+| `quick` | `readonly QuickTaskItem[]` | No | `[]` | Suggested actions; structured items separate label, full prompt, and optional description. |
 | `config` | `AgentConfigOverrides` | No | — | Surface-level model overrides. |
 | `llm` | `Llm` | No | — | Injected model function. |
 | `hooks` | `HookRegistry` | No | — | Surface-level tool hooks. |
@@ -25154,7 +25523,8 @@ Renders a conversation and confirmation state without owning placement or the se
 | `pending` | `PendingApproval \| null` | No | `null` | Current approval request. |
 | `pendingHandoff` | `PendingHandoff \| null` | No | — | Current human-handoff request. |
 | `placeholder` | `string` | No | — | Composer placeholder. |
-| `emptyHint` | `string` | No | — | Empty-state copy. |
+| `greeting` | `string` | No | — | Welcome copy shown while the conversation is empty. |
+| `emptyHint` | `string` | No | — | Deprecated compatibility alias for greeting. |
 | `speakers` | `boolean` | No | `true` | Shows a speaker header with name and time above each chat message. |
 | `tools` | `boolean` | No | `false` | Includes raw tool-call lines in the transcript. |
 | `reveal` | `(text: string) => string` | No | — | Render-only text transform, commonly used to reveal sensitive tokens. |
@@ -27802,10 +28172,10 @@ interface GuideActionItem {
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.10` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.10` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.10` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.10` | — |
+| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
 
 | Item | Value |
 | --- | --- |
@@ -27831,11 +28201,11 @@ This page lists only `@plingjs/react` entry points, plus the shared-package type
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/react` | react >=16.3 | `0.1.0-alpha.10` |
+| `@plingjs/react` | react >=16.3 | `0.1.0-alpha.11` |
 
 The Hooks API on this page requires React 16.8+. React 16.3–16.7 use `@plingjs/react/legacy`, a class/render-prop entry documented in the [React adapter reference](/reference/react-adapter#react-163-167-legacy-entry).
 
-The current package version is `0.1.0-alpha.10`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0-alpha.11`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
 ## Minimal example
 
@@ -28793,7 +29163,7 @@ interface PlingStateOptions { description?: string }
 
 ### `AgentSetup`
 
-Application-level runtime options: model overrides, hooks, gates, event handling, trace, and continuity.
+Application-level runtime options: model overrides, user profile storage, hooks, gates, events, tracing, and continuity.
 
 **Imports**
 
@@ -28805,6 +29175,7 @@ Application-level runtime options: model overrides, hooks, gates, event handling
 // React
 type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
   config?: AgentConfigOverrides;
+  profileStorageKey?: string;
   gate?: () => boolean;
 }
 ```
@@ -28815,6 +29186,7 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | --- | --- | --- | --- | --- |
 | `config` | `AgentConfigOverrides` | No | — | Partial model and runtime configuration. Omitted fields are read from VITE_AGENT_* environment variables or framework defaults. |
 | `context` | `ContextOptions` | No | — | Bounds the page information included in model context, including the live clock. |
+| `personalization` | `(context: AgentPersonalizationContext) => string` | No | — | Adds dynamic, application-supplied context to every model request. The context includes the current user message and safe page labels; re-read values per request and do not add undeclared business data or secrets. |
 | `clock` | `AgentClock` | No | — | Adds the current instant, viewer timezone, and business timezone to every model request. This is context only; business services remain authoritative for writes. |
 | `llm` | `Llm` | No | — | Injects the model call function. Use it for a test model, a server proxy, or a non-OpenAI-compatible transport. |
 | `responseLocale` | `string \| (() => string)` | No | — | Locale used when composing the response-language instruction. A function is re-read before each model request. |
@@ -28833,6 +29205,7 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | `onLeaseLost` | `() => void` | No | — | Called when another tab or host takes over the shared session lease. |
 | `continuity` | `ContinuitySetting` | No | — | Enables bounded conversation continuity across full-page navigation. "tab" uses sessionStorage. Omit to disable it. |
 | `gate` | `() => boolean` | No | `true` | Returns false to disable the built-in confirmation channel for this application. Defaults to enabled. |
+| `profileStorageKey` | `string` | No | `pling:assistant-preferences:v1` | Overrides the localStorage key used by the built-in memory and custom-skills panel. Use a stable user-scoped key when a browser origin serves multiple accounts. |
 
 **Example 1 · Application-level assistant setup**
 
@@ -29269,8 +29642,10 @@ Floating or sidebar assistant surface. Owns placement, task registration, open s
 | `className` | `string` | No | — | Extra class for the outer shell, commonly used for page-grid sizing. |
 | `title` | `string` | No | — | Assistant title. Defaults to the localized catalog value. |
 | `placeholder` | `string` | No | — | Composer placeholder. |
-| `emptyHint` | `string` | No | — | Message shown before the first turn. |
-| `quick` | `readonly string[]` | No | `[]` | Suggested prompts that remain available between runs. |
+| `greeting` | `string` | No | — | Configurable welcome message shown while the conversation is empty. |
+| `emptyHint` | `string` | No | — | Deprecated alias for greeting, retained for compatibility. |
+| `quick` | `readonly QuickTaskItem[]` | No | `[]` | Suggested actions. Strings are shorthand; structured items separate the short label, full prompt, and optional description. The empty state shows at most three. |
+| `showActivity` | `boolean` | No | `true` | Shows the Activity tab. Set false to hide its entry without disabling events or audit callbacks. |
 | `defaultOpen` | `boolean` | No | `false` | Whether the surface starts open. |
 | `config` | `AgentConfigOverrides` | No | — | Overrides model and runtime settings for this surface only. |
 | `llm` | `Llm` | No | — | Injected model function for this surface. Overrides application-level agent.llm. |
@@ -29333,8 +29708,10 @@ Embeds the conversation in a business column instead of a floating surface.
 | `className` | `string` | No | — | Extra class for the grid surface. |
 | `title` | `string` | No | — | Assistant title. |
 | `placeholder` | `string` | No | — | Composer placeholder. |
-| `emptyHint` | `string` | No | — | Empty-state copy. |
-| `quick` | `readonly string[]` | No | — | Suggested prompts. |
+| `greeting` | `string` | No | — | Welcome copy shown while the conversation is empty. |
+| `emptyHint` | `string` | No | — | Deprecated compatibility alias for greeting. |
+| `showActivity` | `boolean` | No | `true` | Shows the Activity tab without disabling session events or audit callbacks. |
+| `quick` | `readonly QuickTaskItem[]` | No | — | Suggested actions; structured items separate label, full prompt, and optional description. |
 | `config` | `AgentConfigOverrides` | No | — | Surface-level model overrides. |
 | `llm` | `Llm` | No | — | Injected model function. |
 | `hooks` | `HookRegistry` | No | — | Surface-level tool hooks. |
@@ -29387,7 +29764,8 @@ Renders a conversation and confirmation state without owning placement or the se
 | `pending` | `PendingApproval \| null` | No | `null` | Current approval request. |
 | `pendingHandoff` | `PendingHandoff \| null` | No | — | Current human-handoff request. |
 | `placeholder` | `string` | No | — | Composer placeholder. |
-| `emptyHint` | `string` | No | — | Empty-state copy. |
+| `greeting` | `string` | No | — | Welcome copy shown while the conversation is empty. |
+| `emptyHint` | `string` | No | — | Deprecated compatibility alias for greeting. |
 | `speakers` | `boolean` | No | `true` | Shows a speaker header with name and time above each chat message. |
 | `showHeader` | `boolean` | No | `true` | Keeps the standalone title and running header. Workspace shells hide it because the shell owns navigation. |
 | `multiline` | `boolean` | No | `true` | Renders a two-line auto-growing textarea. Set it to false only for a space-constrained host. |
@@ -31812,10 +32190,10 @@ card.current?.open("lesson.note", {}, {
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.10` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.10` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.10` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.10` | — |
+| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
 
 | Item | Value |
 | --- | --- |
@@ -31841,9 +32219,9 @@ This page lists only `@plingjs/vue2` entry points, plus the shared-package types
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/vue2` | vue ^2.7.0 | `0.1.0-alpha.10` |
+| `@plingjs/vue2` | vue ^2.7.0 | `0.1.0-alpha.11` |
 
-The current package version is `0.1.0-alpha.10`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0-alpha.11`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
 ## Minimal example
 
@@ -32626,7 +33004,7 @@ interface AgentStateOptions { description?: string }
 
 ### `AgentSetup`
 
-Application-level runtime options: model overrides, hooks, gates, event handling, trace, and continuity.
+Application-level runtime options: model overrides, user profile storage, hooks, gates, events, tracing, and continuity.
 
 **Imports**
 
@@ -32638,6 +33016,7 @@ Application-level runtime options: model overrides, hooks, gates, event handling
 // Vue 2.7
 type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
   config?: AgentConfigOverrides;
+  profileStorageKey?: string;
   gate?: () => boolean;
 }
 ```
@@ -32648,6 +33027,7 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | --- | --- | --- | --- | --- |
 | `config` | `AgentConfigOverrides` | No | — | Partial model and runtime configuration. Omitted fields are read from VITE_AGENT_* environment variables or framework defaults. |
 | `context` | `ContextOptions` | No | — | Bounds the page information included in model context, including the live clock. |
+| `personalization` | `(context: AgentPersonalizationContext) => string` | No | — | Adds dynamic, application-supplied context to every model request. The context includes the current user message and safe page labels; re-read values per request and do not add undeclared business data or secrets. |
 | `clock` | `AgentClock` | No | — | Adds the current instant, viewer timezone, and business timezone to every model request. This is context only; business services remain authoritative for writes. |
 | `llm` | `Llm` | No | — | Injects the model call function. Use it for a test model, a server proxy, or a non-OpenAI-compatible transport. |
 | `responseLocale` | `string \| (() => string)` | No | — | Locale used when composing the response-language instruction. A function is re-read before each model request. |
@@ -32666,6 +33046,7 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | `onLeaseLost` | `() => void` | No | — | Called when another tab or host takes over the shared session lease. |
 | `continuity` | `ContinuitySetting` | No | — | Enables bounded conversation continuity across full-page navigation. "tab" uses sessionStorage. Omit to disable it. |
 | `gate` | `() => boolean` | No | `true` | Returns false to disable the built-in confirmation channel for this application. Defaults to enabled. |
+| `profileStorageKey` | `string` | No | `pling:assistant-preferences:v1` | Overrides the localStorage key used by the built-in memory and custom-skills panel. Use a stable user-scoped key when a browser origin serves multiple accounts. |
 
 **Example 1 · Application-level assistant setup**
 
@@ -33031,8 +33412,10 @@ pling.dock(options?: VanillaDockOptions): VanillaDock
 | --- | --- | --- | --- | --- |
 | `title` | `string` | No | — | Assistant title. |
 | `placeholder` | `string` | No | — | Composer placeholder. |
-| `emptyHint` | `string` | No | — | Empty-state copy. |
-| `quick` | `readonly string[]` | No | — | Suggested prompts. |
+| `greeting` | `string` | No | — | Welcome copy shown while the conversation is empty. |
+| `emptyHint` | `string` | No | — | Deprecated compatibility alias for greeting. |
+| `quick` | `readonly QuickTaskItem[]` | No | — | Suggested actions; structured items separate label, prompt, and description. |
+| `showActivity` | `boolean` | No | `true` | Shows the Activity tab. Hiding it does not disable event or audit callbacks. |
 | `defaultOpen` | `boolean` | No | `false` | Whether the dock starts open. |
 | `config` | `AgentConfigOverrides` | No | — | Dock-level model overrides. |
 | `llm` | `Llm` | No | — | Injected model function. |
@@ -35094,10 +35477,10 @@ interface GuideActionItem {
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.10` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.10` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.10` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.10` | — |
+| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
 
 | Item | Value |
 | --- | --- |
@@ -35123,9 +35506,9 @@ This page lists only `@plingjs/vanilla` entry points, plus the shared-package ty
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/vanilla` | — | `0.1.0-alpha.10` |
+| `@plingjs/vanilla` | — | `0.1.0-alpha.11` |
 
-The current package version is `0.1.0-alpha.10`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0-alpha.11`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
 ## Minimal example
 
@@ -35955,7 +36338,7 @@ interface StateOptions { description?: string }
 
 ### `AgentSetup`
 
-Application-level runtime options: model overrides, hooks, gates, event handling, trace, and continuity.
+Application-level runtime options: model overrides, user profile storage, hooks, gates, events, tracing, and continuity.
 
 **Imports**
 
@@ -35967,6 +36350,7 @@ Application-level runtime options: model overrides, hooks, gates, event handling
 // Vanilla JS
 type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
   config?: AgentConfigOverrides;
+  profileStorageKey?: string;
   gate?: () => boolean;
 }
 ```
@@ -35977,6 +36361,7 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | --- | --- | --- | --- | --- |
 | `config` | `AgentConfigOverrides` | No | — | Partial model and runtime configuration. Omitted fields are read from VITE_AGENT_* environment variables or framework defaults. |
 | `context` | `ContextOptions` | No | — | Bounds the page information included in model context, including the live clock. |
+| `personalization` | `(context: AgentPersonalizationContext) => string` | No | — | Adds dynamic, application-supplied context to every model request. The context includes the current user message and safe page labels; re-read values per request and do not add undeclared business data or secrets. |
 | `clock` | `AgentClock` | No | — | Adds the current instant, viewer timezone, and business timezone to every model request. This is context only; business services remain authoritative for writes. |
 | `llm` | `Llm` | No | — | Injects the model call function. Use it for a test model, a server proxy, or a non-OpenAI-compatible transport. |
 | `responseLocale` | `string \| (() => string)` | No | — | Locale used when composing the response-language instruction. A function is re-read before each model request. |
@@ -35995,6 +36380,7 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | `onLeaseLost` | `() => void` | No | — | Called when another tab or host takes over the shared session lease. |
 | `continuity` | `ContinuitySetting` | No | — | Enables bounded conversation continuity across full-page navigation. "tab" uses sessionStorage. Omit to disable it. |
 | `gate` | `() => boolean` | No | `true` | Returns false to disable the built-in confirmation channel for this application. Defaults to enabled. |
+| `profileStorageKey` | `string` | No | `pling:assistant-preferences:v1` | Overrides the localStorage key used by the built-in memory and custom-skills panel. Use a stable user-scoped key when a browser origin serves multiple accounts. |
 
 **Example 1 · Application-level assistant setup**
 
@@ -36405,8 +36791,10 @@ pling.dock(options?: VanillaDockOptions): VanillaDock
 | --- | --- | --- | --- | --- |
 | `title` | `string` | No | — | Assistant title. |
 | `placeholder` | `string` | No | — | Composer placeholder. |
-| `emptyHint` | `string` | No | — | Empty-state copy. |
-| `quick` | `readonly string[]` | No | — | Suggested prompts. |
+| `greeting` | `string` | No | — | Welcome copy shown while the conversation is empty. |
+| `emptyHint` | `string` | No | — | Deprecated compatibility alias for greeting. |
+| `quick` | `readonly QuickTaskItem[]` | No | — | Suggested actions; structured items separate label, prompt, and description. |
+| `showActivity` | `boolean` | No | `true` | Shows the Activity tab. Hiding it does not disable event or audit callbacks. |
 | `defaultOpen` | `boolean` | No | `false` | Whether the dock starts open. |
 | `config` | `AgentConfigOverrides` | No | — | Dock-level model overrides. |
 | `llm` | `Llm` | No | — | Injected model function. |
@@ -39328,10 +39716,10 @@ panel.destroy();
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.10` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.10` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.10` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.10` | — |
+| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
 
 | Item | Value |
 | --- | --- |
@@ -39357,9 +39745,9 @@ This page covers public APIs in `@plingjs/core`, `@plingjs/agent`, `@plingjs/dom
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/core` | — | `0.1.0-alpha.10` |
+| `@plingjs/core` | — | `0.1.0-alpha.11` |
 
-The current package version is `0.1.0-alpha.10`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0-alpha.11`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
 ## Minimal example
 
@@ -39803,6 +40191,19 @@ Model configuration, sessions, approval and handoff, hooks, tracing, and shared 
 | API | Kind | Reference |
 | --- | --- | --- |
 | [AgentRuntimeOptions](#api-agentruntimeoptions) | Type | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [AgentPersonalizationContext](#api-agentpersonalizationcontext) | Interface | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [AgentPreferences](#api-agentpreferences) | Interface | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [AgentPreferenceSkill](#api-agentpreferenceskill) | Interface | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [AgentPreferencesMatchContext](#api-agentpreferencesmatchcontext) | Interface | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [ExplicitMemoryRequest](#api-explicitmemoryrequest) | Interface | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [LocalStorageCheck](#api-localstoragecheck) | Interface | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [AGENT_PREFERENCES_STORAGE_KEY](#api-agent-preferences-storage-key) | Type | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [detectLocalStorage](#api-detectlocalstorage) | Function | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [readAgentPreferences](#api-readagentpreferences) | Function | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [writeAgentPreferences](#api-writeagentpreferences) | Function | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [renderAgentPreferencesContext](#api-renderagentpreferencescontext) | Function | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [explicitMemoryRequest](#api-explicitmemoryrequest-function) | Function | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [rememberExplicitRequest](#api-rememberexplicitrequest) | Function | [Reference](/reference/agent-runtime-sessions-context-limits) |
 | [AgentClock](#api-agentclock) | Type | [Reference](/reference/agent-runtime-sessions-context-limits) |
 | [ContextOptions](#api-contextoptions) | Type | [Reference](/reference/agent-runtime-sessions-context-limits) |
 | [AgentConfigOverrides](#api-agentconfigoverrides) | Type | [Reference](/reference/agent-runtime-sessions-context-limits) |
@@ -39816,7 +40217,7 @@ Model configuration, sessions, approval and handoff, hooks, tracing, and shared 
 
 ### `AgentRuntimeOptions`
 
-The runtime contract behind AgentSetup: config, registry, model, events, hooks, gates, trace, and continuity.
+The runtime contract behind AgentSetup: config, registry, model, dynamic personalization, events, hooks, gates, trace, and continuity.
 
 **Imports**
 
@@ -39831,6 +40232,7 @@ interface AgentRuntimeOptions {
   registry?: Registry;
   taskCatalog?: TaskCatalog;
   context?: ContextOptions;
+  personalization?: (context: AgentPersonalizationContext) => string;
   clock?: AgentClock;
   llm?: Llm;
   responseLocale?: string | (() => string);
@@ -39858,6 +40260,7 @@ interface AgentRuntimeOptions {
 | --- | --- | --- | --- | --- |
 | `config` | `AgentConfig` | Yes | — | Fully resolved model and runtime configuration. |
 | `registry` | `Registry` | No | — | Page capability registry. Omit it for a chat-only runtime. |
+| `personalization` | `(context: AgentPersonalizationContext) => string` | No | — | Adds application-supplied context to each model request. Re-read values per request; do not include undeclared page data or secrets. |
 | `context` | `ContextOptions` | No | — | Bounds the page information included in model context, including the live clock. |
 | `clock` | `AgentClock` | No | — | Adds the current instant, viewer timezone, and business timezone to every model request. This is context only; business services remain authoritative for writes. |
 | `llm` | `Llm` | No | — | Injects the model call function. Use it for a test model, a server proxy, or a non-OpenAI-compatible transport. |
@@ -39887,6 +40290,515 @@ const runtime = createAgentRuntime({
   hooks,
   trace: true,
 });
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpersonalizationcontext"></a>
+
+### `AgentPersonalizationContext`
+
+Safe per-request context passed to application personalization callbacks.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+interface AgentPersonalizationContext {
+  userMessage: string;
+  pageText: string;
+}
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `userMessage` | `string` | Yes | — | The current user request. Use it to select request-specific context, not to infer permission. |
+| `pageText` | `string` | Yes | — | Page title/path, active regions, action descriptions, and task titles. It excludes record values and full application stores. |
+
+**Example 1 · Add account context without exposing the store**
+
+```ts
+personalization: ({ userMessage, pageText }) =>
+  "当前请求：" + userMessage + "\n页面：" + pageText + "\n账户偏好：" + getPreference()
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpreferences"></a>
+
+### `AgentPreferences`
+
+Versioned browser-local memory and custom-skill settings used by the built-in profile panel.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+interface AgentPreferences {
+  version: 1;
+  memory: { enabled: boolean; content: string; autoCapture?: boolean };
+  skills: AgentPreferenceSkill[];
+}
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `version` | `1` | Yes | — | Schema version used to normalize stored preferences. |
+| `memory.enabled` | `boolean` | Yes | `false` | Whether the editable memory note is included in each model request. |
+| `memory.content` | `string` | Yes | — | User-authored context, limited to 2,000 characters by the built-in storage helper. |
+| `memory.autoCapture` | `boolean` | No | `true` | Automatically saves safe, explicit remember requests while memory is enabled. Defaults to true; ordinary chat is never captured. |
+| `skills` | `AgentPreferenceSkill[]` | Yes | — | Up to eight user-authored plain-text skills. |
+
+**Example 1 · Enable a browser-local memory**
+
+```ts
+const check = detectLocalStorage();
+const saved = readAgentPreferences(check.storage);
+const next = {
+  ...saved,
+  memory: { enabled: true, content: "Prefer concise answers." },
+};
+writeAgentPreferences(next, check.storage);
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpreferenceskill"></a>
+
+### `AgentPreferenceSkill`
+
+A user-authored plain-text instruction that does not add tools or permissions.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+interface AgentPreferenceSkill {
+  id: string;
+  name: string;
+  instructions: string;
+  enabled: boolean;
+  always?: boolean;
+  keywords?: string[];
+}
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `string` | Yes | — | Stable identifier within the saved preference list. |
+| `name` | `string` | Yes | — | Display name, limited to 80 characters by the built-in storage helper. |
+| `instructions` | `string` | Yes | — | Plain-text guidance, limited to 2,000 characters; it does not add tools or permissions. |
+| `enabled` | `boolean` | Yes | — | Only enabled skills are included in model context. |
+| `always` | `boolean` | No | `false for new skills; true for legacy data` | Include on every request when true. New skills default to matched-only; old saved skills without this field normalize to true. |
+| `keywords` | `string[]` | No | — | Optional terms matched locally against the current request and safe page labels. Matching does not call a model. |
+
+**Example 1 · Define a custom skill**
+
+```ts
+const skill: AgentPreferenceSkill = {
+  id: "schedule-prep",
+  name: "Prepare a class schedule",
+  instructions: "Check teacher availability before suggesting a time.",
+  enabled: true,
+};
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpreferencesmatchcontext"></a>
+
+### `AgentPreferencesMatchContext`
+
+Current request and safe page labels used for local custom-skill matching.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+interface AgentPreferencesMatchContext {
+  userMessage?: string;
+  pageText?: string;
+}
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `userMessage` | `string` | No | — | Current user request used for local skill matching. |
+| `pageText` | `string` | No | — | Safe labels such as page title/path, active regions, action descriptions, and task titles. Do not pass records or full store state. |
+
+**Example 1 · Select skills from request and page labels**
+
+```ts
+renderAgentPreferencesContext(preferences, {
+  userMessage: "帮我安排下周课程",
+  pageText: "课程管理 / 排课 / 授课老师",
+});
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-explicitmemoryrequest"></a>
+
+### `ExplicitMemoryRequest`
+
+A user-explicit memory request with a sensitive-data classification result.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+interface ExplicitMemoryRequest {
+  text: string;
+  unsafe: boolean;
+}
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `text` | `string` | Yes | — | The extracted fact, capped at 2,000 characters. |
+| `unsafe` | `boolean` | Yes | — | True when the text looks like credentials, phone-like numeric data, or an email address; unsafe facts must not be saved. |
+
+**Example 1 · Handle only explicit requests**
+
+```ts
+const request = explicitMemoryRequest(userMessage);
+if (request?.unsafe) explainThatItWasNotSaved();
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-localstoragecheck"></a>
+
+### `LocalStorageCheck`
+
+The result of probing browser localStorage access before use.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+interface LocalStorageCheck {
+  supported: boolean;
+  storage: Storage | null;
+}
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `supported` | `boolean` | Yes | — | True only when localStorage can be accessed, written, read, and cleaned up. |
+| `storage` | `Storage \| null` | Yes | — | The tested Storage object, or null when access is blocked. |
+
+**Example 1 · Check storage before rendering a settings form**
+
+```ts
+const { supported, storage } = detectLocalStorage();
+if (supported) {
+  const preferences = readAgentPreferences(storage);
+}
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agent-preferences-storage-key"></a>
+
+### `AGENT_PREFERENCES_STORAGE_KEY`
+
+Default versioned key used for browser-local assistant preferences.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+const AGENT_PREFERENCES_STORAGE_KEY = "pling:assistant-preferences:v1"
+```
+
+**Parameters**
+
+None.
+
+**Example 1 · Use the default key**
+
+```ts
+const key = AGENT_PREFERENCES_STORAGE_KEY;
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-detectlocalstorage"></a>
+
+### `detectLocalStorage`
+
+Probes localStorage read, write, and removal access without allowing browser privacy errors to escape.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+detectLocalStorage(): LocalStorageCheck
+```
+
+**Parameters**
+
+None.
+
+**Example 1 · Probe localStorage**
+
+```ts
+const result = detectLocalStorage();
+if (!result.supported) showStorageUnavailableMessage();
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-readagentpreferences"></a>
+
+### `readAgentPreferences`
+
+Reads and normalizes saved preferences; malformed or inaccessible data returns safe defaults.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+readAgentPreferences(storage: Storage | null, key?: string): AgentPreferences
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `storage` | `Storage \| null` | Yes | — | Storage returned by detectLocalStorage(); null returns safe defaults. |
+| `key` | `string` | No | `pling:assistant-preferences:v1` | Storage key. Defaults to AGENT_PREFERENCES_STORAGE_KEY. |
+
+**Example 1 · Read account-scoped preferences**
+
+```ts
+const check = detectLocalStorage();
+const preferences = readAgentPreferences(
+  check.storage,
+  `pling:assistant-preferences:${account.id}`,
+);
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-writeagentpreferences"></a>
+
+### `writeAgentPreferences`
+
+Writes normalized preferences and returns false when storage is unavailable or the write fails.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+writeAgentPreferences(preferences: AgentPreferences, storage: Storage | null, key?: string): boolean
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `preferences` | `AgentPreferences` | Yes | — | Preferences to normalize and save. |
+| `storage` | `Storage \| null` | Yes | — | Storage returned by detectLocalStorage(); null returns false. |
+| `key` | `string` | No | `pling:assistant-preferences:v1` | Storage key. Defaults to AGENT_PREFERENCES_STORAGE_KEY. |
+
+**Example 1 · Save preferences and handle quota errors**
+
+```ts
+const saved = writeAgentPreferences(preferences, storage);
+if (!saved) showSaveError();
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-renderagentpreferencescontext"></a>
+
+### `renderAgentPreferencesContext`
+
+Renders enabled user memory and plain-text skills as bounded model context with an explicit policy boundary.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+renderAgentPreferencesContext(preferences: AgentPreferences, context?: AgentPreferencesMatchContext): string
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `preferences` | `AgentPreferences` | Yes | — | Preferences to render. Disabled memory and skills are omitted. |
+| `context` | `AgentPreferencesMatchContext` | No | — | Current request and safe page labels for local skill matching. Skills marked always=true bypass matching. At most three skills are included. |
+
+**Example 1 · Build user context for a custom runtime**
+
+```ts
+const personalization = () =>
+  renderAgentPreferencesContext(preferences);
+
+const runtime = createAgentRuntime({ config, personalization });
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-explicitmemoryrequest-function"></a>
+
+### `explicitMemoryRequest`
+
+Recognizes only an explicit remember request and flags likely credentials or contact data.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+explicitMemoryRequest(text: string): ExplicitMemoryRequest | null
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `text` | `string` | Yes | — | User message to inspect. Only a leading explicit “remember” phrase is recognized. |
+
+**Example 1 · Recognize a deliberate memory request**
+
+```ts
+const request = explicitMemoryRequest("记住我偏好简洁回答");
+if (request) saveIfEnabled(request);
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-rememberexplicitrequest"></a>
+
+### `rememberExplicitRequest`
+
+Adds a safe explicit memory request only when local memory and auto-capture are enabled.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+rememberExplicitRequest(preferences: AgentPreferences, request: ExplicitMemoryRequest): AgentPreferences
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `preferences` | `AgentPreferences` | Yes | — | Current preferences. The function returns the same object when memory or auto-capture is off, the request is unsafe, duplicated, or the memory limit would be exceeded. |
+| `request` | `ExplicitMemoryRequest` | Yes | — | Result from explicitMemoryRequest(). |
+
+**Example 1 · Apply a safe explicit memory request**
+
+```ts
+const request = explicitMemoryRequest(message);
+const next = request ? rememberExplicitRequest(preferences, request) : preferences;
 ```
 
 **Canonical reference**
@@ -43210,10 +44122,10 @@ const config = resolveAgentConfig({
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.10` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.10` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.10` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.10` | — |
+| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
 
 | Item | Value |
 | --- | --- |

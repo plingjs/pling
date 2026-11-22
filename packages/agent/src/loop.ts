@@ -39,6 +39,13 @@ export const DEFAULT_LOOP_THRESHOLD = 3;
 export const DEFAULT_ERROR_BUDGET = 4;
 export const DEFAULT_MAX_NUDGES = 2;
 
+export interface AgentPersonalizationContext {
+  /** Current user request. It is used locally to select relevant preferences. */
+  userMessage: string;
+  /** Page title, route, active regions, action descriptions, and task titles only. */
+  pageText: string;
+}
+
 /** 没有页面时的空快照：循环的其余部分（协议、错误提示）不用为「无页面」写特例 */
 const EMPTY_SNAPSHOT: Snapshot = {
   actions: [],
@@ -82,6 +89,8 @@ export interface LoopOptions {
   handoff?: HandoffGate;
   llm: Llm;
   systemPrompt?: string;
+  /** Dynamic user-controlled context, appended to the system message on every turn. */
+  personalization?: (context: AgentPersonalizationContext) => string;
   /**
    * 应用界面当前使用的语言。传回调时每轮重新读取，用户切换语言后下一条消息即生效。
    * 中文界面会在系统提示末尾追加「用中文回答」的明确约束。
@@ -200,6 +209,7 @@ export function createAgentLoop(options: LoopOptions): AgentLoop {
     handoff,
     llm,
     systemPrompt = registry ? DEFAULT_SYSTEM_PROMPT : DEFAULT_CHAT_SYSTEM_PROMPT,
+    personalization,
     responseLocale,
     context,
     maxTurns = DEFAULT_MAX_TURNS,
@@ -554,9 +564,19 @@ export function createAgentLoop(options: LoopOptions): AgentLoop {
         for (const [name, id] of protocol.nameToId) knownNames.set(name, id);
 
         // system 每轮重建：页面可能已经被上一步操作改变了
-        const pagePrompt = registry
+        const baseTurnPrompt = registry
           ? systemPrompt + renderPageContext(snapshot, context) + renderTaskContext(taskCatalog)
           : systemPrompt;
+        const pageText = [
+          snapshot.page?.title,
+          snapshot.page?.path,
+          snapshot.page?.name,
+          ...snapshot.scopes.filter((scope) => scope.active).flatMap((scope) => [scope.label, scope.description]),
+          ...snapshot.actions.flatMap((action) => [action.label, action.summary, action.description]),
+          ...(taskCatalog?.available().flatMap((task) => [task.definition.title, task.definition.description]) ?? []),
+        ].filter((part): part is string => Boolean(part?.trim())).join(" ");
+        const personalContext = personalization?.({ userMessage: input, pageText }).trim();
+        const pagePrompt = personalContext ? `${baseTurnPrompt}\n\n${personalContext}` : baseTurnPrompt;
         const language = responseLanguage();
         const turnSystem: LlmMessage = {
           role: "system",

@@ -6878,6 +6878,94 @@ export function courseGoal(locale: Locale): TaskGoalInput {
 
 ---
 
+# 用户记忆与自定义 Skill
+
+Canonical: https://plingjs.dev/zh/vue/user-memory-and-custom-skills
+
+如果客服人员每次都要提醒助手“回复简短一些”“退款前先核对已使用课次”，对话很快就会变得重复。个人设置可以把这类长期偏好留在当前浏览器，让后续请求按需使用。
+
+本章会用 Vue 3 做一个客服回复案例：页面暴露当前工单和回复草稿；用户在助手的“个人设置”里添加一条记忆和一个退款 Skill；助手参考两者起草回复，草稿写入页面的真实文本框，仍由用户检查和发送。
+
+<DemoPlayground id="assistant-memory-skills-vue3" />
+
+## 先分清这两种内容
+
+| 设置 | 适合放什么 | 默认行为 |
+| --- | --- | --- |
+| 记忆 | 长期偏好、稳定背景，例如“回复简洁，语气友好” | 默认关闭；用户填写并启用后生效，可自动保存明确的“记住……”请求 |
+| 自定义 Skill | 可复用的文字流程，例如“退款咨询先核对付款和使用次数” | 用户创建；可按请求匹配，也可设为全局使用 |
+
+这里的 Skill 是存放在个人设置里的纯文本操作提示，不是可执行代码、npm 包或 Agent Skill 规范，也不会新增一条页面动作。普通聊天不会被收集或自动总结成记忆。新建 Skill 默认由 Pling 在本地根据名称和关键词，匹配当前请求与页面安全标签；每轮最多选 3 条，不会为此额外调用模型。旧版保存的 Skill 为兼容起见仍按全局规则使用。
+
+## 跟着案例操作
+
+1. 打开助手面板，进入“个人设置”。
+2. 启用记忆，填写页面给出的回复偏好。输入修改会自动保存。
+3. 新建一个 Skill，把示例退款核对步骤和匹配关键词写进去。
+4. 回到聊天，发送“按我的记忆和退款 Skill 起草回复”。
+5. 检查页面中的回复草稿；关闭记忆或 Skill 后再问一次，比较结果。
+
+这个页面只声明了读取工单和填写草稿的能力。它没有发送消息或执行退款的动作，因此记忆和 Skill 不会把“起草”扩大成“发送”或“退款”。
+
+记忆默认关闭。自动保存开关默认开启，但只保存用户明确说“记住……”的内容，不会从普通聊天中推断或归档记忆。编辑会在短暂停止输入后自动保存；清空立即生效，并提供 8 秒撤销。
+
+## 接入到 Vue 3 应用
+
+`profileStorageKey` 在应用初始化时设置，用于隔离不同应用或不同登录用户的本机偏好：
+
+```ts
+import { createApp } from "vue";
+import { createPling } from "@plingjs/vue";
+import App from "./App.vue";
+
+const pling = createPling({
+  agent: {
+    profileStorageKey: `pling:assistant-preferences:${account.id}`,
+  },
+});
+
+createApp(App).use(pling.plugin).mount("#app");
+```
+
+页面仍按普通 Vue 方式声明数据和控件：
+
+```vue
+<article v-record="{ data: ticket, label: ticket.subject }">
+  <!-- 工单内容 -->
+</article>
+
+<textarea
+  v-model="reply"
+  v-tool="{ id: 'reply_draft', action: 'fill', desc: '填写回复草稿' }"
+/>
+
+<AgentDock title="客服助手" />
+```
+
+个人设置通过同一个助手入口管理。适配器会在每次模型请求前读取已启用的内容；开发者不必把记忆内容手工拼进每条消息，也不必为个人偏好额外注册动作。
+
+## 存储与隐私边界
+
+- 初始化时，Pling 会先尝试访问、写入、读取和删除一条临时 `localStorage` 项。浏览器不允许使用时，个人设置会显示不可用，不会假装保存成功。保存状态固定显示在设置区域上方，不再需要滚动寻找保存按钮。
+- 记忆最多 2,000 个字符；最多保存 8 个 Skill，每个名称最多 80 个字符，说明最多 2,000 个字符。
+- 默认键是 `pling:assistant-preferences:v1`。多账号共用一台浏览器时，应像上例一样使用账号隔离键；退出账号时也要按产品策略清理对应数据。
+- 数据只在当前浏览器、当前站点，不会自动跨设备同步。网页脚本和浏览器扩展可能读取同源存储；启用后，相关文本会随模型请求发送到应用配置的模型服务。
+- 不要保存密码、API key、支付信息或其他不应进入模型上下文的秘密。记忆关掉后，内容仍保存在本机，但不会加入请求；用户可以在设置中修改或删除。
+
+记忆与 Skill 是模型上下文，不是授权凭证。用户最新的明确要求优先；应用的动作声明、权限和确认规则仍是最终边界。
+
+## 本地运行与核对
+
+```bash
+pnpm dev:examples
+```
+
+然后打开 [Vue 3 在线案例](/demos/assistant-memory-skills-vue3/?lang=zh)。若本地服务已启动，也可访问 `http://127.0.0.1:5191/demos/assistant-memory-skills-vue3/?lang=zh`。完整源代码与逐步接入说明见[案例源码](/zh/examples/assistant-memory-skills-vue3)。
+
+核对时应看到：刷新后个人设置仍在本机；聊天记录不会因此恢复；禁用某项后它不再进入下一次模型请求；工单记录和回复草稿仍按页面声明工作。
+
+---
+
 # React 学习路径
 
 Canonical: https://plingjs.dev/zh/react/
@@ -11738,6 +11826,82 @@ React 16.3 没有 Hooks，但业务结果、任务定义和引导命令与 React
 
 ---
 
+# 用户记忆与自定义 Skill
+
+Canonical: https://plingjs.dev/zh/react/user-memory-and-custom-skills
+
+长期偏好不该靠用户在每次对话里重复输入。React 版 Pling 把用户维护的记忆和自定义 Skill 放在助手面板的“个人设置”中，并在模型请求时加入已启用的内容。
+
+本章沿用客服工单场景：助手读取当前工单，参考回复偏好和退款核对流程，在页面原有的文本框里生成草稿。用户仍负责检查和发送。
+
+<DemoPlayground id="assistant-memory-skills-react16" />
+
+上方在线案例运行在 React 16.3，使用 `@plingjs/react/legacy` 验证无 Hooks 的接入路径。本章的 Hooks 配置适用于 React 16.8 及更新版本；React 16.3–16.7 项目可直接参考案例中的 `PlingProvider` 与 render props 写法，个人设置行为相同。
+
+## 记忆和 Skill 能做什么
+
+记忆适合保存“回复简洁、语气友好”这类长期偏好；Skill 适合保存“退款咨询先核对付款、套餐和使用次数”这类可重复的文字流程。记忆默认关闭。输入修改后会自动保存；清空立即生效，并提供 8 秒撤销。启用记忆时，默认开启的自动保存只识别“记住……”开头的明确请求，不会推断或归档普通聊天。新建 Skill 默认按当前请求和安全页面标签，以名称或关键词做本地匹配，每轮最多选 3 条；也可以设为全局。旧版保存的 Skill 为兼容起见仍全局生效。它们是用户维护的指导，不是可执行插件，也不会注册工具或改变权限。
+
+案例中的页面只声明了工单记录和 `reply_draft` 填写动作，没有发送或退款动作。即使 Skill 写着“完成退款”，助手也没有对应能力可调用。
+
+## 在 React 应用中配置
+
+在应用入口创建 Pling 时给个人设置指定存储键。多账号共用同一浏览器时，使用账号标识隔离数据：
+
+```tsx
+import { createPling, PlingProvider } from "@plingjs/react";
+import { AgentDock } from "@plingjs/react";
+
+const pling = createPling({
+  agent: {
+    profileStorageKey: `pling:assistant-preferences:${account.id}`,
+  },
+});
+
+root.render(
+  <PlingProvider pling={pling}>
+    <TicketPage />
+    <AgentDock title="客服助手" />
+  </PlingProvider>,
+);
+```
+
+页面用 React 原有的数据流声明记录和输入控件：
+
+```tsx
+<PlingRecord value={{ id: ticket.id, label: ticket.subject, fields: ticket }}>
+  {(ref) => <article ref={ref}>{ticket.subject}</article>}
+</PlingRecord>
+
+<PlingTool options={{ id: "reply_draft", action: "fill", desc: "填写回复草稿" }}>
+  {(ref) => <textarea ref={ref} value={reply} onChange={updateReply} />}
+</PlingTool>
+```
+
+`AgentDock` 使用与其他适配器相同的个人设置界面。配置和读取由入口及 Dock 处理，业务组件不需要自己维护一份记忆状态，也不需要在 `onChange` 中同步聊天偏好。
+
+## React 16.3–16.7
+
+旧版 React 没有 Hooks 时，个人设置能力仍然可用。对应案例使用 `@plingjs/react/legacy`、class 组件和 `ReactDOM.render`，通过 `PlingRecord` / `PlingTool` 的 render props 绑定真实 DOM 节点。它与本章展示的是同一个浏览器本地偏好能力；差异只在组件接入方式。
+
+## 本机存储和请求边界
+
+Pling 会先检测 `localStorage` 是否可访问、可读写。检测失败时不启用编辑界面；文本会自动保存，写入失败会明确提示。清空记忆立即写入，并提供 8 秒撤销。记忆上限为 2,000 个字符；最多 8 个 Skill，名称上限 80 个字符、说明上限 2,000 个字符。
+
+默认键为 `pling:assistant-preferences:v1`。启用的内容在模型请求前动态加入上下文，不会保存聊天记录，也不会跨设备同步。由于网页脚本和浏览器扩展可能访问同源存储，不要放入密码、密钥或敏感个人资料。相关文本会发送给应用所配置的模型服务。
+
+禁用记忆或单条 Skill 后，下一次请求不再包含它；原文仍留在本机，直到用户编辑或删除。用户最新的指令优先，应用已有动作和确认规则不会因偏好而变化。
+
+## 运行案例
+
+```bash
+pnpm dev:examples
+```
+
+打开 [React 16.3 在线案例](/demos/assistant-memory-skills-react16/?lang=zh)，或访问本地地址 `http://127.0.0.1:5191/demos/assistant-memory-skills-react16/?lang=zh`。源码和接入步骤在[案例页面](/zh/examples/assistant-memory-skills-react16)。React 19 的日常接入可直接使用 `@plingjs/react`；16.3–16.7 项目使用 `/legacy` 入口。
+
+---
+
 # 原生 JS 与 jQuery 概览
 
 Canonical: https://plingjs.dev/zh/vanilla/
@@ -13561,6 +13725,70 @@ React、Vue 3、Vue 2.7 和原生 JS 版本共用同一套任务定义、字段�
 
 ---
 
+# 用户记忆与自定义 Skill
+
+Canonical: https://plingjs.dev/zh/vanilla/user-memory-and-custom-skills
+
+原生 JS 页面也可以给助手提供用户可编辑的长期偏好，不需要引入状态管理库或另造一套聊天界面。Pling 的 DOM Dock 已包含“个人设置”，并会在请求模型前读取已启用的记忆和 Skill。
+
+这个案例模拟客服查看工单并起草回复：工单作为只读记录暴露，回复写入页面原有的文本框。发送消息和退款都不在案例能力范围内。
+
+<DemoPlayground id="assistant-memory-skills-vanilla" />
+
+## 接入页面
+
+创建运行时，在应用配置里设置个人设置的存储键，再用原生 DOM API 声明工单、文本框和助手入口：
+
+```ts
+import { createPling } from "@plingjs/vanilla";
+
+const pling = createPling({
+  agent: {
+    profileStorageKey: `pling:assistant-preferences:${account.id}`,
+  },
+});
+
+const offRecord = pling.record(ticketElement, {
+  id: ticket.id,
+  label: ticket.subject,
+  fields: { subject: ticket.subject, plan: ticket.plan, payment: ticket.payment },
+});
+
+const offReply = pling.tool(replyElement, {
+  id: "reply_draft",
+  action: "fill",
+  desc: "填写回复草稿",
+});
+
+const dock = pling.dock({ title: "客服助手" });
+```
+
+如果不设置 `profileStorageKey`，Pling 使用默认键。真实应用若有登录账号，建议使用稳定的用户标识作为后缀；不要把邮箱、手机号等个人信息直接写进键名。
+
+## 用户如何使用
+
+用户从 Dock 打开“个人设置”，启用记忆并填写偏好。修改会在短暂停止输入后自动保存，不需要再找保存按钮；清空记忆会立即生效，并短暂提供撤销。之后创建一条 Skill，写入可重复使用的业务检查步骤，再回到聊天要求助手根据当前工单起草回复。
+
+记忆默认关闭。启用记忆和默认开启的自动保存后，用户以“记住……”开头的明确请求会保存到本机；普通对话不会被推断或归档成记忆。新建 Skill 默认按当前请求和安全页面标签中的名称或关键词匹配，每轮最多选 3 条，不会为匹配额外调用模型；也可设为每次都使用。旧版保存的 Skill 为兼容起见仍按全局规则生效。Skill 是纯文本说明，不会执行脚本或增加 Pling 动作。案例没有“发送”或“退款”动作，所以助手只能把草稿放进文本框。
+
+## localStorage 与模型请求
+
+Pling 会在显示个人设置前探测 `localStorage` 的访问、读写和删除能力。浏览器隐私设置阻止存储或存储空间不足时，设置不可用或保存失败会明确反馈。文本修改会在短暂防抖后自动保存；清空记忆会立即写入，8 秒内可以撤销。
+
+数据只保存在当前浏览器的当前站点。默认记忆上限 2,000 个字符；最多 8 个 Skill，每个名称最多 80 个字符、说明最多 2,000 个字符。开启的内容会进入后续模型请求，因此会发送到应用配置的模型服务。网页脚本和扩展也可能读取同源 `localStorage`，不要在里面存放口令、模型密钥或敏感信息。
+
+若应用切换账号，必须使用账号隔离键，并按自己的登出策略清理用户数据。`localStorage` 不提供跨设备同步，也不保存对话记录。
+
+## 运行与查看源码
+
+```bash
+pnpm dev:examples
+```
+
+打开 [原生 JS 在线案例](/demos/assistant-memory-skills-vanilla/?lang=zh)，本地地址为 `http://127.0.0.1:5191/demos/assistant-memory-skills-vanilla/?lang=zh`。完整接入说明和源码见[案例页面](/zh/examples/assistant-memory-skills-vanilla)。
+
+---
+
 # Vue 2 支持声明
 
 Canonical: https://plingjs.dev/zh/vue2/
@@ -14703,6 +14931,76 @@ Vue 2.7 是最后一个提供组合式 API 的 Vue 2 版本，因此这个示例
 5. 写入后重新读取业务数据，用页面结果决定是否完成。
 
 Vue 2.7、Vue 3、React 19、React 16.3 和原生 JS 版本共用同一套任务定义、字段推导和操作行，只替换适配器的挂载方式。
+
+---
+
+# 用户记忆与自定义 Skill
+
+Canonical: https://plingjs.dev/zh/vue2/user-memory-and-custom-skills
+
+Vue 2.7 项目可以复用 Pling 的个人设置界面，不需要为记忆和 Skill 单独搭一个聊天配置页。本章通过客服工单演示：用户保存回复偏好与退款核对流程，助手读取当前工单，在原有回复框中起草内容。
+
+<DemoPlayground id="assistant-memory-skills-vue2" />
+
+## 创建 Vue 2.7 适配器
+
+应用入口创建 Pling，配置用户级存储键，并安装插件：
+
+```ts
+import Vue from "vue";
+import { createPling } from "@plingjs/vue2";
+
+const pling = createPling({
+  agent: {
+    profileStorageKey: `pling:assistant-preferences:${account.id}`,
+  },
+});
+
+Vue.use(pling.plugin);
+```
+
+本案例为了在一个 workspace 中并存 Vue 3 和 Vue 2.7，使用 `vue2` 作为 Vue 2 的依赖别名；普通 Vue 2.7 项目仍从 `vue` 导入。
+
+业务页继续使用已有 Vue 2.7 模板。`v-record` 只公开助手起草所需的工单字段；`v-tool` 绑定真实文本框：
+
+```html
+<article v-record="{ data: ticket, label: ticket.subject }">
+  <!-- 工单内容 -->
+</article>
+
+<textarea
+  v-model="reply"
+  v-tool="{ id: 'reply_draft', action: 'fill', desc: '填写回复草稿' }"
+></textarea>
+```
+
+助手入口仍调用共享 DOM Dock：
+
+```ts
+pling.dock({ title: "客服助手", placeholder: "询问当前工单……" });
+```
+
+个人偏好归 Dock 管理，不需要在 Vue 组件里监听记忆输入、拼接系统提示或把 `localStorage` 内容复制到业务状态。
+
+## 记忆和 Skill 的边界
+
+记忆默认关闭，由用户自己填写；它适合表达长期偏好。启用记忆和默认开启的自动保存后，只有“记住……”开头的明确请求会写入本机，不会从普通聊天中推断或归档记忆。编辑会自动保存；清空立即生效，并提供 8 秒撤销。新建 Skill 默认按当前请求和安全页面标签中的名称或关键词做本地匹配，每轮最多选 3 条；可设为每次都使用。旧版保存的 Skill 为兼容起见仍按全局规则生效。Skill 是用户维护的纯文本流程，不是脚本或权限声明。二者都只影响模型上下文，不会新增页面动作、绕过确认，也不会改变页面本身的权限。
+
+案例只有读取工单和填写草稿两项能力，没有发送消息或退款动作。模型即使收到相关要求，也不能通过这两项声明完成发送或退款。
+
+## 存储、限制与隐私
+
+Pling 会先检测当前环境能否访问、读写 `localStorage`。检测失败时设置界面会说明不可用；编辑自动保存，写入失败会明确提示。清空记忆会立即写入。默认键为 `pling:assistant-preferences:v1`；记忆最多 2,000 个字符，最多 8 个 Skill，每个名称最多 80 个字符、说明最多 2,000 个字符。
+
+同一浏览器上有多个登录账号时，使用账号标识区分 `profileStorageKey`，并根据登出流程清理相应数据。内容只保存在当前站点，不会跨设备同步；启用后会随模型请求发送给配置的模型服务。网页同源脚本和扩展可能读取它，不要保存密码、API key 或敏感资料。聊天记录不会由此功能自动保存。
+
+## 运行案例
+
+```bash
+pnpm dev:examples
+```
+
+打开 [Vue 2.7 在线案例](/demos/assistant-memory-skills-vue2/?lang=zh)，或访问本地 `http://127.0.0.1:5191/demos/assistant-memory-skills-vue2/?lang=zh`。源码与步骤见[案例页面](/zh/examples/assistant-memory-skills-vue2)。此案例针对 Vue 2.7；更早的 Vue 2 版本可按原生 JS 路径接入 `@plingjs/vanilla`，再用页面自己的生命周期完成注册和清理。
 
 ---
 
@@ -19081,7 +19379,7 @@ useAgentState("task_view", () => ({
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/core` `0.1.0-alpha.3` |
+| 适用版本 | `@plingjs/core` `0.1.0-alpha.11` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；Node 侧使用需 Node.js 20 或更高版本 |
 | Peer 依赖 | 无 |
@@ -19159,6 +19457,40 @@ Canonical: https://plingjs.dev/zh/reference/agent-runtime-sessions-context-limit
 | `limits.keepRecent` | `6` | 压缩时原样保留的最近消息数 |
 
 注入 `llm` 后，确定性测试或自定义网关客户端不需要 `baseUrl` 与 `apiKey` 才能就绪。运行时仍会检查限额与重试参数。
+
+## 用户记忆与自定义 Skill
+
+内置的 `<AgentDock>`、React `AgentDock` 和原生 JS / Vue 2 dock 都提供「个人设置」页签。用户可以在那里维护两类本机资料：
+
+- **记忆**：用户自己编辑的一段长期偏好或背景信息；默认关闭，开启后才加入模型上下文。个人设置中的「自动保存明确提出的记忆请求」默认开启；用户说“记住……”会自动存入本机。普通聊天不会被收集或转成记忆。
+- **自定义 Skill**：用户添加名称、说明、关键词并逐条启用的纯文本指导。新建 Skill 默认按当前请求和页面声明的标题、区域、动作、任务做本地匹配；每轮最多选 3 条。也可以设为每次都使用。它不会注册动作或增加权限。旧版保存的 Skill 会按兼容规则继续全局生效。
+
+编辑后会自动保存，无需滚动到底部找保存按钮。清空记忆会立即生效，并短暂提供撤销入口；保存状态固定显示在设置区域上方。输入只在浏览器可用且 `localStorage` 探测通过时启用。
+
+首次读取或写入前会探测 `localStorage` 是否可读写。探测失败时设置页会说明原因并停用编辑；写入遇到配额或权限错误时会提示保存失败。数据使用版本化键 `pling:assistant-preferences:v1`，保存在当前浏览器的当前站点，不同步到其他设备。多人共用同一个站点时，应用应使用稳定的账户标识隔离存储键：
+
+```ts
+const pling = createPling({
+  agent: {
+    profileStorageKey: `pling:assistant-preferences:${account.id}`,
+  },
+});
+```
+
+请不要把密码、API key 或敏感个人信息放进记忆或 Skill：同源页面脚本和浏览器扩展可能读取 `localStorage`。记忆与 Skill 在每轮请求前动态加入系统上下文；编辑并保存后不重置当前会话。自定义内容不能覆盖框架权限、确认闸门或页面实际声明的动作。
+
+应用也可以为每轮请求补充动态个性化上下文：
+
+```ts
+createPling({
+  agent: {
+    personalization: ({ userMessage, pageText }) =>
+      `当前账户偏好：${getCurrentAccountPreference()}\n当前请求：${userMessage}\n页面标签：${pageText}`,
+  },
+});
+```
+
+对接底层运行时时，`AgentRuntimeOptions.personalization` 接收 `AgentPersonalizationContext`，其中 `userMessage` 是当前请求，`pageText` 只包含页面标题、路径、活动区域、动作说明与任务标题，不包含记录数据或 store。回调会在每次模型请求前重新读取；不要把密钥或未授权的业务数据拼进去。
 
 ## 实时时间与时区
 
@@ -19372,7 +19704,7 @@ Trace 需要显式开启且有数量上限。它是诊断数据，不是审计�
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/agent` `0.1.0-alpha.3` |
+| 适用版本 | `@plingjs/agent` `0.1.0-alpha.11` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；Node 侧使用需 Node.js 20 或更高版本 |
 | Peer 依赖 | 无 |
@@ -19558,7 +19890,7 @@ Vue 2.7 使用共享原生 Dock，因此也暴露同一套 `ui` 控制器与语�
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/ui` `0.1.0-alpha.3` |
+| 适用版本 | `@plingjs/ui` `0.1.0-alpha.11` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；Node 侧使用需 Node.js 20 或更高版本 |
 | Peer 依赖 | 无 |
@@ -19741,7 +20073,7 @@ const response = await surface.handle({
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/surface` `0.1.0-alpha.3` |
+| 适用版本 | `@plingjs/surface` `0.1.0-alpha.11` |
 | 协议 | `pling.surface/0.1`（Draft） |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；Node 侧使用需 Node.js 20 或更高版本 |
@@ -19903,7 +20235,7 @@ await assertDelegationEventBusConformance(productionEvents);
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/delegation` `0.1.0-alpha.3` |
+| 适用版本 | `@plingjs/delegation` `0.1.0-alpha.11` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；服务端需 Node.js 20 或更高版本 |
 | Peer 依赖 | 无；存储、事件总线和身份适配器由应用提供 |
@@ -20071,7 +20403,7 @@ true
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/server` `0.1.0-alpha.3` |
+| 适用版本 | `@plingjs/server` `0.1.0-alpha.11` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | Node.js 20 或更高版本 |
 | Peer 依赖 | 无 |
@@ -20173,13 +20505,18 @@ createApp(App).use(pling.plugin).mount("#app");
 | `<AgentChat>` | 只渲染会话，不负责定位 |
 | `<AgentPanel>` | 开发期快照面板；不是生产助手 |
 
-`<AgentDock>` 支持 `layout="dock" | "sidebar"`、`side`、`launcherPlacement`、`launcherLabel`、`quick`、`config`、`debug` 与 `modelSettings`。
+`<AgentDock>` 支持 `layout="dock" | "sidebar"`、`side`、`launcherPlacement`、`launcherLabel`、`quick`、`greeting`、`showActivity`、`config`、`debug` 与 `modelSettings`。`greeting` 控制空会话中的欢迎语；`emptyHint` 仍可用，但已由 `greeting` 取代。设 `showActivity="false"` 可隐藏“运行”页签，不会停止会话事件或审计回调。
+
+`quick` 支持字符串或 `{ label, prompt, description }`。空会话最多直接显示 3 张提示卡；更长的提示会自动换行，说明最多显示两行。完整列表仍可从顶部的页面操作菜单打开。优先给用户看短标题，把完整请求放在 `prompt`：
 
 ```vue
 <AgentDock
   layout="sidebar"
   side="right"
   launcher-placement="bottom"
+  greeting="你好，我可以帮你处理当前订单。"
+  :show-activity="false"
+  :quick="[{ label: '查订单状态', prompt: '查询当前订单的处理状态', description: '只读取当前页面可见的订单' }]"
   :debug="{ maxCalls: 8 }"
   :model-settings="{ mode: 'byok', persist: 'session' }"
 />
@@ -20270,7 +20607,7 @@ const surface = computed(() => gateway.surface.value);
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/vue` `0.1.0-alpha.3` |
+| 适用版本 | `@plingjs/vue` `0.1.0-alpha.11` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器中的 Vue 3；SSR 与构建需 Node.js 20 或更高版本 |
 | Peer 依赖 | `vue ^3` |
@@ -20436,12 +20773,14 @@ function TaskList({ tasks }: { tasks: Task[] }) {
 ```tsx
 <AgentDock
   title="待办助手"
-  quick={["新增一条待办", "把第一条待办标记完成"]}
+  greeting="你好，我可以帮你处理当前待办。"
+  showActivity={false}
+  quick={[{ label: "新增待办", prompt: "新增一条待办", description: "填写标题后再确认创建" }]}
   config={{ limits: { maxTurns: 100 } }}
 />
 ```
 
-`<AgentDock>` 负责 runtime、确认面板、人工接力面板与最近操作；`<AgentChat>` 只负责展示，适合宿主自己管理 runtime 和事件流的场景。
+`greeting` 控制空会话欢迎语，旧属性 `emptyHint` 仍保留但已弃用。`showActivity={false}` 只隐藏“运行”页签，不会关闭会话事件或审计回调。`quick` 支持字符串或 `{ label, prompt, description }`，空会话展示前 3 个；长标题自动换行，完整列表仍可从页面操作菜单打开。建议短标题、完整 `prompt`、可选说明分开写。`<AgentDock>` 负责 runtime、确认面板、人工接力面板与最近操作；`<AgentChat>` 只负责展示，适合宿主自己管理 runtime 和事件流的场景。
 
 给 `<AgentDock>` 传 `debug` 可在运行页开启只读检查器：
 
@@ -20492,7 +20831,7 @@ legacy 入口通过 render-prop 组件提供页面反馈、分步指引和任务
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/react` `0.1.0-alpha.10` |
+| 适用版本 | `@plingjs/react` `0.1.0-alpha.11` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | Hooks 入口要求 React 16.8+，legacy 入口支持 React 16.3+；浏览器需支持 ES2022 模块；SSR 与构建需 Node.js 20 或更高版本 |
 | Peer 依赖 | `react >=16.3` |
@@ -20669,13 +21008,15 @@ pling.declareTask(document.querySelector("#ask-assistant")!, {
 ```ts
 const dock = pling.dock({
   layout: "dock",
-  quick: ["总结当前订单"],
+  greeting: "你好，我可以帮你检查当前订单。",
+  showActivity: false,
+  quick: [{ label: "检查订单", prompt: "检查当前订单是否缺少必填信息", description: "只核对当前页面中的订单" }],
   debug: { maxCalls: 8 },
   modelSettings: { mode: "readonly" },
 });
 ```
 
-`layout` 可为 `dock`、`sidebar` 或 `inline`；`side` / `launcherPlacement` 控制侧边栏位置。`debug` 在“活动”页打开只读检查器，展示页面投影、真实请求消息、tools、响应和最近的调用轨迹。`modelSettings: "readonly"` 展示应用托管端点，`{ mode: "byok", persist: "session" }` 允许可信页面使用自己的模型密钥；`persist` 只支持 `memory` 与 `session`，不支持 `localStorage`。
+`layout` 可为 `dock`、`sidebar` 或 `inline`；`side` / `launcherPlacement` 控制侧边栏位置。`greeting` 控制空会话欢迎语，`emptyHint` 是兼容旧代码的弃用别名。`showActivity: false` 隐藏“运行”页签，但保留事件回调。`quick` 接受字符串或 `{ label, prompt, description }`；空会话展示前 3 项，长文本自动换行，完整列表仍能从页面操作菜单打开。`debug` 在“运行”页打开只读检查器，展示页面投影、真实请求消息、tools、响应和最近的调用轨迹。`modelSettings: "readonly"` 展示应用托管端点，`{ mode: "byok", persist: "session" }` 允许可信页面使用自己的模型密钥；`persist` 只支持 `memory` 与 `session`，不支持 `localStorage`。
 
 当 `continuity.scope` 为 `browser` 或 `remote` 时，浮窗还会出现“任务”页。用户可以只读跟随另一个标签页 / 设备上的任务、接管它，或把它分叉成一条独立任务。只在一个标签页内工作的 `tab` 作用域不会显示这个页签。
 
@@ -20752,7 +21093,7 @@ $("#add").on("click", addTask);
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/vanilla` `0.1.0-alpha.10` |
+| 适用版本 | `@plingjs/vanilla` `0.1.0-alpha.11` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；构建需 Node.js 20 或更高版本 |
 | Peer 依赖 | 无；jQuery 为可选项 |
@@ -20879,11 +21220,17 @@ useAgentStoreState("task_view", todos, ["filter", "appliedSearch", "remaining", 
 ```ts
 const dock = pling.dock({
   title: "待办助手",
+  greeting: "你好，我可以帮你处理当前待办。",
+  showActivity: false,
   quick: ["新增一条待办", "把第一条待办标记完成"],
 });
 ```
 
-Dock 是共享的原生界面。它支持与其他适配器一致的会话、确认、人工接力、最近操作与观测行为，但不包含 Vue 3 的模型设置面板与调试检查器。
+Dock 是共享的原生界面。它支持与其他适配器一致的会话、确认、人工接力、最近操作与观测行为，但不包含 Vue 3 的模型设置面板与调试检查器。`greeting` 设置空会话欢迎语；`emptyHint` 仍可作为兼容旧代码的弃用别名。`showActivity: false` 只隐藏“运行”页签，不会关闭会话事件或审计回调。
+
+`quick` 可用字符串数组，也可传 `{ label, prompt, description }`：空会话显示前三项，长文案会换行；完整列表仍可从页面操作菜单打开。建议用短 `label` 做入口，把完整请求写在 `prompt`，再按需补充 `description`。
+
+共享 Dock 还提供“个人设置”：记忆默认关闭；开启后可自动保存用户明确说“记住……”的信息，普通对话不会被收录。记忆与自定义 Skill 存在浏览器 `localStorage`，编辑自动保存，清空后立即生效并提供短暂撤销。Skill 可设为始终使用，也可按名称、关键词和安全的页面标签匹配；每次最多注入 3 个匹配项。它不会增加动作权限。浏览器禁用或不支持 `localStorage` 时，设置入口会提示不可用。
 
 ## 支持子集
 
@@ -20939,7 +21286,7 @@ Dock 是共享的原生界面。它支持与其他适配器一致的会话、确
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/vue2` `0.1.0-alpha.3` |
+| 适用版本 | `@plingjs/vue2` `0.1.0-alpha.11` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器中的 Vue 2.7；构建需 Node.js 20 或更高版本 |
 | Peer 依赖 | `vue ^2.7.0` |
@@ -21059,7 +21406,7 @@ const text = describePlingError(
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/*` `0.1.0-alpha.3` 的运行时与适配器错误码 |
+| 适用版本 | `@plingjs/*` `0.1.0-alpha.11` 的运行时与适配器错误码 |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；Node 侧使用需 Node.js 20 或更高版本 |
 | Peer 依赖 | 取决于所用适配器 |
@@ -21230,7 +21577,7 @@ await assertContinuityBackendConformance(productionBackend, {
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/continuity-http` `0.1.0-alpha.3` |
+| 适用版本 | `@plingjs/continuity-http` `0.1.0-alpha.11` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；HTTP 后端需 Node.js 20 或更高版本 |
 | Peer 依赖 | 无 |
@@ -21375,7 +21722,7 @@ MCP 客户端应看到每项投影能力对应一个工具，schema 来自 `desc
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/surface` `0.1.0-alpha.3` |
+| 适用版本 | `@plingjs/surface` `0.1.0-alpha.11` |
 | 协议 | `pling.surface/0.1`（Draft） |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；Node 侧使用需 Node.js 20 或更高版本 |
@@ -21516,7 +21863,7 @@ SESSION_REVOKED
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/surface` `0.1.0-alpha.3` |
+| 适用版本 | `@plingjs/surface` `0.1.0-alpha.11` |
 | 协议 | `pling.surface/0.1`（Draft） |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；Node 侧使用需 Node.js 20 或更高版本 |
@@ -22169,7 +22516,7 @@ Surface 任务解释能力之间怎样配合。它不授予能力、不扩大会
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/agent`、`@plingjs/vanilla`、`@plingjs/surface` `0.1.0-alpha.10` |
+| 适用版本 | `@plingjs/agent`、`@plingjs/vanilla`、`@plingjs/surface` `0.1.0-alpha.11` |
 | 引入版本 | `0.1.0-alpha.6` |
 | `goal()` 引入版本 | `0.1.0-alpha.9` |
 | 运行环境 | 支持 ES2022 模块的浏览器；任务控制器在 Node.js 20 或更高版本可用 |
@@ -23020,6 +23367,12 @@ Canonical: https://plingjs.dev/zh/examples/
 
 <DemoGallery group="tasks" />
 
+## 个人记忆与自定义 Skill
+
+四个案例使用同一套客服工单流程，分别对应 Vue 3、React 16.3、原生 JS 和 Vue 2.7。用户在助手面板里维护本机偏好；这些内容会影响模型上下文，但不会增加页面动作或权限。
+
+<DemoGallery group="preferences" />
+
 ## React 16.3 兼容性示例
 
 这个独立示例真实运行在 `react@16.3.0` 上，使用 Hooks 出现之前的
@@ -23261,24 +23614,24 @@ Pling 的软件包使用语义化版本，Surface 能力协议使用独立版本
 
 ## 当前发布线
 
-当前所有公开包处于 `0.1.0-alpha.3`。这是 alpha 线：API 可能变化，只为最新发布的 alpha 提供安全修复。包已发布或示例能运行，不代表已经适合生产。
+当前所有公开包处于 `0.1.0-alpha.11`。这是 alpha 线：API 可能变化，只为最新发布的 alpha 提供安全修复。包已发布或示例能运行，不代表已经适合生产。
 
 | 包 | 职责 | 当前版本线 |
 | --- | --- | --- |
-| `@plingjs/core` | 注册表、执行、策略与结果原语 | `0.1.0-alpha.3` |
-| `@plingjs/dom` | DOM 定位、投影、滚动与浏览器原语 | `0.1.0-alpha.3` |
-| `@plingjs/agent` | 循环、上下文、工具与连续性契约 | `0.1.0-alpha.3` |
-| `@plingjs/surface` | Agent Surface 投影与 `describe` / `invoke` | `0.1.0-alpha.3` |
-| `@plingjs/surface-browser` | 页面侧 Surface 会话、WebSocket、桥接与重连 | `0.1.0-alpha.3` |
-| `@plingjs/surface-gateway` | Surface 的 Node 传输与控制面：页面会话、配对、MCP、作用域、撤销与审计 | `0.1.0-alpha.3` |
-| `@plingjs/delegation` | 可选委托凭证生命周期 | `0.1.0-alpha.3` |
-| `@plingjs/continuity-http` | 可选远程连续性 HTTP 集成 | `0.1.0-alpha.3` |
-| `@plingjs/server` | OpenAI 兼容模型网关 | `0.1.0-alpha.3` |
-| `@plingjs/ui` | 适配器共享的界面组件与样式 | `0.1.0-alpha.3` |
-| `@plingjs/vue` | Vue 3 适配器 | `0.1.0-alpha.3` |
-| `@plingjs/react` | React 适配器 | `0.1.0-alpha.3` |
-| `@plingjs/vanilla` | 无框架 DOM 适配器 | `0.1.0-alpha.3` |
-| `@plingjs/vue2` | Vue 2.7 适配器 | `0.1.0-alpha.3` |
+| `@plingjs/core` | 注册表、执行、策略与结果原语 | `0.1.0-alpha.11` |
+| `@plingjs/dom` | DOM 定位、投影、滚动与浏览器原语 | `0.1.0-alpha.11` |
+| `@plingjs/agent` | 循环、上下文、工具与连续性契约 | `0.1.0-alpha.11` |
+| `@plingjs/surface` | Agent Surface 投影与 `describe` / `invoke` | `0.1.0-alpha.11` |
+| `@plingjs/surface-browser` | 页面侧 Surface 会话、WebSocket、桥接与重连 | `0.1.0-alpha.11` |
+| `@plingjs/surface-gateway` | Surface 的 Node 传输与控制面：页面会话、配对、MCP、作用域、撤销与审计 | `0.1.0-alpha.11` |
+| `@plingjs/delegation` | 可选委托凭证生命周期 | `0.1.0-alpha.11` |
+| `@plingjs/continuity-http` | 可选远程连续性 HTTP 集成 | `0.1.0-alpha.11` |
+| `@plingjs/server` | OpenAI 兼容模型网关 | `0.1.0-alpha.11` |
+| `@plingjs/ui` | 适配器共享的界面组件与样式 | `0.1.0-alpha.11` |
+| `@plingjs/vue` | Vue 3 适配器 | `0.1.0-alpha.11` |
+| `@plingjs/react` | React 适配器 | `0.1.0-alpha.11` |
+| `@plingjs/vanilla` | 无框架 DOM 适配器 | `0.1.0-alpha.11` |
+| `@plingjs/vue2` | Vue 2.7 适配器 | `0.1.0-alpha.11` |
 
 本站记录的协议是 `pling.surface/0.1`，仍为公开草案。`0.1` 只定义 `describe` 与 `invoke`，不承诺 `attach`、`observe`、`handoff`、`detach` 或强制传输。
 
@@ -23328,6 +23681,16 @@ Pling 的软件包使用语义化版本，Surface 能力协议使用独立版本
 ## 发布记录
 
 每次发布说明应列明包版本、协议版本、commit 或制品标识、测试命令、迁移影响与已知限制。基准或评测声明必须指向冻结任务集与记录模型，不能推广到所有站点或服务商。
+
+### 0.1.0-alpha.11 · 2026-11-22
+
+- 14 个公开包统一升级到 `0.1.0-alpha.11`。Surface 协议仍为 `pling.surface/0.1`。
+- 源码标签为 [`v0.1.0-alpha.11`](https://github.com/plingjs/pling/tree/v0.1.0-alpha.11)；npm 发布包含 [`@plingjs/core@0.1.0-alpha.11`](https://www.npmjs.com/package/@plingjs/core/v/0.1.0-alpha.11)，其余适配器与共享包使用同一版本。`latest` 与 `next` 均指向本版。
+- 新增浏览器本地记忆与自定义 Skill。记忆默认关闭；明确提出“记住”后才会自动保存。设置自动保存，清空后可在短时间内撤销。
+- 四种适配器新增个人设置入口和可配置欢迎语、快捷建议、运行页签。未设置这些选项的应用保持原有行为。
+- 迁移影响：新增 API 均为可选项，不需要改已有接入代码。开启记忆前，应用应为每个登录用户配置独立的 `preferencesStorageKey`。
+- 验证：发布前通过 packages、cases、archive 回归、`pnpm build`、`pnpm pack:check` 与文档站构建。`pnpm typecheck` 的 examples 汇总工程存在 React/Vue JSX 类型冲突，单独包和案例检查通过。
+- 已知限制：记忆与 Skill 只保存在当前浏览器；不会跨浏览器或设备同步。alpha API 仍可能变化。
 
 完整文档索引见[文档索引](/zh/roadmap)，升级操作见[安全升级 Pling](/zh/operations/upgrade-pling-safely)。
 
@@ -23465,7 +23828,7 @@ Canonical: https://plingjs.dev/zh/reference/api/
 
 参数表是这里的重点。遇到某个选项时，先查它在当前框架页中的类型、必填性、默认值与适用场景；需要字段级语义或错误码时，再进入对应参考页。
 
-共 **5** 个 API 页面，覆盖 **10** 类能力；当前版本 `0.1.0-alpha.10`，稳定性为 **preview**。
+共 **5** 个 API 页面，覆盖 **10** 类能力；当前版本 `0.1.0-alpha.11`，稳定性为 **preview**。
 
 ## 按框架查阅
 
@@ -23478,7 +23841,7 @@ Canonical: https://plingjs.dev/zh/reference/api/
 
 ## 共享包 API
 
-运行时、页面连续性、测试与诊断 API 共用一套实现，共 **73** 个条目。
+运行时、页面连续性、测试与诊断 API 共用一套实现，共 **86** 个条目。
 
 [打开共享包 API](/zh/reference/api/shared)
 
@@ -23486,10 +23849,10 @@ Canonical: https://plingjs.dev/zh/reference/api/
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.10` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.10` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.10` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.10` | — |
+| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
 
 | 项目 | 值 |
 | --- | --- |
@@ -23526,9 +23889,9 @@ Vue 3 的完整 API：应用初始化、指令、组合式函数、组件，以�
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/vue` | vue ^3 | `0.1.0-alpha.10` |
+| `@plingjs/vue` | vue ^3 | `0.1.0-alpha.11` |
 
-当前包版本为 `0.1.0-alpha.10`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0-alpha.11`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
 
 ## 最小示例
 
@@ -24444,7 +24807,7 @@ interface AgentStateOptions { description?: string }
 
 ### `AgentSetup`
 
-应用级运行时选项：模型覆盖、钩子、闸门、事件、跟踪与连续性。
+应用级运行时选项：模型覆盖、个人设置存储键、钩子、闸门、事件、跟踪与连续性。
 
 **导入**
 
@@ -24457,6 +24820,7 @@ interface AgentStateOptions { description?: string }
 type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
   config?: AgentConfigOverrides;
   modelSettings?: ModelSettingsSetting;
+  profileStorageKey?: string;
   gate?: () => boolean;
 }
 ```
@@ -24467,6 +24831,7 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | --- | --- | --- | --- | --- |
 | `config` | `AgentConfigOverrides` | 否 | — | 模型与运行时的局部配置。未写的字段从 `VITE_AGENT_*` 环境变量或框架默认值读取。 |
 | `context` | `ContextOptions` | 否 | — | 设置进入模型上下文的页面信息上限，也可配置每轮读取的实时时钟。 |
+| `personalization` | `(context: AgentPersonalizationContext) => string` | 否 | — | 为每次模型请求追加应用提供的动态上下文。上下文包含当前用户消息与安全页面标签；每次请求重新读取，不要加入未声明的业务数据或密钥。 |
 | `clock` | `AgentClock` | 否 | — | 每次模型请求都附带当前时刻、用户时区和业务时区。它只提供上下文；写入仍以业务服务校验为准。 |
 | `llm` | `Llm` | 否 | — | 注入模型调用函数。可用于测试模型、服务端代理或非 OpenAI 兼容传输。 |
 | `responseLocale` | `string \| (() => string)` | 否 | — | 拼接回答语言约束时使用的语言。传函数时，每次模型请求前重新读取。 |
@@ -24485,6 +24850,7 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | `onLeaseLost` | `() => void` | 否 | — | 共享会话租约被另一个标签页或宿主接管时调用。 |
 | `continuity` | `ContinuitySetting` | 否 | — | 开启跨整页导航的有界对话连续性。`"tab"` 使用 sessionStorage；省略即关闭。 |
 | `gate` | `() => boolean` | 否 | `true` | 返回 `false` 时关闭该应用的内置确认通道。默认开启。 |
+| `profileStorageKey` | `string` | 否 | `pling:assistant-preferences:v1` | 覆盖内置记忆与自定义 Skill 面板使用的 localStorage 键。同一站点服务多个账号时，应使用稳定的用户隔离键。 |
 | `modelSettings` | `ModelSettingsSetting` | 否 | `off` | 在运行视图中提供模型连接设置。`readonly` 只展示应用配置；`byok` 允许用户在可信页面填写端点、模型和密钥。 |
 
 **示例 1 · 应用级助手接线**
@@ -24967,8 +25333,10 @@ createPling({
 | --- | --- | --- | --- | --- |
 | `title` | `string` | 否 | — | 助手标题。默认使用当前语言的文案。 |
 | `placeholder` | `string` | 否 | — | 输入框占位文案。 |
-| `emptyHint` | `string` | 否 | — | 首次对话前显示的空状态提示。 |
-| `quick` | `readonly string[]` | 否 | `[]` | 推荐指令；每次运行结束后仍可继续使用。 |
+| `greeting` | `string` | 否 | — | 对话为空时显示的自定义欢迎语。 |
+| `emptyHint` | `string` | 否 | — | `greeting` 的弃用兼容别名。 |
+| `quick` | `readonly QuickTaskItem[]` | 否 | `[]` | 推荐操作。字符串是简写；结构化项可分别设置短标题、完整提示词和可选说明。空会话最多展示三项。 |
+| `showActivity` | `boolean` | 否 | `true` | 是否显示“运行”页签。设为 `false` 只隐藏入口，不停用事件与审计回调。 |
 | `speakers` | `boolean` | 否 | `true` | 在每条聊天消息上方显示说话人与时间。 |
 | `taskPlacement` | `"inline" \| "pinned" \| "none"` | 否 | `"pinned"` | 把当前任务固定在滚动消息区上方、放进消息流，或隐藏起来交给宿主自行呈现。 |
 | `defaultOpen` | `boolean` | 否 | `false` | 界面是否默认展开。 |
@@ -25028,9 +25396,11 @@ createPling({
 | --- | --- | --- | --- | --- |
 | `title` | `string` | 否 | — | 助手标题。 |
 | `placeholder` | `string` | 否 | — | 输入框占位文案。 |
-| `emptyHint` | `string` | 否 | — | 空状态文案。 |
+| `greeting` | `string` | 否 | — | 对话为空时显示的欢迎语。 |
+| `emptyHint` | `string` | 否 | — | `greeting` 的弃用兼容别名。 |
+| `showActivity` | `boolean` | 否 | `true` | 是否显示“运行”页签，不会停用会话事件或审计回调。 |
 | `speakers` | `boolean` | 否 | `true` | 在每条聊天消息上方显示说话人与时间。 |
-| `quick` | `readonly string[]` | 否 | `[]` | 推荐指令。 |
+| `quick` | `readonly QuickTaskItem[]` | 否 | `[]` | 推荐操作；结构化项分别设置短标题、完整提示词和可选说明。 |
 | `config` | `AgentConfigOverrides` | 否 | — | 当前界面的模型覆盖。 |
 | `llm` | `Llm` | 否 | — | 注入的模型函数。 |
 | `hooks` | `HookRegistry` | 否 | — | 当前界面的工具钩子。 |
@@ -25097,7 +25467,8 @@ createPling({
 | `pending` | `PendingApproval \| null` | 否 | `null` | 当前确认请求。 |
 | `pendingHandoff` | `PendingHandoff \| null` | 否 | — | 当前人工接力请求。 |
 | `placeholder` | `string` | 否 | — | 输入框占位文案。 |
-| `emptyHint` | `string` | 否 | — | 空状态文案。 |
+| `greeting` | `string` | 否 | — | 对话为空时显示的欢迎语。 |
+| `emptyHint` | `string` | 否 | — | `greeting` 的弃用兼容别名。 |
 | `speakers` | `boolean` | 否 | `true` | 在每条聊天消息上方显示说话人与时间。 |
 | `tools` | `boolean` | 否 | `false` | 在对话中显示原始工具调用行。 |
 | `reveal` | `(text: string) => string` | 否 | — | 仅用于渲染的文本转换，常用于还原敏感值代号。 |
@@ -27745,10 +28116,10 @@ interface GuideActionItem {
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.10` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.10` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.10` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.10` | — |
+| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
 
 | 项目 | 值 |
 | --- | --- |
@@ -27774,11 +28145,11 @@ React Hooks 的完整 API：Provider、声明 Hook、组件，以及它们使用
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/react` | react >=16.3 | `0.1.0-alpha.10` |
+| `@plingjs/react` | react >=16.3 | `0.1.0-alpha.11` |
 
 本页的 Hooks API 要求 React 16.8+。React 16.3–16.7 使用 `@plingjs/react/legacy`，这是一套 class/render-prop 入口，详见 [React 适配器参考](/zh/reference/react-adapter#react-163-167-legacy-entry)。
 
-当前包版本为 `0.1.0-alpha.10`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0-alpha.11`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
 
 ## 最小示例
 
@@ -28736,7 +29107,7 @@ interface PlingStateOptions { description?: string }
 
 ### `AgentSetup`
 
-应用级运行时选项：模型覆盖、钩子、闸门、事件、跟踪与连续性。
+应用级运行时选项：模型覆盖、个人设置存储键、钩子、闸门、事件、跟踪与连续性。
 
 **导入**
 
@@ -28748,6 +29119,7 @@ interface PlingStateOptions { description?: string }
 // React
 type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
   config?: AgentConfigOverrides;
+  profileStorageKey?: string;
   gate?: () => boolean;
 }
 ```
@@ -28758,6 +29130,7 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | --- | --- | --- | --- | --- |
 | `config` | `AgentConfigOverrides` | 否 | — | 模型与运行时的局部配置。未写的字段从 `VITE_AGENT_*` 环境变量或框架默认值读取。 |
 | `context` | `ContextOptions` | 否 | — | 设置进入模型上下文的页面信息上限，也可配置每轮读取的实时时钟。 |
+| `personalization` | `(context: AgentPersonalizationContext) => string` | 否 | — | 为每次模型请求追加应用提供的动态上下文。上下文包含当前用户消息与安全页面标签；每次请求重新读取，不要加入未声明的业务数据或密钥。 |
 | `clock` | `AgentClock` | 否 | — | 每次模型请求都附带当前时刻、用户时区和业务时区。它只提供上下文；写入仍以业务服务校验为准。 |
 | `llm` | `Llm` | 否 | — | 注入模型调用函数。可用于测试模型、服务端代理或非 OpenAI 兼容传输。 |
 | `responseLocale` | `string \| (() => string)` | 否 | — | 拼接回答语言约束时使用的语言。传函数时，每次模型请求前重新读取。 |
@@ -28776,6 +29149,7 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | `onLeaseLost` | `() => void` | 否 | — | 共享会话租约被另一个标签页或宿主接管时调用。 |
 | `continuity` | `ContinuitySetting` | 否 | — | 开启跨整页导航的有界对话连续性。`"tab"` 使用 sessionStorage；省略即关闭。 |
 | `gate` | `() => boolean` | 否 | `true` | 返回 `false` 时关闭该应用的内置确认通道。默认开启。 |
+| `profileStorageKey` | `string` | 否 | `pling:assistant-preferences:v1` | 覆盖内置记忆与自定义 Skill 面板使用的 localStorage 键。同一站点服务多个账号时，应使用稳定的用户隔离键。 |
 
 **示例 1 · 应用级助手接线**
 
@@ -29212,8 +29586,10 @@ const ui = {
 | `className` | `string` | 否 | — | 外层容器的附加 class，常用于页面网格布局。 |
 | `title` | `string` | 否 | — | 助手标题。默认使用当前语言的文案。 |
 | `placeholder` | `string` | 否 | — | 输入框占位文案。 |
-| `emptyHint` | `string` | 否 | — | 首次对话前显示的空状态提示。 |
-| `quick` | `readonly string[]` | 否 | `[]` | 推荐指令；每次运行结束后仍可继续使用。 |
+| `greeting` | `string` | 否 | — | 对话为空时显示的自定义欢迎语。 |
+| `emptyHint` | `string` | 否 | — | `greeting` 的弃用兼容别名。 |
+| `quick` | `readonly QuickTaskItem[]` | 否 | `[]` | 推荐操作。字符串是简写；结构化项可分别设置短标题、完整提示词和可选说明。空会话最多展示三项。 |
+| `showActivity` | `boolean` | 否 | `true` | 是否显示“运行”页签。设为 `false` 只隐藏入口，不停用事件与审计回调。 |
 | `defaultOpen` | `boolean` | 否 | `false` | 界面是否默认展开。 |
 | `config` | `AgentConfigOverrides` | 否 | — | 只覆盖当前界面的模型与运行时设置。 |
 | `llm` | `Llm` | 否 | — | 当前界面使用的模型函数，覆盖应用级 `agent.llm`。 |
@@ -29276,8 +29652,10 @@ const ui = {
 | `className` | `string` | 否 | — | 内联网格界面的附加 class。 |
 | `title` | `string` | 否 | — | 助手标题。 |
 | `placeholder` | `string` | 否 | — | 输入框占位文案。 |
-| `emptyHint` | `string` | 否 | — | 空状态文案。 |
-| `quick` | `readonly string[]` | 否 | — | 推荐指令。 |
+| `greeting` | `string` | 否 | — | 对话为空时显示的欢迎语。 |
+| `emptyHint` | `string` | 否 | — | `greeting` 的弃用兼容别名。 |
+| `showActivity` | `boolean` | 否 | `true` | 是否显示“运行”页签，不会停用会话事件或审计回调。 |
+| `quick` | `readonly QuickTaskItem[]` | 否 | — | 推荐操作；结构化项分别设置短标题、完整提示词和可选说明。 |
 | `config` | `AgentConfigOverrides` | 否 | — | 当前界面的模型覆盖。 |
 | `llm` | `Llm` | 否 | — | 注入的模型函数。 |
 | `hooks` | `HookRegistry` | 否 | — | 当前界面的工具钩子。 |
@@ -29330,7 +29708,8 @@ const ui = {
 | `pending` | `PendingApproval \| null` | 否 | `null` | 当前确认请求。 |
 | `pendingHandoff` | `PendingHandoff \| null` | 否 | — | 当前人工接力请求。 |
 | `placeholder` | `string` | 否 | — | 输入框占位文案。 |
-| `emptyHint` | `string` | 否 | — | 空状态文案。 |
+| `greeting` | `string` | 否 | — | 对话为空时显示的欢迎语。 |
+| `emptyHint` | `string` | 否 | — | `greeting` 的弃用兼容别名。 |
 | `speakers` | `boolean` | 否 | `true` | 在每条聊天消息上方显示说话人与时间。 |
 | `showHeader` | `boolean` | 否 | `true` | 保留独立对话的标题与运行状态栏。工作台外壳自行管理导航时可隐藏。 |
 | `multiline` | `boolean` | 否 | `true` | 渲染两行起步、自动增高的文本域。只有在宿主空间非常紧张时才设为 `false`。 |
@@ -31755,10 +32134,10 @@ card.current?.open("lesson.note", {}, {
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.10` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.10` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.10` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.10` | — |
+| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
 
 | 项目 | 值 |
 | --- | --- |
@@ -31784,9 +32163,9 @@ Vue 2.7 适配器沿用 DOM 运行时，提供指令与共享的 DOM 问答入�
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/vue2` | vue ^2.7.0 | `0.1.0-alpha.10` |
+| `@plingjs/vue2` | vue ^2.7.0 | `0.1.0-alpha.11` |
 
-当前包版本为 `0.1.0-alpha.10`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0-alpha.11`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
 
 ## 最小示例
 
@@ -32569,7 +32948,7 @@ interface AgentStateOptions { description?: string }
 
 ### `AgentSetup`
 
-应用级运行时选项：模型覆盖、钩子、闸门、事件、跟踪与连续性。
+应用级运行时选项：模型覆盖、个人设置存储键、钩子、闸门、事件、跟踪与连续性。
 
 **导入**
 
@@ -32581,6 +32960,7 @@ interface AgentStateOptions { description?: string }
 // Vue 2.7
 type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
   config?: AgentConfigOverrides;
+  profileStorageKey?: string;
   gate?: () => boolean;
 }
 ```
@@ -32591,6 +32971,7 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | --- | --- | --- | --- | --- |
 | `config` | `AgentConfigOverrides` | 否 | — | 模型与运行时的局部配置。未写的字段从 `VITE_AGENT_*` 环境变量或框架默认值读取。 |
 | `context` | `ContextOptions` | 否 | — | 设置进入模型上下文的页面信息上限，也可配置每轮读取的实时时钟。 |
+| `personalization` | `(context: AgentPersonalizationContext) => string` | 否 | — | 为每次模型请求追加应用提供的动态上下文。上下文包含当前用户消息与安全页面标签；每次请求重新读取，不要加入未声明的业务数据或密钥。 |
 | `clock` | `AgentClock` | 否 | — | 每次模型请求都附带当前时刻、用户时区和业务时区。它只提供上下文；写入仍以业务服务校验为准。 |
 | `llm` | `Llm` | 否 | — | 注入模型调用函数。可用于测试模型、服务端代理或非 OpenAI 兼容传输。 |
 | `responseLocale` | `string \| (() => string)` | 否 | — | 拼接回答语言约束时使用的语言。传函数时，每次模型请求前重新读取。 |
@@ -32609,6 +32990,7 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | `onLeaseLost` | `() => void` | 否 | — | 共享会话租约被另一个标签页或宿主接管时调用。 |
 | `continuity` | `ContinuitySetting` | 否 | — | 开启跨整页导航的有界对话连续性。`"tab"` 使用 sessionStorage；省略即关闭。 |
 | `gate` | `() => boolean` | 否 | `true` | 返回 `false` 时关闭该应用的内置确认通道。默认开启。 |
+| `profileStorageKey` | `string` | 否 | `pling:assistant-preferences:v1` | 覆盖内置记忆与自定义 Skill 面板使用的 localStorage 键。同一站点服务多个账号时，应使用稳定的用户隔离键。 |
 
 **示例 1 · 应用级助手接线**
 
@@ -32974,8 +33356,10 @@ pling.dock(options?: VanillaDockOptions): VanillaDock
 | --- | --- | --- | --- | --- |
 | `title` | `string` | 否 | — | 助手标题。 |
 | `placeholder` | `string` | 否 | — | 输入框占位文案。 |
-| `emptyHint` | `string` | 否 | — | 空状态文案。 |
-| `quick` | `readonly string[]` | 否 | — | 推荐指令。 |
+| `greeting` | `string` | 否 | — | 对话为空时显示的欢迎语。 |
+| `emptyHint` | `string` | 否 | — | `greeting` 的弃用兼容别名。 |
+| `quick` | `readonly QuickTaskItem[]` | 否 | — | 推荐操作；结构化项分别设置标题、提示词和说明。 |
+| `showActivity` | `boolean` | 否 | `true` | 是否显示“运行”页签；隐藏后事件和审计回调仍会运行。 |
 | `defaultOpen` | `boolean` | 否 | `false` | 浮窗是否默认展开。 |
 | `config` | `AgentConfigOverrides` | 否 | — | 浮窗级模型覆盖。 |
 | `llm` | `Llm` | 否 | — | 注入的模型函数。 |
@@ -35037,10 +35421,10 @@ interface GuideActionItem {
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.10` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.10` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.10` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.10` | — |
+| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
 
 | 项目 | 值 |
 | --- | --- |
@@ -35066,9 +35450,9 @@ Canonical: https://plingjs.dev/zh/reference/api/vanilla
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/vanilla` | — | `0.1.0-alpha.10` |
+| `@plingjs/vanilla` | — | `0.1.0-alpha.11` |
 
-当前包版本为 `0.1.0-alpha.10`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0-alpha.11`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
 
 ## 最小示例
 
@@ -35898,7 +36282,7 @@ interface StateOptions { description?: string }
 
 ### `AgentSetup`
 
-应用级运行时选项：模型覆盖、钩子、闸门、事件、跟踪与连续性。
+应用级运行时选项：模型覆盖、个人设置存储键、钩子、闸门、事件、跟踪与连续性。
 
 **导入**
 
@@ -35910,6 +36294,7 @@ interface StateOptions { description?: string }
 // Vanilla JS
 type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
   config?: AgentConfigOverrides;
+  profileStorageKey?: string;
   gate?: () => boolean;
 }
 ```
@@ -35920,6 +36305,7 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | --- | --- | --- | --- | --- |
 | `config` | `AgentConfigOverrides` | 否 | — | 模型与运行时的局部配置。未写的字段从 `VITE_AGENT_*` 环境变量或框架默认值读取。 |
 | `context` | `ContextOptions` | 否 | — | 设置进入模型上下文的页面信息上限，也可配置每轮读取的实时时钟。 |
+| `personalization` | `(context: AgentPersonalizationContext) => string` | 否 | — | 为每次模型请求追加应用提供的动态上下文。上下文包含当前用户消息与安全页面标签；每次请求重新读取，不要加入未声明的业务数据或密钥。 |
 | `clock` | `AgentClock` | 否 | — | 每次模型请求都附带当前时刻、用户时区和业务时区。它只提供上下文；写入仍以业务服务校验为准。 |
 | `llm` | `Llm` | 否 | — | 注入模型调用函数。可用于测试模型、服务端代理或非 OpenAI 兼容传输。 |
 | `responseLocale` | `string \| (() => string)` | 否 | — | 拼接回答语言约束时使用的语言。传函数时，每次模型请求前重新读取。 |
@@ -35938,6 +36324,7 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | `onLeaseLost` | `() => void` | 否 | — | 共享会话租约被另一个标签页或宿主接管时调用。 |
 | `continuity` | `ContinuitySetting` | 否 | — | 开启跨整页导航的有界对话连续性。`"tab"` 使用 sessionStorage；省略即关闭。 |
 | `gate` | `() => boolean` | 否 | `true` | 返回 `false` 时关闭该应用的内置确认通道。默认开启。 |
+| `profileStorageKey` | `string` | 否 | `pling:assistant-preferences:v1` | 覆盖内置记忆与自定义 Skill 面板使用的 localStorage 键。同一站点服务多个账号时，应使用稳定的用户隔离键。 |
 
 **示例 1 · 应用级助手接线**
 
@@ -36348,8 +36735,10 @@ pling.dock(options?: VanillaDockOptions): VanillaDock
 | --- | --- | --- | --- | --- |
 | `title` | `string` | 否 | — | 助手标题。 |
 | `placeholder` | `string` | 否 | — | 输入框占位文案。 |
-| `emptyHint` | `string` | 否 | — | 空状态文案。 |
-| `quick` | `readonly string[]` | 否 | — | 推荐指令。 |
+| `greeting` | `string` | 否 | — | 对话为空时显示的欢迎语。 |
+| `emptyHint` | `string` | 否 | — | `greeting` 的弃用兼容别名。 |
+| `quick` | `readonly QuickTaskItem[]` | 否 | — | 推荐操作；结构化项分别设置标题、提示词和说明。 |
+| `showActivity` | `boolean` | 否 | `true` | 是否显示“运行”页签；隐藏后事件和审计回调仍会运行。 |
 | `defaultOpen` | `boolean` | 否 | `false` | 浮窗是否默认展开。 |
 | `config` | `AgentConfigOverrides` | 否 | — | 浮窗级模型覆盖。 |
 | `llm` | `Llm` | 否 | — | 注入的模型函数。 |
@@ -39271,10 +39660,10 @@ panel.destroy();
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.10` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.10` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.10` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.10` | — |
+| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
 
 | 项目 | 值 |
 | --- | --- |
@@ -39300,9 +39689,9 @@ Canonical: https://plingjs.dev/zh/reference/api/shared
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/core` | — | `0.1.0-alpha.10` |
+| `@plingjs/core` | — | `0.1.0-alpha.11` |
 
-当前包版本为 `0.1.0-alpha.10`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0-alpha.11`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
 
 ## 最小示例
 
@@ -39746,6 +40135,19 @@ const ui = {
 | API | 类型 | 参考 |
 | --- | --- | --- |
 | [AgentRuntimeOptions](#api-agentruntimeoptions) | 类型 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [AgentPersonalizationContext](#api-agentpersonalizationcontext) | 接口 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [AgentPreferences](#api-agentpreferences) | 接口 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [AgentPreferenceSkill](#api-agentpreferenceskill) | 接口 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [AgentPreferencesMatchContext](#api-agentpreferencesmatchcontext) | 接口 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [ExplicitMemoryRequest](#api-explicitmemoryrequest) | 接口 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [LocalStorageCheck](#api-localstoragecheck) | 接口 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [AGENT_PREFERENCES_STORAGE_KEY](#api-agent-preferences-storage-key) | 类型 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [detectLocalStorage](#api-detectlocalstorage) | 函数 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [readAgentPreferences](#api-readagentpreferences) | 函数 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [writeAgentPreferences](#api-writeagentpreferences) | 函数 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [renderAgentPreferencesContext](#api-renderagentpreferencescontext) | 函数 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [explicitMemoryRequest](#api-explicitmemoryrequest-function) | 函数 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [rememberExplicitRequest](#api-rememberexplicitrequest) | 函数 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
 | [AgentClock](#api-agentclock) | 类型 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
 | [ContextOptions](#api-contextoptions) | 类型 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
 | [AgentConfigOverrides](#api-agentconfigoverrides) | 类型 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
@@ -39759,7 +40161,7 @@ const ui = {
 
 ### `AgentRuntimeOptions`
 
-AgentSetup 背后的运行时契约：配置、注册表、模型、事件、钩子、闸门、跟踪与连续性。
+AgentSetup 背后的运行时契约：配置、注册表、模型、动态个性化上下文、事件、钩子、闸门、跟踪与连续性。
 
 **导入**
 
@@ -39774,6 +40176,7 @@ interface AgentRuntimeOptions {
   registry?: Registry;
   taskCatalog?: TaskCatalog;
   context?: ContextOptions;
+  personalization?: (context: AgentPersonalizationContext) => string;
   clock?: AgentClock;
   llm?: Llm;
   responseLocale?: string | (() => string);
@@ -39801,6 +40204,7 @@ interface AgentRuntimeOptions {
 | --- | --- | --- | --- | --- |
 | `config` | `AgentConfig` | 是 | — | 已经解析完成的模型与运行时配置。 |
 | `registry` | `Registry` | 否 | — | 页面能力注册表。纯聊天运行时可省略。 |
+| `personalization` | `(context: AgentPersonalizationContext) => string` | 否 | — | 为每次模型请求追加应用提供的上下文。每次请求重新读取；不要加入未声明的页面数据或密钥。 |
 | `context` | `ContextOptions` | 否 | — | 设置进入模型上下文的页面信息上限，也可配置每轮读取的实时时钟。 |
 | `clock` | `AgentClock` | 否 | — | 每次模型请求都附带当前时刻、用户时区和业务时区。它只提供上下文；写入仍以业务服务校验为准。 |
 | `llm` | `Llm` | 否 | — | 注入模型调用函数。可用于测试模型、服务端代理或非 OpenAI 兼容传输。 |
@@ -39830,6 +40234,515 @@ const runtime = createAgentRuntime({
   hooks,
   trace: true,
 });
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpersonalizationcontext"></a>
+
+### `AgentPersonalizationContext`
+
+传给应用个性化上下文回调的安全请求级信息。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+interface AgentPersonalizationContext {
+  userMessage: string;
+  pageText: string;
+}
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `userMessage` | `string` | 是 | — | 当前用户请求。可用于选择本轮上下文，不代表获得额外权限。 |
+| `pageText` | `string` | 是 | — | 页面标题/路径、活动区域、动作说明和任务标题；不含记录值或完整应用 store。 |
+
+**示例 1 · 不暴露 store，只追加账户上下文**
+
+```ts
+personalization: ({ userMessage, pageText }) =>
+  "当前请求：" + userMessage + "\n页面：" + pageText + "\n账户偏好：" + getPreference()
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpreferences"></a>
+
+### `AgentPreferences`
+
+内置个人设置面板使用的版本化浏览器本地记忆与自定义 Skill 配置。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+interface AgentPreferences {
+  version: 1;
+  memory: { enabled: boolean; content: string; autoCapture?: boolean };
+  skills: AgentPreferenceSkill[];
+}
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `version` | `1` | 是 | — | 用于规范化已存偏好的数据结构版本。 |
+| `memory.enabled` | `boolean` | 是 | `false` | 是否把可编辑的记忆内容加入每次模型请求。 |
+| `memory.content` | `string` | 是 | — | 用户自己编写的背景信息；内置存储辅助函数限制为 2,000 个字符。 |
+| `memory.autoCapture` | `boolean` | 否 | `true` | 记忆开启时，自动保存安全且明确提出的“记住”请求。默认 `true`；普通聊天不会被收录。 |
+| `skills` | `AgentPreferenceSkill[]` | 是 | — | 最多八条用户编写的纯文本 Skill。 |
+
+**示例 1 · 启用浏览器本地记忆**
+
+```ts
+const check = detectLocalStorage();
+const saved = readAgentPreferences(check.storage);
+const next = {
+  ...saved,
+  memory: { enabled: true, content: "Prefer concise answers." },
+};
+writeAgentPreferences(next, check.storage);
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpreferenceskill"></a>
+
+### `AgentPreferenceSkill`
+
+用户编写的纯文本指导，不会增加工具或权限。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+interface AgentPreferenceSkill {
+  id: string;
+  name: string;
+  instructions: string;
+  enabled: boolean;
+  always?: boolean;
+  keywords?: string[];
+}
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `id` | `string` | 是 | — | 偏好列表中的稳定标识。 |
+| `name` | `string` | 是 | — | 显示名称；内置存储辅助函数限制为 80 个字符。 |
+| `instructions` | `string` | 是 | — | 纯文本操作指导，限制为 2,000 个字符；不会增加工具或权限。 |
+| `enabled` | `boolean` | 是 | — | 只有启用的 Skill 才会加入模型上下文。 |
+| `always` | `boolean` | 否 | `false for new skills; true for legacy data` | 为 `true` 时每次请求都加入。新建 Skill 默认按相关度匹配；旧数据缺少此字段时按 `true` 兼容。 |
+| `keywords` | `string[]` | 否 | — | 可选匹配词，在本地与当前请求及安全页面标签匹配，不会为匹配额外调用模型。 |
+
+**示例 1 · 定义自定义 Skill**
+
+```ts
+const skill: AgentPreferenceSkill = {
+  id: "schedule-prep",
+  name: "Prepare a class schedule",
+  instructions: "Check teacher availability before suggesting a time.",
+  enabled: true,
+};
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpreferencesmatchcontext"></a>
+
+### `AgentPreferencesMatchContext`
+
+用于本地匹配自定义 Skill 的当前请求与安全页面标签。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+interface AgentPreferencesMatchContext {
+  userMessage?: string;
+  pageText?: string;
+}
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `userMessage` | `string` | 否 | — | 用于本地匹配 Skill 的当前用户请求。 |
+| `pageText` | `string` | 否 | — | 页面标题/路径、活动区域、动作说明、任务标题等安全标签；不要传业务记录或完整 store。 |
+
+**示例 1 · 按请求和页面标签筛选 Skill**
+
+```ts
+renderAgentPreferencesContext(preferences, {
+  userMessage: "帮我安排下周课程",
+  pageText: "课程管理 / 排课 / 授课老师",
+});
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-explicitmemoryrequest"></a>
+
+### `ExplicitMemoryRequest`
+
+用户明确提出的记忆请求，以及它是否包含敏感信息的判断结果。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+interface ExplicitMemoryRequest {
+  text: string;
+  unsafe: boolean;
+}
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `text` | `string` | 是 | — | 提取出的事实，最多 2,000 个字符。 |
+| `unsafe` | `boolean` | 是 | — | 文本疑似包含凭据、手机号样式的数字或邮箱时为 `true`；这类内容不得保存。 |
+
+**示例 1 · 只处理明确提出的请求**
+
+```ts
+const request = explicitMemoryRequest(userMessage);
+if (request?.unsafe) explainThatItWasNotSaved();
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-localstoragecheck"></a>
+
+### `LocalStorageCheck`
+
+开始使用前探测浏览器 localStorage 后返回的结果。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+interface LocalStorageCheck {
+  supported: boolean;
+  storage: Storage | null;
+}
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `supported` | `boolean` | 是 | — | 只有在 localStorage 可访问、可写入、可读取并可清理时才为 true。 |
+| `storage` | `Storage \| null` | 是 | — | 已经完成探测的 Storage 对象；无法访问时为 null。 |
+
+**示例 1 · 渲染设置表单前检查存储**
+
+```ts
+const { supported, storage } = detectLocalStorage();
+if (supported) {
+  const preferences = readAgentPreferences(storage);
+}
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agent-preferences-storage-key"></a>
+
+### `AGENT_PREFERENCES_STORAGE_KEY`
+
+浏览器本地助手偏好设置使用的默认版本化键。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+const AGENT_PREFERENCES_STORAGE_KEY = "pling:assistant-preferences:v1"
+```
+
+**参数**
+
+无。
+
+**示例 1 · 使用默认键**
+
+```ts
+const key = AGENT_PREFERENCES_STORAGE_KEY;
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-detectlocalstorage"></a>
+
+### `detectLocalStorage`
+
+探测 localStorage 的读、写、删除能力，并捕获浏览器隐私模式等访问错误。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+detectLocalStorage(): LocalStorageCheck
+```
+
+**参数**
+
+无。
+
+**示例 1 · 探测 localStorage**
+
+```ts
+const result = detectLocalStorage();
+if (!result.supported) showStorageUnavailableMessage();
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-readagentpreferences"></a>
+
+### `readAgentPreferences`
+
+读取并规范化已保存的偏好；数据损坏或无法访问时返回安全默认值。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+readAgentPreferences(storage: Storage | null, key?: string): AgentPreferences
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `storage` | `Storage \| null` | 是 | — | 由 detectLocalStorage 返回的存储对象；传 null 时返回安全默认值。 |
+| `key` | `string` | 否 | `pling:assistant-preferences:v1` | 存储键。默认使用 AGENT_PREFERENCES_STORAGE_KEY。 |
+
+**示例 1 · 读取按账户隔离的偏好**
+
+```ts
+const check = detectLocalStorage();
+const preferences = readAgentPreferences(
+  check.storage,
+  `pling:assistant-preferences:${account.id}`,
+);
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-writeagentpreferences"></a>
+
+### `writeAgentPreferences`
+
+写入规范化后的偏好；存储不可用或写入失败时返回 false。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+writeAgentPreferences(preferences: AgentPreferences, storage: Storage | null, key?: string): boolean
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `preferences` | `AgentPreferences` | 是 | — | 需要规范化并保存的偏好。 |
+| `storage` | `Storage \| null` | 是 | — | 由 detectLocalStorage 返回的存储对象；传 null 时返回 false。 |
+| `key` | `string` | 否 | `pling:assistant-preferences:v1` | 存储键。默认使用 AGENT_PREFERENCES_STORAGE_KEY。 |
+
+**示例 1 · 保存偏好并处理配额错误**
+
+```ts
+const saved = writeAgentPreferences(preferences, storage);
+if (!saved) showSaveError();
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-renderagentpreferencescontext"></a>
+
+### `renderAgentPreferencesContext`
+
+将启用的用户记忆与纯文本 Skill 整理为模型上下文，并明确权限边界。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+renderAgentPreferencesContext(preferences: AgentPreferences, context?: AgentPreferencesMatchContext): string
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `preferences` | `AgentPreferences` | 是 | — | 需要转换为上下文的偏好。未启用的记忆与 Skill 会被忽略。 |
+| `context` | `AgentPreferencesMatchContext` | 否 | — | 当前请求与安全页面标签，用于本地匹配 Skill。`always=true` 的 Skill 不参与筛选；每次最多加入 3 条。 |
+
+**示例 1 · 为自定义运行时构造用户上下文**
+
+```ts
+const personalization = () =>
+  renderAgentPreferencesContext(preferences);
+
+const runtime = createAgentRuntime({ config, personalization });
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-explicitmemoryrequest-function"></a>
+
+### `explicitMemoryRequest`
+
+只识别明确的记忆请求，并标记可能的凭据或联系方式。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+explicitMemoryRequest(text: string): ExplicitMemoryRequest | null
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `text` | `string` | 是 | — | 要检查的用户消息。只识别以明确“记住”指令开头的内容。 |
+
+**示例 1 · 识别用户明确提出的记忆请求**
+
+```ts
+const request = explicitMemoryRequest("记住我偏好简洁回答");
+if (request) saveIfEnabled(request);
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-rememberexplicitrequest"></a>
+
+### `rememberExplicitRequest`
+
+仅在本机记忆与自动保存均开启时，加入安全的明确记忆请求。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+rememberExplicitRequest(preferences: AgentPreferences, request: ExplicitMemoryRequest): AgentPreferences
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `preferences` | `AgentPreferences` | 是 | — | 当前偏好。记忆或自动保存未开启、请求不安全、内容重复或超出记忆上限时，原样返回同一对象。 |
+| `request` | `ExplicitMemoryRequest` | 是 | — | 由 `explicitMemoryRequest()` 返回的请求对象。 |
+
+**示例 1 · 保存安全的明确记忆请求**
+
+```ts
+const request = explicitMemoryRequest(message);
+const next = request ? rememberExplicitRequest(preferences, request) : preferences;
 ```
 
 **精确契约**
@@ -43153,10 +44066,10 @@ const config = resolveAgentConfig({
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.10` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.10` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.10` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.10` | — |
+| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
 
 | 项目 | 值 |
 | --- | --- |

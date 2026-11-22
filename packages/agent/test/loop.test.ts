@@ -19,6 +19,29 @@ const toolMessages = (loop: { history: { recent: readonly { role: string; conten
   loop.history.recent.filter((message) => message.role === "tool");
 
 describe("循环：多步编排", () => {
+  it("每轮把当前用户请求和安全页面标签传给个性化上下文选择器", async () => {
+    const registry = makeRegistry([{ id: "refund_lookup", description: "Search refund cases" }]);
+    registry.setPage({ path: "/refunds", title: "Refund queue" });
+    let personalization: { userMessage: string; pageText: string } | undefined;
+    const loop = createAgentLoop({
+      registry,
+      policy: allowAll,
+      llm: createReplayLlm([{ content: "Found the refund case." }]),
+      settle: noSettle,
+      personalization: (context) => {
+        personalization = context;
+        return "";
+      },
+    });
+    await loop.run("Find the refund case");
+    expect(personalization).toMatchObject({
+      userMessage: "Find the refund case",
+      pageText: expect.stringContaining("/refunds"),
+    });
+    expect(personalization?.pageText).toContain("Refund queue");
+    expect(personalization?.pageText).toContain("Search refund cases");
+  });
+
   it("拆成多轮：输入 → 回车 → 审批，最后给出结论", async () => {
     const called: string[] = [];
     const { loop, events } = setup(

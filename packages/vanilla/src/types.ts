@@ -157,13 +157,19 @@ export type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate
   gate?: () => boolean;
   /** Model-settings entry point in Activity. Defaults to `off`. */
   modelSettings?: ModelSettingsSetting;
+  /** localStorage key for browser-local memory and custom skills; use a user-scoped key in shared-account apps. */
+  profileStorageKey?: string;
 };
 
 export interface VanillaDockOptions {
   title?: string;
   placeholder?: string;
+  /** Welcome text shown in an empty conversation. */
+  greeting?: string;
+  /** @deprecated Use `greeting`; retained for existing integrations. */
   emptyHint?: string;
   /** 推荐指令：点一下等于把这句话发出去。 */
+  /** Empty-state suggestions; up to three appear as cards, with the full list in the actions menu. */
   quick?: readonly QuickTaskItem[];
   /** Optional element rendered inside the chat transcript, after the messages. */
   task?: HTMLElement | (() => HTMLElement | null);
@@ -197,8 +203,12 @@ export interface VanillaDockOptions {
   mount?: Element;
   /** Enable the read-only request inspector in Activity. */
   debug?: boolean | AgentTraceOptions;
+  /** Show the Activity tab. Defaults to true; hiding it does not disable callbacks or audit events. */
+  showActivity?: boolean;
   /** Expose model connection details in Activity. */
   modelSettings?: ModelSettingsSetting;
+  /** Override the app-level profile key for this dock. */
+  profileStorageKey?: string;
 }
 
 /** `pling.dock()` 返回的控制器：高级场景可主动开关 / 销毁。 */

@@ -1,0 +1,43 @@
+{
+  "id": "assistant-memory-skills-vue3",
+  "title": "User memory and custom skills (Vue 3)",
+  "titleZh": "用户记忆与自定义 Skill（Vue 3）",
+  "eyebrow": "Personal context",
+  "eyebrowZh": "个人上下文",
+  "summary": "Set a browser-local response preference and a reusable support skill, then let the assistant draft a reply from the current ticket.",
+  "summaryZh": "设置保存在浏览器本地的回复偏好和客服 Skill，再让助手根据当前工单起草回复。",
+  "url": "/demos/assistant-memory-skills-vue3/",
+  "open": "src/ProfileMemoryDemo.vue",
+  "files": [
+    { "path": "src/ProfileMemoryDemo.vue", "label": "ProfileMemoryDemo.vue", "role": "Ticket page, record, reply field, and assistant dock", "roleZh": "工单页面、记录、回复输入框与助手入口", "lang": "vue" },
+    { "path": "src/main.ts", "label": "main.ts", "role": "Vue 3 and Pling setup", "roleZh": "Vue 3 与 Pling 初始化", "lang": "ts" },
+    { "path": "shared/assistant-preferences/copy.ts", "scope": "workspace", "label": "copy.ts", "role": "Bilingual ticket, memory, and skill examples", "roleZh": "双语工单、记忆与 Skill 示例", "lang": "ts" },
+    { "path": "shared/assistant-preferences/styles.css", "scope": "workspace", "label": "styles.css", "role": "Shared case layout", "roleZh": "案例共用页面样式", "lang": "css" },
+    { "path": "README.md", "label": "README.md", "role": "Purpose, run steps, and source map", "roleZh": "用途、运行步骤与源码导览", "lang": "markdown" },
+    { "path": "index.html", "label": "index.html", "role": "Standalone Vite entry", "roleZh": "独立 Vite 入口", "lang": "html" }
+  ],
+  "focus": {
+    "ticket-record": { "selector": ".ticket-card", "match": "v-record=\"{ data: ticket" },
+    "reply-action": { "selector": ".draft-card textarea", "match": "id: 'reply_draft'" },
+    "assistant-dock": { "selector": ".pling-dock", "match": "<AgentDock" }
+  },
+  "guide": {
+    "title": "Personalize without adding a new capability",
+    "titleZh": "个性化上下文，不增加页面能力",
+    "intro": [
+      "The page declares one ticket record and one reply field. Memory and the custom skill are user-authored context; neither registers a tool or changes the page's permission rules.",
+      "The assistant can draft a response from the visible ticket, but the demo has no send or refund action."
+    ],
+    "introZh": [
+      "页面声明一条工单记录和一个回复输入框。记忆与自定义 Skill 都是用户编写的上下文，不会注册工具，也不会改变页面权限规则。",
+      "助手可以根据当前工单起草回复；这个案例没有发送消息或退款动作。"
+    ],
+    "steps": [
+      { "title": "Declare the information the assistant may read", "titleZh": "声明助手可以读取的信息", "body": "The ticket is exposed as a bounded record, so the model can use the plan, payment, usage, and refund status without receiving the whole component state.", "bodyZh": "工单以有界记录的形式暴露。模型可以读取课程卡、付款、使用次数和退款状态，不需要读取整个组件状态。", "file": "src/ProfileMemoryDemo.vue", "match": "v-record=\"{ data: ticket", "lines": 8 },
+      { "title": "Keep the reply in the real page control", "titleZh": "把回复写入页面真实控件", "body": "The reply textarea is a declared fill action. The normal Vue model binding updates the page when Pling fills it.", "bodyZh": "回复文本框声明为 fill 动作。Pling 填写后，页面仍由原有 Vue 绑定更新。", "file": "src/ProfileMemoryDemo.vue", "match": "id: 'reply_draft'", "lines": 8 },
+      { "title": "Mount the shared profile panel", "titleZh": "挂载共用个人设置面板", "body": "AgentDock provides the same profile settings surface as the other adapters. This example uses a demo-specific localStorage key so its settings stay separate from the other examples.", "bodyZh": "AgentDock 提供与其他适配器相同的个人设置界面。案例使用独立的 localStorage 键，避免和其他案例的设置混在一起。", "file": "src/main.ts", "match": "profileStorageKey: copy.profileStorageKey", "lines": 9 }
+    ],
+    "note": "Enable Memory, send an explicit ‘Remember…’ request to save one fact, and add a skill with refund keywords. Edits save automatically; then ask the assistant to draft a reply. The draft is not sent.",
+    "noteZh": "启用记忆后，在聊天中发送明确的“记住……”请求，再添加带退款关键词的 Skill。设置会自动保存；随后让助手起草回复。草稿不会发送。"
+  }
+}

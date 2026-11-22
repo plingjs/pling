@@ -562,6 +562,17 @@ export const CONTENT = [
     "routeZh": "/zh/vue/guided-tasks-for-a-real-workflow"
   },
   {
+    "id": "V3-26",
+    "section": "V3",
+    "title": "User memory and custom skills",
+    "titleZh": "用户记忆与自定义 Skill",
+    "prereq": "V3-13 / V3-17",
+    "status": "draft",
+    "release": "0.1",
+    "route": "/vue/user-memory-and-custom-skills",
+    "routeZh": "/zh/vue/user-memory-and-custom-skills"
+  },
+  {
     "id": "R-01",
     "section": "R",
     "title": "React learning path",
@@ -837,6 +848,17 @@ export const CONTENT = [
     "routeZh": "/zh/react/guided-tasks-for-a-real-workflow"
   },
   {
+    "id": "R-26",
+    "section": "R",
+    "title": "User memory and custom skills",
+    "titleZh": "用户记忆与自定义 Skill",
+    "prereq": "R-13 / R-17",
+    "status": "draft",
+    "release": "0.1",
+    "route": "/react/user-memory-and-custom-skills",
+    "routeZh": "/zh/react/user-memory-and-custom-skills"
+  },
+  {
     "id": "J-01",
     "section": "J",
     "title": "Vanilla and jQuery overview",
@@ -1002,6 +1024,17 @@ export const CONTENT = [
     "routeZh": "/zh/vanilla/guided-tasks-for-a-real-workflow"
   },
   {
+    "id": "J-16",
+    "section": "J",
+    "title": "User memory and custom skills",
+    "titleZh": "用户记忆与自定义 Skill",
+    "prereq": "J-08 / J-12",
+    "status": "draft",
+    "release": "0.1",
+    "route": "/vanilla/user-memory-and-custom-skills",
+    "routeZh": "/zh/vanilla/user-memory-and-custom-skills"
+  },
+  {
     "id": "V2-01",
     "section": "V2",
     "title": "Vue 2 support statement",
@@ -1099,6 +1132,17 @@ export const CONTENT = [
     "release": "0.1",
     "route": "/vue2/guided-tasks-for-a-real-workflow",
     "routeZh": "/zh/vue2/guided-tasks-for-a-real-workflow"
+  },
+  {
+    "id": "V2-10",
+    "section": "V2",
+    "title": "User memory and custom skills",
+    "titleZh": "用户记忆与自定义 Skill",
+    "prereq": "V2-06 / V2-07",
+    "status": "draft",
+    "release": "0.1",
+    "route": "/vue2/user-memory-and-custom-skills",
+    "routeZh": "/zh/vue2/user-memory-and-custom-skills"
   },
   {
     "id": "S-01",
@@ -2429,6 +2473,10 @@ export const EN_SIDEBAR = {
         {
           "text": "Guided tasks for a real workflow",
           "link": "/vue/guided-tasks-for-a-real-workflow"
+        },
+        {
+          "text": "User memory and custom skills",
+          "link": "/vue/user-memory-and-custom-skills"
         }
       ]
     }
@@ -2508,6 +2556,10 @@ export const EN_SIDEBAR = {
         {
           "text": "Guided tasks for a real workflow",
           "link": "/react/guided-tasks-for-a-real-workflow"
+        },
+        {
+          "text": "User memory and custom skills",
+          "link": "/react/user-memory-and-custom-skills"
         }
       ]
     },
@@ -2584,6 +2636,10 @@ export const EN_SIDEBAR = {
         {
           "text": "Guided tasks for a real workflow",
           "link": "/vanilla/guided-tasks-for-a-real-workflow"
+        },
+        {
+          "text": "User memory and custom skills",
+          "link": "/vanilla/user-memory-and-custom-skills"
         }
       ]
     },
@@ -2648,6 +2704,10 @@ export const EN_SIDEBAR = {
         {
           "text": "Guided tasks for a real workflow",
           "link": "/vue2/guided-tasks-for-a-real-workflow"
+        },
+        {
+          "text": "User memory and custom skills",
+          "link": "/vue2/user-memory-and-custom-skills"
         }
       ]
     },
@@ -3517,6 +3577,10 @@ export const ZH_SIDEBAR = {
         {
           "text": "面向真实业务流程的引导任务",
           "link": "/zh/vue/guided-tasks-for-a-real-workflow"
+        },
+        {
+          "text": "用户记忆与自定义 Skill",
+          "link": "/zh/vue/user-memory-and-custom-skills"
         }
       ]
     }
@@ -3596,6 +3660,10 @@ export const ZH_SIDEBAR = {
         {
           "text": "面向真实业务流程的引导任务",
           "link": "/zh/react/guided-tasks-for-a-real-workflow"
+        },
+        {
+          "text": "用户记忆与自定义 Skill",
+          "link": "/zh/react/user-memory-and-custom-skills"
         }
       ]
     },
@@ -3672,6 +3740,10 @@ export const ZH_SIDEBAR = {
         {
           "text": "面向真实业务流程的引导任务",
           "link": "/zh/vanilla/guided-tasks-for-a-real-workflow"
+        },
+        {
+          "text": "用户记忆与自定义 Skill",
+          "link": "/zh/vanilla/user-memory-and-custom-skills"
         }
       ]
     },
@@ -3736,6 +3808,10 @@ export const ZH_SIDEBAR = {
         {
           "text": "面向真实业务流程的引导任务",
           "link": "/zh/vue2/guided-tasks-for-a-real-workflow"
+        },
+        {
+          "text": "用户记忆与自定义 Skill",
+          "link": "/zh/vue2/user-memory-and-custom-skills"
         }
       ]
     },

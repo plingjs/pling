@@ -69,6 +69,7 @@ const agentSetupCommon = [
     "模型与运行时的局部配置。未写的字段从 `VITE_AGENT_*` 环境变量或框架默认值读取。",
   ),
   p("agent.context", "ContextOptions", "Bounds the page information included in model context, including the live clock.", "设置进入模型上下文的页面信息上限，也可配置每轮读取的实时时钟。"),
+  p("agent.personalization", "(context: AgentPersonalizationContext) => string", "Adds dynamic, application-supplied context to every model request. The context includes the current user message and safe page labels; re-read values per request and do not add undeclared business data or secrets.", "为每次模型请求追加应用提供的动态上下文。上下文包含当前用户消息与安全页面标签；每次请求重新读取，不要加入未声明的业务数据或密钥。"),
   p("agent.clock", "AgentClock", "Adds the current instant, viewer timezone, and business timezone to every model request. This is context only; business services remain authoritative for writes.", "每次模型请求都附带当前时刻、用户时区和业务时区。它只提供上下文；写入仍以业务服务校验为准。"),
   p("agent.llm", "Llm", "Injects the model call function. Use it for a test model, a server proxy, or a non-OpenAI-compatible transport.", "注入模型调用函数。可用于测试模型、服务端代理或非 OpenAI 兼容传输。"),
   p("agent.responseLocale", "string | (() => string)", "Locale used when composing the response-language instruction. A function is re-read before each model request.", "拼接回答语言约束时使用的语言。传函数时，每次模型请求前重新读取。"),
@@ -91,6 +92,7 @@ const agentSetupCommon = [
 
 const vue3AgentSetup = [
   ...agentSetupCommon,
+  p("agent.profileStorageKey", "string", "Overrides the localStorage key used by the built-in memory and custom-skills panel. Use a stable user-scoped key when a browser origin serves multiple accounts.", "覆盖内置记忆与自定义 Skill 面板使用的 localStorage 键。同一站点服务多个账号时，应使用稳定的用户隔离键。", { defaultValue: "pling:assistant-preferences:v1" }),
   p(
     "agent.modelSettings",
     'ModelSettingsSetting',
@@ -111,6 +113,10 @@ const createPlingCommon = [
   p("derive", "boolean | DeriveOptions", "Enables optional L1 derivation from native clickable elements. Disabled by default; derived actions are marked as guesses.", "开启可选的 L1 派生：从原生可点击元素推断动作。默认关闭；派生动作会标记为推断结果。", { defaultValue: "false" }),
   p("presence", "boolean | PresenceOptions", "Controls target highlighting while the agent operates the page.", "控制 agent 操作页面时的目标高亮。", { defaultValue: "true" }),
   p("revealSensitive", "boolean", "Restores sensitive-value tokens to their real values in the rendered chat only. Model requests and storage keep the tokens.", "仅在渲染层把敏感值代号还原为真值。发给模型的请求和存储中仍保留代号。", { defaultValue: "true" }),
+];
+
+const agentSetupProfile = [
+  p("profileStorageKey", "string", "Overrides the localStorage key used by the built-in memory and custom-skills panel. Use a stable user-scoped key when a browser origin serves multiple accounts.", "覆盖内置记忆与自定义 Skill 面板使用的 localStorage 键。同一站点服务多个账号时，应使用稳定的用户隔离键。", { defaultValue: "pling:assistant-preferences:v1" }),
 ];
 
 const vue3CreateRows = [
@@ -688,9 +694,9 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
   AgentSetup: {
     parameters: {
       vue3: [...withoutAgentPrefix(vue3AgentSetup)],
-      react: withoutAgentPrefix(agentSetupCommon),
-      vue2: withoutAgentPrefix(agentSetupCommon),
-      vanilla: withoutAgentPrefix(agentSetupCommon),
+      react: [...withoutAgentPrefix(agentSetupCommon), ...agentSetupProfile],
+      vue2: [...withoutAgentPrefix(agentSetupCommon), ...agentSetupProfile],
+      vanilla: [...withoutAgentPrefix(agentSetupCommon), ...agentSetupProfile],
     },
     examples: {
       vue3: [ex("Application-level assistant setup", "应用级助手接线", `const pling = createPling({\n  agent: {\n    config: { limits: { maxTurns: 12 } },\n    trace: true,\n    gate: () => true,\n    modelSettings: { mode: "byok", persist: "session" },\n  },\n});`)],
@@ -834,11 +840,170 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
       core: [
         p("config", "AgentConfig", "Fully resolved model and runtime configuration.", "已经解析完成的模型与运行时配置。", { required: true }),
         p("registry", "Registry", "Page capability registry. Omit it for a chat-only runtime.", "页面能力注册表。纯聊天运行时可省略。"),
-        ...withoutAgentPrefix(agentSetupCommon.filter((row) => row.name !== "agent.config")),
+        p("personalization", "(context: AgentPersonalizationContext) => string", "Adds application-supplied context to each model request. Re-read values per request; do not include undeclared page data or secrets.", "为每次模型请求追加应用提供的上下文。每次请求重新读取；不要加入未声明的页面数据或密钥。"),
+        ...withoutAgentPrefix(agentSetupCommon.filter((row) => row.name !== "agent.config" && row.name !== "agent.personalization")),
       ],
     },
     examples: {
       core: [ex("Create a page-operating runtime", "创建可操作页面的运行时", `const runtime = createAgentRuntime({\n  config: resolveAgentConfig({ config: { model: "gpt-4.1-mini" } }),\n  registry: pling.registry,\n  hooks,\n  trace: true,\n});`)],
+    },
+  },
+
+  AgentPersonalizationContext: {
+    parameters: {
+      core: [
+        p("userMessage", "string", "The current user request. Use it to select request-specific context, not to infer permission.", "当前用户请求。可用于选择本轮上下文，不代表获得额外权限。", { required: true }),
+        p("pageText", "string", "Page title/path, active regions, action descriptions, and task titles. It excludes record values and full application stores.", "页面标题/路径、活动区域、动作说明和任务标题；不含记录值或完整应用 store。", { required: true }),
+      ],
+    },
+    examples: {
+      core: [ex("Add account context without exposing the store", "不暴露 store，只追加账户上下文", `personalization: ({ userMessage, pageText }) =>
+  "当前请求：" + userMessage + "\\n页面：" + pageText + "\\n账户偏好：" + getPreference()`)],
+    },
+  },
+
+  AgentPreferences: {
+    parameters: {
+      core: [
+        p("version", "1", "Schema version used to normalize stored preferences.", "用于规范化已存偏好的数据结构版本。", { required: true }),
+        p("memory.enabled", "boolean", "Whether the editable memory note is included in each model request.", "是否把可编辑的记忆内容加入每次模型请求。", { required: true, defaultValue: "false" }),
+        p("memory.content", "string", "User-authored context, limited to 2,000 characters by the built-in storage helper.", "用户自己编写的背景信息；内置存储辅助函数限制为 2,000 个字符。", { required: true }),
+        p("memory.autoCapture", "boolean", "Automatically saves safe, explicit remember requests while memory is enabled. Defaults to true; ordinary chat is never captured.", "记忆开启时，自动保存安全且明确提出的“记住”请求。默认 `true`；普通聊天不会被收录。", { defaultValue: "true" }),
+        p("skills", "AgentPreferenceSkill[]", "Up to eight user-authored plain-text skills.", "最多八条用户编写的纯文本 Skill。", { required: true }),
+      ],
+    },
+    examples: {
+      core: [ex("Enable a browser-local memory", "启用浏览器本地记忆", `const check = detectLocalStorage();\nconst saved = readAgentPreferences(check.storage);\nconst next = {\n  ...saved,\n  memory: { enabled: true, content: "Prefer concise answers." },\n};\nwriteAgentPreferences(next, check.storage);`)],
+    },
+  },
+
+  AgentPreferenceSkill: {
+    parameters: {
+      core: [
+        p("id", "string", "Stable identifier within the saved preference list.", "偏好列表中的稳定标识。", { required: true }),
+        p("name", "string", "Display name, limited to 80 characters by the built-in storage helper.", "显示名称；内置存储辅助函数限制为 80 个字符。", { required: true }),
+        p("instructions", "string", "Plain-text guidance, limited to 2,000 characters; it does not add tools or permissions.", "纯文本操作指导，限制为 2,000 个字符；不会增加工具或权限。", { required: true }),
+        p("enabled", "boolean", "Only enabled skills are included in model context.", "只有启用的 Skill 才会加入模型上下文。", { required: true }),
+        p("always", "boolean", "Include on every request when true. New skills default to matched-only; old saved skills without this field normalize to true.", "为 `true` 时每次请求都加入。新建 Skill 默认按相关度匹配；旧数据缺少此字段时按 `true` 兼容。", { defaultValue: "false for new skills; true for legacy data" }),
+        p("keywords", "string[]", "Optional terms matched locally against the current request and safe page labels. Matching does not call a model.", "可选匹配词，在本地与当前请求及安全页面标签匹配，不会为匹配额外调用模型。"),
+      ],
+    },
+    examples: {
+      core: [ex("Define a custom skill", "定义自定义 Skill", `const skill: AgentPreferenceSkill = {\n  id: "schedule-prep",\n  name: "Prepare a class schedule",\n  instructions: "Check teacher availability before suggesting a time.",\n  enabled: true,\n};`)],
+    },
+  },
+
+  LocalStorageCheck: {
+    parameters: {
+      core: [
+        p("supported", "boolean", "True only when localStorage can be accessed, written, read, and cleaned up.", "只有在 localStorage 可访问、可写入、可读取并可清理时才为 true。", { required: true }),
+        p("storage", "Storage | null", "The tested Storage object, or null when access is blocked.", "已经完成探测的 Storage 对象；无法访问时为 null。", { required: true }),
+      ],
+    },
+    examples: {
+      core: [ex("Check storage before rendering a settings form", "渲染设置表单前检查存储", `const { supported, storage } = detectLocalStorage();\nif (supported) {\n  const preferences = readAgentPreferences(storage);\n}`)],
+    },
+  },
+
+  AgentPreferencesMatchContext: {
+    parameters: {
+      core: [
+        p("userMessage", "string", "Current user request used for local skill matching.", "用于本地匹配 Skill 的当前用户请求。"),
+        p("pageText", "string", "Safe labels such as page title/path, active regions, action descriptions, and task titles. Do not pass records or full store state.", "页面标题/路径、活动区域、动作说明、任务标题等安全标签；不要传业务记录或完整 store。"),
+      ],
+    },
+    examples: {
+      core: [ex("Select skills from request and page labels", "按请求和页面标签筛选 Skill", `renderAgentPreferencesContext(preferences, {
+  userMessage: "帮我安排下周课程",
+  pageText: "课程管理 / 排课 / 授课老师",
+});`)],
+    },
+  },
+
+  ExplicitMemoryRequest: {
+    parameters: {
+      core: [
+        p("text", "string", "The extracted fact, capped at 2,000 characters.", "提取出的事实，最多 2,000 个字符。", { required: true }),
+        p("unsafe", "boolean", "True when the text looks like credentials, phone-like numeric data, or an email address; unsafe facts must not be saved.", "文本疑似包含凭据、手机号样式的数字或邮箱时为 `true`；这类内容不得保存。", { required: true }),
+      ],
+    },
+    examples: {
+      core: [ex("Handle only explicit requests", "只处理明确提出的请求", `const request = explicitMemoryRequest(userMessage);
+if (request?.unsafe) explainThatItWasNotSaved();`) ],
+    },
+  },
+
+  agentPreferencesStorageKey: {
+    parameters: { core: [] },
+    examples: {
+      core: [ex("Use the default key", "使用默认键", `const key = AGENT_PREFERENCES_STORAGE_KEY;`)],
+    },
+  },
+
+  detectLocalStorage: {
+    parameters: { core: [] },
+    examples: {
+      core: [ex("Probe localStorage", "探测 localStorage", `const result = detectLocalStorage();\nif (!result.supported) showStorageUnavailableMessage();`)],
+    },
+  },
+
+  readAgentPreferences: {
+    parameters: {
+      core: [
+        p("storage", "Storage | null", "Storage returned by detectLocalStorage(); null returns safe defaults.", "由 detectLocalStorage 返回的存储对象；传 null 时返回安全默认值。", { required: true }),
+        p("key", "string", "Storage key. Defaults to AGENT_PREFERENCES_STORAGE_KEY.", "存储键。默认使用 AGENT_PREFERENCES_STORAGE_KEY。", { defaultValue: "pling:assistant-preferences:v1" }),
+      ],
+    },
+    examples: {
+      core: [ex("Read account-scoped preferences", "读取按账户隔离的偏好", `const check = detectLocalStorage();\nconst preferences = readAgentPreferences(\n  check.storage,\n  \`pling:assistant-preferences:\${account.id}\`,\n);`)],
+    },
+  },
+
+  writeAgentPreferences: {
+    parameters: {
+      core: [
+        p("preferences", "AgentPreferences", "Preferences to normalize and save.", "需要规范化并保存的偏好。", { required: true }),
+        p("storage", "Storage | null", "Storage returned by detectLocalStorage(); null returns false.", "由 detectLocalStorage 返回的存储对象；传 null 时返回 false。", { required: true }),
+        p("key", "string", "Storage key. Defaults to AGENT_PREFERENCES_STORAGE_KEY.", "存储键。默认使用 AGENT_PREFERENCES_STORAGE_KEY。", { defaultValue: "pling:assistant-preferences:v1" }),
+      ],
+    },
+    examples: {
+      core: [ex("Save preferences and handle quota errors", "保存偏好并处理配额错误", `const saved = writeAgentPreferences(preferences, storage);\nif (!saved) showSaveError();`)],
+    },
+  },
+
+  renderAgentPreferencesContext: {
+    parameters: {
+      core: [
+        p("preferences", "AgentPreferences", "Preferences to render. Disabled memory and skills are omitted.", "需要转换为上下文的偏好。未启用的记忆与 Skill 会被忽略。", { required: true }),
+        p("context", "AgentPreferencesMatchContext", "Current request and safe page labels for local skill matching. Skills marked always=true bypass matching. At most three skills are included.", "当前请求与安全页面标签，用于本地匹配 Skill。`always=true` 的 Skill 不参与筛选；每次最多加入 3 条。"),
+      ],
+    },
+    examples: {
+      core: [ex("Build user context for a custom runtime", "为自定义运行时构造用户上下文", `const personalization = () =>\n  renderAgentPreferencesContext(preferences);\n\nconst runtime = createAgentRuntime({ config, personalization });`)],
+    },
+  },
+
+  explicitMemoryRequest: {
+    parameters: {
+      core: [p("text", "string", "User message to inspect. Only a leading explicit “remember” phrase is recognized.", "要检查的用户消息。只识别以明确“记住”指令开头的内容。", { required: true })],
+    },
+    examples: {
+      core: [ex("Recognize a deliberate memory request", "识别用户明确提出的记忆请求", `const request = explicitMemoryRequest("记住我偏好简洁回答");
+if (request) saveIfEnabled(request);`) ],
+    },
+  },
+
+  rememberExplicitRequest: {
+    parameters: {
+      core: [
+        p("preferences", "AgentPreferences", "Current preferences. The function returns the same object when memory or auto-capture is off, the request is unsafe, duplicated, or the memory limit would be exceeded.", "当前偏好。记忆或自动保存未开启、请求不安全、内容重复或超出记忆上限时，原样返回同一对象。", { required: true }),
+        p("request", "ExplicitMemoryRequest", "Result from explicitMemoryRequest().", "由 `explicitMemoryRequest()` 返回的请求对象。", { required: true }),
+      ],
+    },
+    examples: {
+      core: [ex("Apply a safe explicit memory request", "保存安全的明确记忆请求", `const request = explicitMemoryRequest(message);
+const next = request ? rememberExplicitRequest(preferences, request) : preferences;`) ],
     },
   },
 
@@ -974,8 +1139,10 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
       vue3: [
         p("title", "string", "Assistant title. Defaults to the localized catalog value.", "助手标题。默认使用当前语言的文案。"),
         p("placeholder", "string", "Composer placeholder.", "输入框占位文案。"),
-        p("emptyHint", "string", "Message shown before the first turn.", "首次对话前显示的空状态提示。"),
-        p("quick", "readonly string[]", "Suggested prompts that remain available between runs.", "推荐指令；每次运行结束后仍可继续使用。", { defaultValue: "[]" }),
+        p("greeting", "string", "Configurable welcome message shown while the conversation is empty.", "对话为空时显示的自定义欢迎语。"),
+        p("emptyHint", "string", "Deprecated alias for greeting, retained for compatibility.", "`greeting` 的弃用兼容别名。"),
+        p("quick", "readonly QuickTaskItem[]", "Suggested actions. Strings are shorthand; structured items separate the short label, full prompt, and optional description. The empty state shows at most three.", "推荐操作。字符串是简写；结构化项可分别设置短标题、完整提示词和可选说明。空会话最多展示三项。", { defaultValue: "[]" }),
+        p("showActivity", "boolean", "Shows the Activity tab. Set false to hide its entry without disabling events or audit callbacks.", "是否显示“运行”页签。设为 `false` 只隐藏入口，不停用事件与审计回调。", { defaultValue: "true" }),
         p("speakers", "boolean", "Shows a speaker header with name and time above each chat message.", "在每条聊天消息上方显示说话人与时间。", { defaultValue: "true" }),
         p("taskPlacement", '"inline" | "pinned" | "none"', "Keeps the active task above the transcript, in the message flow, or hidden when the host owns all guidance.", "把当前任务固定在滚动消息区上方、放进消息流，或隐藏起来交给宿主自行呈现。", { defaultValue: '"pinned"' }),
         p("defaultOpen", "boolean", "Whether the surface starts open.", "界面是否默认展开。", { defaultValue: "false" }),
@@ -1005,8 +1172,10 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
         p("className", "string", "Extra class for the outer shell, commonly used for page-grid sizing.", "外层容器的附加 class，常用于页面网格布局。"),
         p("title", "string", "Assistant title. Defaults to the localized catalog value.", "助手标题。默认使用当前语言的文案。"),
         p("placeholder", "string", "Composer placeholder.", "输入框占位文案。"),
-        p("emptyHint", "string", "Message shown before the first turn.", "首次对话前显示的空状态提示。"),
-        p("quick", "readonly string[]", "Suggested prompts that remain available between runs.", "推荐指令；每次运行结束后仍可继续使用。", { defaultValue: "[]" }),
+        p("greeting", "string", "Configurable welcome message shown while the conversation is empty.", "对话为空时显示的自定义欢迎语。"),
+        p("emptyHint", "string", "Deprecated alias for greeting, retained for compatibility.", "`greeting` 的弃用兼容别名。"),
+        p("quick", "readonly QuickTaskItem[]", "Suggested actions. Strings are shorthand; structured items separate the short label, full prompt, and optional description. The empty state shows at most three.", "推荐操作。字符串是简写；结构化项可分别设置短标题、完整提示词和可选说明。空会话最多展示三项。", { defaultValue: "[]" }),
+        p("showActivity", "boolean", "Shows the Activity tab. Set false to hide its entry without disabling events or audit callbacks.", "是否显示“运行”页签。设为 `false` 只隐藏入口，不停用事件与审计回调。", { defaultValue: "true" }),
         p("defaultOpen", "boolean", "Whether the surface starts open.", "界面是否默认展开。", { defaultValue: "false" }),
         p("config", "AgentConfigOverrides", "Overrides model and runtime settings for this surface only.", "只覆盖当前界面的模型与运行时设置。"),
         p("llm", "Llm", "Injected model function for this surface. Overrides application-level agent.llm.", "当前界面使用的模型函数，覆盖应用级 `agent.llm`。"),
@@ -1041,9 +1210,11 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
       vue3: [
         p("title", "string", "Assistant title.", "助手标题。"),
         p("placeholder", "string", "Composer placeholder.", "输入框占位文案。"),
-        p("emptyHint", "string", "Empty-state copy.", "空状态文案。"),
+        p("greeting", "string", "Welcome copy shown while the conversation is empty.", "对话为空时显示的欢迎语。"),
+        p("emptyHint", "string", "Deprecated compatibility alias for greeting.", "`greeting` 的弃用兼容别名。"),
+        p("showActivity", "boolean", "Shows the Activity tab without disabling session events or audit callbacks.", "是否显示“运行”页签，不会停用会话事件或审计回调。", { defaultValue: "true" }),
         p("speakers", "boolean", "Shows a speaker header with name and time above each chat message.", "在每条聊天消息上方显示说话人与时间。", { defaultValue: "true" }),
-        p("quick", "readonly string[]", "Suggested prompts.", "推荐指令。", { defaultValue: "[]" }),
+        p("quick", "readonly QuickTaskItem[]", "Suggested actions; structured items separate label, full prompt, and optional description.", "推荐操作；结构化项分别设置短标题、完整提示词和可选说明。", { defaultValue: "[]" }),
         p("config", "AgentConfigOverrides", "Surface-level model overrides.", "当前界面的模型覆盖。"),
         p("llm", "Llm", "Injected model function.", "注入的模型函数。"),
         p("hooks", "HookRegistry", "Surface-level tool hooks.", "当前界面的工具钩子。"),
@@ -1073,8 +1244,10 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
         p("className", "string", "Extra class for the grid surface.", "内联网格界面的附加 class。"),
         p("title", "string", "Assistant title.", "助手标题。"),
         p("placeholder", "string", "Composer placeholder.", "输入框占位文案。"),
-        p("emptyHint", "string", "Empty-state copy.", "空状态文案。"),
-        p("quick", "readonly string[]", "Suggested prompts.", "推荐指令。"),
+        p("greeting", "string", "Welcome copy shown while the conversation is empty.", "对话为空时显示的欢迎语。"),
+        p("emptyHint", "string", "Deprecated compatibility alias for greeting.", "`greeting` 的弃用兼容别名。"),
+        p("showActivity", "boolean", "Shows the Activity tab without disabling session events or audit callbacks.", "是否显示“运行”页签，不会停用会话事件或审计回调。", { defaultValue: "true" }),
+        p("quick", "readonly QuickTaskItem[]", "Suggested actions; structured items separate label, full prompt, and optional description.", "推荐操作；结构化项分别设置短标题、完整提示词和可选说明。"),
         p("config", "AgentConfigOverrides", "Surface-level model overrides.", "当前界面的模型覆盖。"),
         p("llm", "Llm", "Injected model function.", "注入的模型函数。"),
         p("hooks", "HookRegistry", "Surface-level tool hooks.", "当前界面的工具钩子。"),
@@ -1102,7 +1275,8 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
         p("pending", "PendingApproval | null", "Current approval request.", "当前确认请求。", { defaultValue: "null" }),
         p("pendingHandoff", "PendingHandoff | null", "Current human-handoff request.", "当前人工接力请求。"),
         p("placeholder", "string", "Composer placeholder.", "输入框占位文案。"),
-        p("emptyHint", "string", "Empty-state copy.", "空状态文案。"),
+        p("greeting", "string", "Welcome copy shown while the conversation is empty.", "对话为空时显示的欢迎语。"),
+        p("emptyHint", "string", "Deprecated compatibility alias for greeting.", "`greeting` 的弃用兼容别名。"),
         p("speakers", "boolean", "Shows a speaker header with name and time above each chat message.", "在每条聊天消息上方显示说话人与时间。", { defaultValue: "true" }),
         p("tools", "boolean", "Includes raw tool-call lines in the transcript.", "在对话中显示原始工具调用行。", { defaultValue: "false" }),
         p("reveal", "(text: string) => string", "Render-only text transform, commonly used to reveal sensitive tokens.", "仅用于渲染的文本转换，常用于还原敏感值代号。"),
@@ -1126,7 +1300,8 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
         p("pending", "PendingApproval | null", "Current approval request.", "当前确认请求。", { defaultValue: "null" }),
         p("pendingHandoff", "PendingHandoff | null", "Current human-handoff request.", "当前人工接力请求。"),
         p("placeholder", "string", "Composer placeholder.", "输入框占位文案。"),
-        p("emptyHint", "string", "Empty-state copy.", "空状态文案。"),
+        p("greeting", "string", "Welcome copy shown while the conversation is empty.", "对话为空时显示的欢迎语。"),
+        p("emptyHint", "string", "Deprecated compatibility alias for greeting.", "`greeting` 的弃用兼容别名。"),
         p("speakers", "boolean", "Shows a speaker header with name and time above each chat message.", "在每条聊天消息上方显示说话人与时间。", { defaultValue: "true" }),
         p("showHeader", "boolean", "Keeps the standalone title and running header. Workspace shells hide it because the shell owns navigation.", "保留独立对话的标题与运行状态栏。工作台外壳自行管理导航时可隐藏。", { defaultValue: "true" }),
         p("multiline", "boolean", "Renders a two-line auto-growing textarea. Set it to false only for a space-constrained host.", "渲染两行起步、自动增高的文本域。只有在宿主空间非常紧张时才设为 `false`。", { defaultValue: "true" }),
@@ -1186,8 +1361,10 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
       all: [
         p("title", "string", "Assistant title.", "助手标题。"),
         p("placeholder", "string", "Composer placeholder.", "输入框占位文案。"),
-        p("emptyHint", "string", "Empty-state copy.", "空状态文案。"),
-        p("quick", "readonly string[]", "Suggested prompts.", "推荐指令。"),
+        p("greeting", "string", "Welcome copy shown while the conversation is empty.", "对话为空时显示的欢迎语。"),
+        p("emptyHint", "string", "Deprecated compatibility alias for greeting.", "`greeting` 的弃用兼容别名。"),
+        p("quick", "readonly QuickTaskItem[]", "Suggested actions; structured items separate label, prompt, and description.", "推荐操作；结构化项分别设置标题、提示词和说明。"),
+        p("showActivity", "boolean", "Shows the Activity tab. Hiding it does not disable event or audit callbacks.", "是否显示“运行”页签；隐藏后事件和审计回调仍会运行。", { defaultValue: "true" }),
         p("defaultOpen", "boolean", "Whether the dock starts open.", "浮窗是否默认展开。", { defaultValue: "false" }),
         p("config", "AgentConfigOverrides", "Dock-level model overrides.", "浮窗级模型覆盖。"),
         p("llm", "Llm", "Injected model function.", "注入的模型函数。"),

@@ -15,6 +15,8 @@ locale: en
 
 The page models an ordinary studio admin: course catalogue, course details and editing, teacher records, group and private scheduling, student lookup, bookings, and membership cards. These screens, forms, validation rules, and mock business API exist without Pling. Switch to **Baseline** to inspect that version.
 
+Open **Students** to see the seeded student list. Select a student to view their profile, membership-card balances and validity, group-class bookings, and private-lesson bookings. Matching names remain separate profiles, and phone numbers are masked in the list.
+
 This is a local simulation, not a connection to the real Icegrass service. The API uses `setTimeout` and `localStorage`.
 
 ## What Pling adds
@@ -46,5 +48,6 @@ Use `?lang=zh` for the Chinese UI. Model calls go through the server-side exampl
 - `examples/demos/bingcao-merchant-workflows-vue3/src/domain/mock-api.ts` — mock business rules and persistence.
 - `examples/demos/bingcao-merchant-workflows-vue3/src/domain/calendar.ts` — shop-timezone date calculations.
 - `examples/demos/bingcao-merchant-workflows-vue3/demo/main.ts` — Pling initialization and the business timezone.
+- `examples/demos/bingcao-merchant-workflows-vue3/demo/locale.ts` — English and Chinese UI copy and language selection.
 
 The preview above includes the complete source and highlights these integration points.

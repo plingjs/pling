@@ -81,6 +81,7 @@ Browse the public documentation by subject. If this is your first visit, start w
 - [Exposing selected capabilities to external agents](/vue/exposing-selected-capabilities-to-external-agents)
 - [Nuxt and SSR](/vue/nuxt-and-ssr)
 - [Guided tasks for a real workflow](/vue/guided-tasks-for-a-real-workflow)
+- [User memory and custom skills](/vue/user-memory-and-custom-skills)
 
 ## React
 
@@ -109,6 +110,7 @@ Browse the public documentation by subject. If this is your first visit, start w
 - [Exposing selected capabilities to external agents](/react/exposing-selected-capabilities-to-external-agents)
 - [Next.js and SSR](/react/next-js-and-ssr)
 - [Guided tasks for a real workflow](/react/guided-tasks-for-a-real-workflow)
+- [User memory and custom skills](/react/user-memory-and-custom-skills)
 
 ## Vanilla / jQuery
 
@@ -127,6 +129,7 @@ Browse the public documentation by subject. If this is your first visit, start w
 - [Add Pling to an existing jQuery app](/vanilla/add-pling-to-an-existing-jquery-app)
 - [Expose selected capabilities to external agents](/vanilla/expose-selected-capabilities-to-external-agents)
 - [Guided tasks for a real workflow](/vanilla/guided-tasks-for-a-real-workflow)
+- [User memory and custom skills](/vanilla/user-memory-and-custom-skills)
 
 ## Vue 2 Legacy
 
@@ -139,6 +142,7 @@ Browse the public documentation by subject. If this is your first visit, start w
 - [Test and deploy a Vue 2 app](/vue2/test-and-deploy-a-vue-2-app)
 - [Migrating from Vue 2 to Vue 3](/vue2/migrating-from-vue-2-to-vue-3)
 - [Guided tasks for a real workflow](/vue2/guided-tasks-for-a-real-workflow)
+- [User memory and custom skills](/vue2/user-memory-and-custom-skills)
 
 ## Agent Surface
 

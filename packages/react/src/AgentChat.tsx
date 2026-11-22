@@ -22,6 +22,8 @@ export interface AgentChatProps {
   pending?: PendingApproval | null;
   pendingHandoff?: PendingHandoff | null;
   placeholder?: string;
+  greeting?: string;
+  /** @deprecated Use `greeting`. */
   emptyHint?: string;
   /** Show the "me / Pling + time" labels above messages. */
   speakers?: boolean;
@@ -68,6 +70,7 @@ export function AgentChat({
   pending = null,
   pendingHandoff = null,
   placeholder,
+  greeting,
   emptyHint,
   speakers = true,
   showHeader = true,
@@ -92,7 +95,7 @@ export function AgentChat({
   const t = ui?.t ?? STANDALONE_CHAT_UI.t;
   const titleText = title ?? t("chat.title");
   const placeholderText = placeholder ?? t("chat.placeholder");
-  const emptyText = emptyHint ?? t("chat.empty");
+  const emptyText = greeting ?? emptyHint ?? t("chat.empty");
   const [draft, setDraft] = useState("");
   const transcriptRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
@@ -207,7 +210,7 @@ export function AgentChat({
             <p className="pling-chat__empty">{emptyText}</p>
             {quickItems.length ? (
               <div className="pling-chat__quick pling-dock__quick">
-                {quickItems.map((item, index) => (
+                {quickItems.slice(0, 3).map((item, index) => (
                   <button
                     key={`${item.prompt}:${index}`}
                     type="button"
@@ -215,7 +218,8 @@ export function AgentChat({
                     title={item.description}
                     onClick={() => onQuick?.(item.prompt)}
                   >
-                    {item.label}
+                    <strong>{item.label}</strong>
+                    {item.description ? <small>{item.description}</small> : null}
                   </button>
                 ))}
               </div>
@@ -397,4 +401,3 @@ export function AgentChat({
     </section>
   );
 }
-

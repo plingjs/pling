@@ -16,9 +16,9 @@ This page covers public APIs in `@plingjs/core`, `@plingjs/agent`, `@plingjs/dom
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/core` | — | `0.1.0-alpha.10` |
+| `@plingjs/core` | — | `0.1.0-alpha.11` |
 
-The current package version is `0.1.0-alpha.10`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0-alpha.11`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
 ## Minimal example
 
@@ -462,6 +462,19 @@ Model configuration, sessions, approval and handoff, hooks, tracing, and shared 
 | API | Kind | Reference |
 | --- | --- | --- |
 | [AgentRuntimeOptions](#api-agentruntimeoptions) | Type | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [AgentPersonalizationContext](#api-agentpersonalizationcontext) | Interface | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [AgentPreferences](#api-agentpreferences) | Interface | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [AgentPreferenceSkill](#api-agentpreferenceskill) | Interface | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [AgentPreferencesMatchContext](#api-agentpreferencesmatchcontext) | Interface | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [ExplicitMemoryRequest](#api-explicitmemoryrequest) | Interface | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [LocalStorageCheck](#api-localstoragecheck) | Interface | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [AGENT_PREFERENCES_STORAGE_KEY](#api-agent-preferences-storage-key) | Type | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [detectLocalStorage](#api-detectlocalstorage) | Function | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [readAgentPreferences](#api-readagentpreferences) | Function | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [writeAgentPreferences](#api-writeagentpreferences) | Function | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [renderAgentPreferencesContext](#api-renderagentpreferencescontext) | Function | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [explicitMemoryRequest](#api-explicitmemoryrequest-function) | Function | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [rememberExplicitRequest](#api-rememberexplicitrequest) | Function | [Reference](/reference/agent-runtime-sessions-context-limits) |
 | [AgentClock](#api-agentclock) | Type | [Reference](/reference/agent-runtime-sessions-context-limits) |
 | [ContextOptions](#api-contextoptions) | Type | [Reference](/reference/agent-runtime-sessions-context-limits) |
 | [AgentConfigOverrides](#api-agentconfigoverrides) | Type | [Reference](/reference/agent-runtime-sessions-context-limits) |
@@ -475,7 +488,7 @@ Model configuration, sessions, approval and handoff, hooks, tracing, and shared 
 
 ### `AgentRuntimeOptions`
 
-The runtime contract behind AgentSetup: config, registry, model, events, hooks, gates, trace, and continuity.
+The runtime contract behind AgentSetup: config, registry, model, dynamic personalization, events, hooks, gates, trace, and continuity.
 
 **Imports**
 
@@ -490,6 +503,7 @@ interface AgentRuntimeOptions {
   registry?: Registry;
   taskCatalog?: TaskCatalog;
   context?: ContextOptions;
+  personalization?: (context: AgentPersonalizationContext) => string;
   clock?: AgentClock;
   llm?: Llm;
   responseLocale?: string | (() => string);
@@ -517,6 +531,7 @@ interface AgentRuntimeOptions {
 | --- | --- | --- | --- | --- |
 | `config` | `AgentConfig` | Yes | — | Fully resolved model and runtime configuration. |
 | `registry` | `Registry` | No | — | Page capability registry. Omit it for a chat-only runtime. |
+| `personalization` | `(context: AgentPersonalizationContext) => string` | No | — | Adds application-supplied context to each model request. Re-read values per request; do not include undeclared page data or secrets. |
 | `context` | `ContextOptions` | No | — | Bounds the page information included in model context, including the live clock. |
 | `clock` | `AgentClock` | No | — | Adds the current instant, viewer timezone, and business timezone to every model request. This is context only; business services remain authoritative for writes. |
 | `llm` | `Llm` | No | — | Injects the model call function. Use it for a test model, a server proxy, or a non-OpenAI-compatible transport. |
@@ -546,6 +561,515 @@ const runtime = createAgentRuntime({
   hooks,
   trace: true,
 });
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpersonalizationcontext"></a>
+
+### `AgentPersonalizationContext`
+
+Safe per-request context passed to application personalization callbacks.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+interface AgentPersonalizationContext {
+  userMessage: string;
+  pageText: string;
+}
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `userMessage` | `string` | Yes | — | The current user request. Use it to select request-specific context, not to infer permission. |
+| `pageText` | `string` | Yes | — | Page title/path, active regions, action descriptions, and task titles. It excludes record values and full application stores. |
+
+**Example 1 · Add account context without exposing the store**
+
+```ts
+personalization: ({ userMessage, pageText }) =>
+  "当前请求：" + userMessage + "\n页面：" + pageText + "\n账户偏好：" + getPreference()
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpreferences"></a>
+
+### `AgentPreferences`
+
+Versioned browser-local memory and custom-skill settings used by the built-in profile panel.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+interface AgentPreferences {
+  version: 1;
+  memory: { enabled: boolean; content: string; autoCapture?: boolean };
+  skills: AgentPreferenceSkill[];
+}
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `version` | `1` | Yes | — | Schema version used to normalize stored preferences. |
+| `memory.enabled` | `boolean` | Yes | `false` | Whether the editable memory note is included in each model request. |
+| `memory.content` | `string` | Yes | — | User-authored context, limited to 2,000 characters by the built-in storage helper. |
+| `memory.autoCapture` | `boolean` | No | `true` | Automatically saves safe, explicit remember requests while memory is enabled. Defaults to true; ordinary chat is never captured. |
+| `skills` | `AgentPreferenceSkill[]` | Yes | — | Up to eight user-authored plain-text skills. |
+
+**Example 1 · Enable a browser-local memory**
+
+```ts
+const check = detectLocalStorage();
+const saved = readAgentPreferences(check.storage);
+const next = {
+  ...saved,
+  memory: { enabled: true, content: "Prefer concise answers." },
+};
+writeAgentPreferences(next, check.storage);
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpreferenceskill"></a>
+
+### `AgentPreferenceSkill`
+
+A user-authored plain-text instruction that does not add tools or permissions.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+interface AgentPreferenceSkill {
+  id: string;
+  name: string;
+  instructions: string;
+  enabled: boolean;
+  always?: boolean;
+  keywords?: string[];
+}
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `string` | Yes | — | Stable identifier within the saved preference list. |
+| `name` | `string` | Yes | — | Display name, limited to 80 characters by the built-in storage helper. |
+| `instructions` | `string` | Yes | — | Plain-text guidance, limited to 2,000 characters; it does not add tools or permissions. |
+| `enabled` | `boolean` | Yes | — | Only enabled skills are included in model context. |
+| `always` | `boolean` | No | `false for new skills; true for legacy data` | Include on every request when true. New skills default to matched-only; old saved skills without this field normalize to true. |
+| `keywords` | `string[]` | No | — | Optional terms matched locally against the current request and safe page labels. Matching does not call a model. |
+
+**Example 1 · Define a custom skill**
+
+```ts
+const skill: AgentPreferenceSkill = {
+  id: "schedule-prep",
+  name: "Prepare a class schedule",
+  instructions: "Check teacher availability before suggesting a time.",
+  enabled: true,
+};
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpreferencesmatchcontext"></a>
+
+### `AgentPreferencesMatchContext`
+
+Current request and safe page labels used for local custom-skill matching.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+interface AgentPreferencesMatchContext {
+  userMessage?: string;
+  pageText?: string;
+}
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `userMessage` | `string` | No | — | Current user request used for local skill matching. |
+| `pageText` | `string` | No | — | Safe labels such as page title/path, active regions, action descriptions, and task titles. Do not pass records or full store state. |
+
+**Example 1 · Select skills from request and page labels**
+
+```ts
+renderAgentPreferencesContext(preferences, {
+  userMessage: "帮我安排下周课程",
+  pageText: "课程管理 / 排课 / 授课老师",
+});
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-explicitmemoryrequest"></a>
+
+### `ExplicitMemoryRequest`
+
+A user-explicit memory request with a sensitive-data classification result.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+interface ExplicitMemoryRequest {
+  text: string;
+  unsafe: boolean;
+}
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `text` | `string` | Yes | — | The extracted fact, capped at 2,000 characters. |
+| `unsafe` | `boolean` | Yes | — | True when the text looks like credentials, phone-like numeric data, or an email address; unsafe facts must not be saved. |
+
+**Example 1 · Handle only explicit requests**
+
+```ts
+const request = explicitMemoryRequest(userMessage);
+if (request?.unsafe) explainThatItWasNotSaved();
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-localstoragecheck"></a>
+
+### `LocalStorageCheck`
+
+The result of probing browser localStorage access before use.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+interface LocalStorageCheck {
+  supported: boolean;
+  storage: Storage | null;
+}
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `supported` | `boolean` | Yes | — | True only when localStorage can be accessed, written, read, and cleaned up. |
+| `storage` | `Storage \| null` | Yes | — | The tested Storage object, or null when access is blocked. |
+
+**Example 1 · Check storage before rendering a settings form**
+
+```ts
+const { supported, storage } = detectLocalStorage();
+if (supported) {
+  const preferences = readAgentPreferences(storage);
+}
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agent-preferences-storage-key"></a>
+
+### `AGENT_PREFERENCES_STORAGE_KEY`
+
+Default versioned key used for browser-local assistant preferences.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+const AGENT_PREFERENCES_STORAGE_KEY = "pling:assistant-preferences:v1"
+```
+
+**Parameters**
+
+None.
+
+**Example 1 · Use the default key**
+
+```ts
+const key = AGENT_PREFERENCES_STORAGE_KEY;
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-detectlocalstorage"></a>
+
+### `detectLocalStorage`
+
+Probes localStorage read, write, and removal access without allowing browser privacy errors to escape.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+detectLocalStorage(): LocalStorageCheck
+```
+
+**Parameters**
+
+None.
+
+**Example 1 · Probe localStorage**
+
+```ts
+const result = detectLocalStorage();
+if (!result.supported) showStorageUnavailableMessage();
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-readagentpreferences"></a>
+
+### `readAgentPreferences`
+
+Reads and normalizes saved preferences; malformed or inaccessible data returns safe defaults.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+readAgentPreferences(storage: Storage | null, key?: string): AgentPreferences
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `storage` | `Storage \| null` | Yes | — | Storage returned by detectLocalStorage(); null returns safe defaults. |
+| `key` | `string` | No | `pling:assistant-preferences:v1` | Storage key. Defaults to AGENT_PREFERENCES_STORAGE_KEY. |
+
+**Example 1 · Read account-scoped preferences**
+
+```ts
+const check = detectLocalStorage();
+const preferences = readAgentPreferences(
+  check.storage,
+  `pling:assistant-preferences:${account.id}`,
+);
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-writeagentpreferences"></a>
+
+### `writeAgentPreferences`
+
+Writes normalized preferences and returns false when storage is unavailable or the write fails.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+writeAgentPreferences(preferences: AgentPreferences, storage: Storage | null, key?: string): boolean
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `preferences` | `AgentPreferences` | Yes | — | Preferences to normalize and save. |
+| `storage` | `Storage \| null` | Yes | — | Storage returned by detectLocalStorage(); null returns false. |
+| `key` | `string` | No | `pling:assistant-preferences:v1` | Storage key. Defaults to AGENT_PREFERENCES_STORAGE_KEY. |
+
+**Example 1 · Save preferences and handle quota errors**
+
+```ts
+const saved = writeAgentPreferences(preferences, storage);
+if (!saved) showSaveError();
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-renderagentpreferencescontext"></a>
+
+### `renderAgentPreferencesContext`
+
+Renders enabled user memory and plain-text skills as bounded model context with an explicit policy boundary.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+renderAgentPreferencesContext(preferences: AgentPreferences, context?: AgentPreferencesMatchContext): string
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `preferences` | `AgentPreferences` | Yes | — | Preferences to render. Disabled memory and skills are omitted. |
+| `context` | `AgentPreferencesMatchContext` | No | — | Current request and safe page labels for local skill matching. Skills marked always=true bypass matching. At most three skills are included. |
+
+**Example 1 · Build user context for a custom runtime**
+
+```ts
+const personalization = () =>
+  renderAgentPreferencesContext(preferences);
+
+const runtime = createAgentRuntime({ config, personalization });
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-explicitmemoryrequest-function"></a>
+
+### `explicitMemoryRequest`
+
+Recognizes only an explicit remember request and flags likely credentials or contact data.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+explicitMemoryRequest(text: string): ExplicitMemoryRequest | null
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `text` | `string` | Yes | — | User message to inspect. Only a leading explicit “remember” phrase is recognized. |
+
+**Example 1 · Recognize a deliberate memory request**
+
+```ts
+const request = explicitMemoryRequest("记住我偏好简洁回答");
+if (request) saveIfEnabled(request);
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-rememberexplicitrequest"></a>
+
+### `rememberExplicitRequest`
+
+Adds a safe explicit memory request only when local memory and auto-capture are enabled.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+rememberExplicitRequest(preferences: AgentPreferences, request: ExplicitMemoryRequest): AgentPreferences
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `preferences` | `AgentPreferences` | Yes | — | Current preferences. The function returns the same object when memory or auto-capture is off, the request is unsafe, duplicated, or the memory limit would be exceeded. |
+| `request` | `ExplicitMemoryRequest` | Yes | — | Result from explicitMemoryRequest(). |
+
+**Example 1 · Apply a safe explicit memory request**
+
+```ts
+const request = explicitMemoryRequest(message);
+const next = request ? rememberExplicitRequest(preferences, request) : preferences;
 ```
 
 **Canonical reference**
@@ -3869,10 +4393,10 @@ const config = resolveAgentConfig({
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.10` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.10` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.10` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.10` | — |
+| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
 
 | Item | Value |
 | --- | --- |

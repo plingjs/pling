@@ -1,6 +1,6 @@
 import { mount, type VueWrapper } from "@vue/test-utils";
 import { defineComponent, nextTick } from "vue";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CONTINUITY_VERSION,
   createMemoryContinuityStore,
@@ -24,6 +24,20 @@ import { PLING_PRESENCE_Z_INDEX, PLING_UI_Z_INDEX } from "../src/presence";
 
 const config = { baseUrl: "/llm/v1", model: "test-model" } as const;
 
+function createMemoryStorage(): Storage {
+  const values = new Map<string, string>();
+  return {
+    get length() { return values.size; },
+    clear: () => values.clear(),
+    getItem: (key) => values.get(key) ?? null,
+    key: (index) => [...values.keys()][index] ?? null,
+    removeItem: (key) => { values.delete(key); },
+    setItem: (key, value) => { values.set(key, String(value)); },
+  };
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
 const SNAPSHOT: ContinuitySnapshot = {
   version: CONTINUITY_VERSION,
   updatedAt: 1_000,
@@ -42,7 +56,13 @@ const SNAPSHOT: ContinuitySnapshot = {
 };
 
 /** 宿组件：一个原生按钮 + 一个悬浮入口（真实项目里就是这个形状） */
-function host(options: { onRun?: () => void; danger?: boolean; navigate?: (href: string) => void } = {}) {
+function host(options: {
+  onRun?: () => void;
+  danger?: boolean;
+  navigate?: (href: string) => void;
+  greeting?: string;
+  showActivity?: boolean;
+} = {}) {
   return defineComponent({
     template: `
       <div>
@@ -52,15 +72,25 @@ function host(options: { onRun?: () => void; danger?: boolean; navigate?: (href:
           v-tool="{ id: 'save', desc: '保存一下', ${options.danger ? "kind: 'danger'," : ""} run: onRun }"
           @click="onRun && onRun()"
         >保存</button>
-        <AgentDock :navigate="navigate" />
+        <AgentDock :navigate="navigate" :greeting="greeting" :show-activity="showActivity" />
       </div>
     `,
     components: { AgentDock },
-    setup: () => ({ onRun: options.onRun, navigate: options.navigate }),
+    setup: () => ({
+      onRun: options.onRun,
+      navigate: options.navigate,
+      greeting: options.greeting,
+      showActivity: options.showActivity,
+    }),
   });
 }
 
-function setup(options: { turns?: unknown[]; agent?: Record<string, unknown>; ui?: PlingUiOptions | null; host?: { onRun?: () => void; danger?: boolean; navigate?: (href: string) => void } } = {}) {
+function setup(options: {
+  turns?: unknown[];
+  agent?: Record<string, unknown>;
+  ui?: PlingUiOptions | null;
+  host?: { onRun?: () => void; danger?: boolean; navigate?: (href: string) => void; greeting?: string; showActivity?: boolean };
+} = {}) {
   const pi = createPling({
     onWarn: () => {},
     // 旧用例的断言是中文；语言默认值已经切到英文，所以这里显式 opt in，
@@ -84,7 +114,7 @@ type AnyWrap = Pick<VueWrapper, "find" | "findAll">;
 
 const launcher = (wrapper: AnyWrap) => wrapper.find(".dock__launcher");
 const input = (wrapper: AnyWrap) => wrapper.find(".dock__chat .composer textarea, .composer input");
-const setTab = (wrapper: AnyWrap, index: 0 | 1) => wrapper.findAll(".dock__tabs button")[index]!.trigger("click");
+const setTab = (wrapper: AnyWrap, index: 0 | 1 | 2) => wrapper.findAll(".dock__tabs button")[index]!.trigger("click");
 
 async function say(wrapper: AnyWrap, text: string): Promise<void> {
   await input(wrapper).setValue(text);
@@ -101,6 +131,38 @@ async function waitFor(read: () => boolean, timeoutMs = 2_000): Promise<void> {
 }
 
 describe("<AgentDock>：悬浮入口 + 自动接线", () => {
+  it("自定义欢迎语生效，隐藏运行页签不会隐藏聊天", async () => {
+    const { wrapper } = setup({ host: { greeting: "欢迎回来，继续处理当前工单。", showActivity: false } });
+    await launcher(wrapper).trigger("click");
+    await nextTick();
+    expect(wrapper.find(".pling-chat__empty").text()).toContain("欢迎回来");
+    expect(wrapper.findAll(".dock__tabs button").map((button) => button.text()))
+      .toEqual(["对话", "个人设置"]);
+  });
+
+  it("个人设置自动保存；清空立即生效并可撤销", async () => {
+    const key = "pling:test:preferences:vue";
+    const storage = createMemoryStorage();
+    vi.stubGlobal("localStorage", storage);
+    storage.removeItem(key);
+    const { wrapper } = setup({ agent: { profileStorageKey: key } });
+    await launcher(wrapper).trigger("click");
+    await setTab(wrapper, 2);
+    const memory = wrapper.find<HTMLTextAreaElement>("[data-testid=pling-memory-content]");
+    await memory.setValue("偏好使用简洁中文");
+    await waitFor(() => JSON.parse(storage.getItem(key) ?? "{}").memory?.content === "偏好使用简洁中文");
+    expect(wrapper.findAll(".pling-preferences button").some((button) => /保存设置|Save preferences/u.test(button.text()))).toBe(false);
+
+    const clear = wrapper.findAll(".pling-preferences button").find((button) => button.text().includes("清空记忆"));
+    await clear!.trigger("click");
+    await waitFor(() => JSON.parse(storage.getItem(key) ?? "{}").memory?.content === "");
+    const undo = wrapper.find('[data-testid="pling-memory-undo"]');
+    expect(undo.exists()).toBe(true);
+    await undo.trigger("click");
+    await waitFor(() => JSON.parse(storage.getItem(key) ?? "{}").memory?.content === "偏好使用简洁中文");
+    storage.removeItem(key);
+  });
+
   it("没有配置 ui 时默认英文", async () => {
     const { wrapper } = setup({ ui: null });
     expect(launcher(wrapper).text()).toContain("Ask Pling");
@@ -110,6 +172,7 @@ describe("<AgentDock>：悬浮入口 + 自动接线", () => {
     expect(wrapper.findAll(".dock__tabs button").map((button) => button.text())).toEqual([
       "Chat",
       "Activity",
+      "Profile",
     ]);
   });
 
@@ -244,6 +307,7 @@ describe("<AgentDock>：悬浮入口 + 自动接线", () => {
     expect(wrapper.findAll(".dock__tabs button").map((button) => button.text())).toEqual([
       "Chat",
       "Activity",
+      "Profile",
     ]);
     expect(wrapper.findAll(".dock__actions button").map((button) => button.attributes("aria-label"))).toEqual([
       "Clear",
@@ -257,6 +321,7 @@ describe("<AgentDock>：悬浮入口 + 自动接线", () => {
     expect(wrapper.findAll(".dock__tabs button").map((button) => button.text())).toEqual([
       "对话",
       "运行",
+      "个人设置",
     ]);
     expect(wrapper.findAll(".dock__actions button").map((button) => button.attributes("aria-label"))).toEqual([
       "清空",
@@ -352,7 +417,7 @@ describe("<AgentDock>：悬浮入口 + 自动接线", () => {
     expect(onRun).toHaveBeenCalledOnce();
     // Quick prompts start the empty state, then yield to the conversation.
     expect(wrapper.find(".dock__quick").exists()).toBe(false);
-    expect(wrapper.findAll(".dock__tabs button").map((button) => button.text())).toEqual(["Chat", "Activity 1"]);
+    expect(wrapper.findAll(".dock__tabs button").map((button) => button.text())).toEqual(["Chat", "Activity 1", "Profile"]);
   });
 
   it("结构化推荐任务使用短标签，但发送完整提示", async () => {
@@ -374,7 +439,8 @@ describe("<AgentDock>：悬浮入口 + 自动接线", () => {
 
     await launcher(wrapper).trigger("click");
     const button = wrapper.find(".dock__quick button");
-    expect(button.text()).toBe("保存草稿");
+    expect(button.find("strong").text()).toBe("保存草稿");
+    expect(button.find("small").text()).toBe("写入当前版本");
     expect(button.attributes("title")).toBe("写入当前版本");
     await button.trigger("click");
     await waitFor(() => onRun.mock.calls.length > 0);

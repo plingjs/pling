@@ -25,8 +25,10 @@ server; they are not included in this app or its browser bundle.
 The merchant workspace has separate course list, detail, create, and edit
 screens. Teacher creation, group scheduling, private availability and booking,
 membership-card creation, and card issuance use the page's existing dialogs and
-business handlers. The baseline toggle runs the same application without
-Pling.
+business handlers. The Students screen shows the seeded list immediately;
+selecting a student opens a profile with their membership cards and group or
+private lesson booking history. The baseline toggle runs the same application
+without Pling.
 
 ## What Pling adds
 
@@ -53,6 +55,7 @@ assistant use the same handlers and validation.
   checks, and read-after-write behavior.
 - `src/domain/calendar.ts` — local calendar calculations for the shop timezone.
 - `demo/style.css` — merchant workspace styling.
+- `demo/locale.ts` — English and Chinese UI copy and locale selection.
 
 See the [English integration walkthrough](https://plingjs.dev/examples/bingcao-merchant-workflows-vue3)
 or its [Chinese version](https://plingjs.dev/zh/examples/bingcao-merchant-workflows-vue3).

@@ -68,6 +68,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .bc-breadcrumb span { padding: 0 8px; color: #c4cad3; }
 .bc-topbar__actions { display: flex; align-items: center; gap: 18px; }
 .bc-topbar__date { color: #8994a5; font-size: 11px; }
+.bc-language-toggle { padding: 4px 7px; border: 1px solid #e6eaf1; border-radius: 5px; background: #fff; color: #65748b; cursor: pointer; font-size: 10px; }
+.bc-language-toggle:hover { border-color: #cbd6ef; color: #4f6fd0; }
 .bc-avatar--small { width: 28px; height: 28px; font-size: 11px; }
 .bc-main__scroll { height: calc(100% - 58px); overflow: auto; padding: 25px 30px 18px; }
 .bc-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 21px; }
@@ -232,6 +234,14 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .bc-student-result:hover { background: #fbfcff; }
 .bc-student-card-detail { padding: 15px 17px; }
 .bc-student-card-detail__identity { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; color: #9aa3b0; font-size: 10px; }
+.bc-student-back { margin: 0 0 8px; }
+.bc-student-profile-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px; }
+.bc-student-profile-head .bc-person { gap: 11px; }
+.bc-student-profile-head .bc-person > i { width: 42px; height: 42px; font-size: 16px; }
+.bc-student-profile-head .bc-person > span strong, .bc-student-profile-head .bc-person > span small { display: block; }
+.bc-student-profile-head .bc-person > span strong { color: #374358; font-size: 14px; }
+.bc-student-profile-head .bc-person > span small { margin-top: 4px; color: #929eaf; font-size: 10px; }
+.bc-student-profile-head__phone { color: #758197; font-size: 11px; }
 .bc-membership-card { display: grid; grid-template-columns: 54px minmax(100px, 1fr) 72px 68px auto; align-items: center; gap: 10px; min-height: 58px; margin: 8px 0; padding: 9px 11px; border: 1px solid #e9edf5; border-radius: 7px; background: linear-gradient(110deg, #f9fbff, #fff); }
 .bc-membership-card__mark { color: #6682df; font-size: 12px; font-weight: 700; }
 .bc-membership-card > span:nth-child(2) strong, .bc-membership-card > span:nth-child(2) small { display: block; }
@@ -328,6 +338,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .bc-course-editor-toolbar p { line-height: 1.6; }
   .bc-student-result { grid-template-columns: 1fr 94px; }
   .bc-student-result > span:nth-child(3) { display: none; }
+  .bc-student-profile-head { align-items: flex-start; flex-direction: column; }
+  .bc-membership-card { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .bc-membership-card > .bc-status { grid-column: 2; justify-self: start; }
+  .bc-membership-card > button { grid-column: 3; grid-row: 2; }
   .bc-assistant { right: 8px; bottom: 8px; width: min(360px, calc(100vw - 78px)); height: min(600px, calc(100dvh - 75px)); }
   .bc-main__foot { align-items: flex-start; flex-direction: column; }
 }

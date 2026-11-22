@@ -30,6 +30,12 @@ locale: zh
 
 <DemoGallery group="tasks" />
 
+## 个人记忆与自定义 Skill
+
+四个案例使用同一套客服工单流程，分别对应 Vue 3、React 16.3、原生 JS 和 Vue 2.7。用户在助手面板里维护本机偏好；这些内容会影响模型上下文，但不会增加页面动作或权限。
+
+<DemoGallery group="preferences" />
+
 ## React 16.3 兼容性示例
 
 这个独立示例真实运行在 `react@16.3.0` 上，使用 Hooks 出现之前的

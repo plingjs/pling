@@ -122,11 +122,17 @@ The field array is checked during registration. A missing field throws instead o
 ```ts
 const dock = pling.dock({
   title: "Task assistant",
+  greeting: "Hi, I can help with the current task.",
+  showActivity: false,
   quick: ["Add a task", "Complete the first task"],
 });
 ```
 
-The dock is the shared vanilla surface. It supports the same conversation, confirmation, handoff, activity, and telemetry behavior as the other adapters. It does not include the Vue 3 model-settings panel or debug inspector.
+The dock is the shared vanilla surface. It supports the same conversation, confirmation, handoff, activity, and telemetry behavior as the other adapters. It does not include the Vue 3 model-settings panel or debug inspector. `greeting` sets the empty-conversation greeting; `emptyHint` remains as a deprecated compatibility alias. `showActivity: false` hides only the Activity tab and leaves session events and audit callbacks enabled.
+
+`quick` accepts either a string array or `{ label, prompt, description }` items. The empty state shows the first three and wraps long copy; the full list remains available in the page-actions menu. Keep `label` short, put the complete request in `prompt`, and add `description` when useful.
+
+The shared dock also includes Personal settings. Memory is off by default; when enabled, explicit “Remember…” requests can be saved automatically, while ordinary conversation is never collected. Memory and custom skills stay in browser `localStorage`. Edits save automatically; clearing takes effect immediately and offers a brief undo. Skills can always apply or match by name, keywords, and safe page labels; at most three matching skills are included per request. Skills do not grant additional action permissions. The panel reports when browser storage is unavailable.
 
 ## Supported subset
 
@@ -182,7 +188,7 @@ Do not infer Vue 3 parity from the shared directive names. Compare the [Vue 3 ad
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/vue2` `0.1.0-alpha.3` |
+| Applies to | `@plingjs/vue2` `0.1.0-alpha.11` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Vue 2.7 in browsers with ES2022 modules; Node.js 20 or later for builds |
 | Peer dependencies | `vue ^2.7.0` |

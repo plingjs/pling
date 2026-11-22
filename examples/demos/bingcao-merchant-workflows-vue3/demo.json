@@ -4,8 +4,8 @@
   "titleZh": "案例08：冰草商家工作台（Vue 3）",
   "eyebrow": "Merchant workflows",
   "eyebrowZh": "商家业务流程",
-  "summary": "A simulated studio admin with separate business screens. Compare the ordinary UI with Pling-assisted student lookup, course creation, schedule preview, and control highlighting.",
-  "summaryZh": "一套模拟瑜伽商家后台，列表、详情和创建页面分开。可对比普通页面与 Pling 接入后的学员查询、课程创建、排课预览和控件定位。",
+  "summary": "A simulated studio admin with separate business screens. Browse students and their membership cards and booking history; compare the ordinary UI with Pling-assisted workflows.",
+  "summaryZh": "一套模拟瑜伽商家后台，列表、详情和创建页面分开。学员管理默认展示名单，点开可查看会员卡与预约记录；也可体验 Pling 的课程创建、排课预览和控件定位。",
   "url": "/demos/bingcao-merchant-workflows-vue3/",
   "run": "pnpm dev:examples",
   "open": "src/components/IntegratedAgent.vue",
@@ -16,6 +16,7 @@
     { "path": "src/domain/mock-api.ts", "label": "mock-api.ts", "role": "Simulated business API, persistence, and conflict validation", "roleZh": "模拟业务 API、持久化与冲突校验", "lang": "ts" },
     { "path": "src/domain/calendar.ts", "label": "calendar.ts", "role": "Calendar calculations in the shop timezone", "roleZh": "按门店时区计算业务日期", "lang": "ts" },
     { "path": "demo/style.css", "label": "style.css", "role": "Merchant workspace styling", "roleZh": "商家工作台样式", "lang": "css" },
+    { "path": "demo/locale.ts", "label": "locale.ts", "role": "English and Chinese UI copy and locale selection", "roleZh": "中英文界面文案与语言选择", "lang": "ts" },
     { "path": "README.md", "label": "README.md", "role": "What the page already does, what Pling adds, and how to run it", "roleZh": "原页面已有功能、Pling 增加的能力与本地运行方式", "lang": "markdown" },
     { "path": "index.html", "label": "index.html", "role": "Vite entry", "roleZh": "Vite 入口", "lang": "html" }
   ],

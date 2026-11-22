@@ -16,9 +16,9 @@ locale: zh
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/core` | — | `0.1.0-alpha.10` |
+| `@plingjs/core` | — | `0.1.0-alpha.11` |
 
-当前包版本为 `0.1.0-alpha.10`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0-alpha.11`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
 
 ## 最小示例
 
@@ -462,6 +462,19 @@ const ui = {
 | API | 类型 | 参考 |
 | --- | --- | --- |
 | [AgentRuntimeOptions](#api-agentruntimeoptions) | 类型 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [AgentPersonalizationContext](#api-agentpersonalizationcontext) | 接口 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [AgentPreferences](#api-agentpreferences) | 接口 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [AgentPreferenceSkill](#api-agentpreferenceskill) | 接口 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [AgentPreferencesMatchContext](#api-agentpreferencesmatchcontext) | 接口 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [ExplicitMemoryRequest](#api-explicitmemoryrequest) | 接口 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [LocalStorageCheck](#api-localstoragecheck) | 接口 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [AGENT_PREFERENCES_STORAGE_KEY](#api-agent-preferences-storage-key) | 类型 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [detectLocalStorage](#api-detectlocalstorage) | 函数 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [readAgentPreferences](#api-readagentpreferences) | 函数 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [writeAgentPreferences](#api-writeagentpreferences) | 函数 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [renderAgentPreferencesContext](#api-renderagentpreferencescontext) | 函数 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [explicitMemoryRequest](#api-explicitmemoryrequest-function) | 函数 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [rememberExplicitRequest](#api-rememberexplicitrequest) | 函数 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
 | [AgentClock](#api-agentclock) | 类型 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
 | [ContextOptions](#api-contextoptions) | 类型 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
 | [AgentConfigOverrides](#api-agentconfigoverrides) | 类型 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
@@ -475,7 +488,7 @@ const ui = {
 
 ### `AgentRuntimeOptions`
 
-AgentSetup 背后的运行时契约：配置、注册表、模型、事件、钩子、闸门、跟踪与连续性。
+AgentSetup 背后的运行时契约：配置、注册表、模型、动态个性化上下文、事件、钩子、闸门、跟踪与连续性。
 
 **导入**
 
@@ -490,6 +503,7 @@ interface AgentRuntimeOptions {
   registry?: Registry;
   taskCatalog?: TaskCatalog;
   context?: ContextOptions;
+  personalization?: (context: AgentPersonalizationContext) => string;
   clock?: AgentClock;
   llm?: Llm;
   responseLocale?: string | (() => string);
@@ -517,6 +531,7 @@ interface AgentRuntimeOptions {
 | --- | --- | --- | --- | --- |
 | `config` | `AgentConfig` | 是 | — | 已经解析完成的模型与运行时配置。 |
 | `registry` | `Registry` | 否 | — | 页面能力注册表。纯聊天运行时可省略。 |
+| `personalization` | `(context: AgentPersonalizationContext) => string` | 否 | — | 为每次模型请求追加应用提供的上下文。每次请求重新读取；不要加入未声明的页面数据或密钥。 |
 | `context` | `ContextOptions` | 否 | — | 设置进入模型上下文的页面信息上限，也可配置每轮读取的实时时钟。 |
 | `clock` | `AgentClock` | 否 | — | 每次模型请求都附带当前时刻、用户时区和业务时区。它只提供上下文；写入仍以业务服务校验为准。 |
 | `llm` | `Llm` | 否 | — | 注入模型调用函数。可用于测试模型、服务端代理或非 OpenAI 兼容传输。 |
@@ -546,6 +561,515 @@ const runtime = createAgentRuntime({
   hooks,
   trace: true,
 });
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpersonalizationcontext"></a>
+
+### `AgentPersonalizationContext`
+
+传给应用个性化上下文回调的安全请求级信息。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+interface AgentPersonalizationContext {
+  userMessage: string;
+  pageText: string;
+}
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `userMessage` | `string` | 是 | — | 当前用户请求。可用于选择本轮上下文，不代表获得额外权限。 |
+| `pageText` | `string` | 是 | — | 页面标题/路径、活动区域、动作说明和任务标题；不含记录值或完整应用 store。 |
+
+**示例 1 · 不暴露 store，只追加账户上下文**
+
+```ts
+personalization: ({ userMessage, pageText }) =>
+  "当前请求：" + userMessage + "\n页面：" + pageText + "\n账户偏好：" + getPreference()
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpreferences"></a>
+
+### `AgentPreferences`
+
+内置个人设置面板使用的版本化浏览器本地记忆与自定义 Skill 配置。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+interface AgentPreferences {
+  version: 1;
+  memory: { enabled: boolean; content: string; autoCapture?: boolean };
+  skills: AgentPreferenceSkill[];
+}
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `version` | `1` | 是 | — | 用于规范化已存偏好的数据结构版本。 |
+| `memory.enabled` | `boolean` | 是 | `false` | 是否把可编辑的记忆内容加入每次模型请求。 |
+| `memory.content` | `string` | 是 | — | 用户自己编写的背景信息；内置存储辅助函数限制为 2,000 个字符。 |
+| `memory.autoCapture` | `boolean` | 否 | `true` | 记忆开启时，自动保存安全且明确提出的“记住”请求。默认 `true`；普通聊天不会被收录。 |
+| `skills` | `AgentPreferenceSkill[]` | 是 | — | 最多八条用户编写的纯文本 Skill。 |
+
+**示例 1 · 启用浏览器本地记忆**
+
+```ts
+const check = detectLocalStorage();
+const saved = readAgentPreferences(check.storage);
+const next = {
+  ...saved,
+  memory: { enabled: true, content: "Prefer concise answers." },
+};
+writeAgentPreferences(next, check.storage);
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpreferenceskill"></a>
+
+### `AgentPreferenceSkill`
+
+用户编写的纯文本指导，不会增加工具或权限。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+interface AgentPreferenceSkill {
+  id: string;
+  name: string;
+  instructions: string;
+  enabled: boolean;
+  always?: boolean;
+  keywords?: string[];
+}
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `id` | `string` | 是 | — | 偏好列表中的稳定标识。 |
+| `name` | `string` | 是 | — | 显示名称；内置存储辅助函数限制为 80 个字符。 |
+| `instructions` | `string` | 是 | — | 纯文本操作指导，限制为 2,000 个字符；不会增加工具或权限。 |
+| `enabled` | `boolean` | 是 | — | 只有启用的 Skill 才会加入模型上下文。 |
+| `always` | `boolean` | 否 | `false for new skills; true for legacy data` | 为 `true` 时每次请求都加入。新建 Skill 默认按相关度匹配；旧数据缺少此字段时按 `true` 兼容。 |
+| `keywords` | `string[]` | 否 | — | 可选匹配词，在本地与当前请求及安全页面标签匹配，不会为匹配额外调用模型。 |
+
+**示例 1 · 定义自定义 Skill**
+
+```ts
+const skill: AgentPreferenceSkill = {
+  id: "schedule-prep",
+  name: "Prepare a class schedule",
+  instructions: "Check teacher availability before suggesting a time.",
+  enabled: true,
+};
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpreferencesmatchcontext"></a>
+
+### `AgentPreferencesMatchContext`
+
+用于本地匹配自定义 Skill 的当前请求与安全页面标签。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+interface AgentPreferencesMatchContext {
+  userMessage?: string;
+  pageText?: string;
+}
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `userMessage` | `string` | 否 | — | 用于本地匹配 Skill 的当前用户请求。 |
+| `pageText` | `string` | 否 | — | 页面标题/路径、活动区域、动作说明、任务标题等安全标签；不要传业务记录或完整 store。 |
+
+**示例 1 · 按请求和页面标签筛选 Skill**
+
+```ts
+renderAgentPreferencesContext(preferences, {
+  userMessage: "帮我安排下周课程",
+  pageText: "课程管理 / 排课 / 授课老师",
+});
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-explicitmemoryrequest"></a>
+
+### `ExplicitMemoryRequest`
+
+用户明确提出的记忆请求，以及它是否包含敏感信息的判断结果。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+interface ExplicitMemoryRequest {
+  text: string;
+  unsafe: boolean;
+}
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `text` | `string` | 是 | — | 提取出的事实，最多 2,000 个字符。 |
+| `unsafe` | `boolean` | 是 | — | 文本疑似包含凭据、手机号样式的数字或邮箱时为 `true`；这类内容不得保存。 |
+
+**示例 1 · 只处理明确提出的请求**
+
+```ts
+const request = explicitMemoryRequest(userMessage);
+if (request?.unsafe) explainThatItWasNotSaved();
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-localstoragecheck"></a>
+
+### `LocalStorageCheck`
+
+开始使用前探测浏览器 localStorage 后返回的结果。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+interface LocalStorageCheck {
+  supported: boolean;
+  storage: Storage | null;
+}
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `supported` | `boolean` | 是 | — | 只有在 localStorage 可访问、可写入、可读取并可清理时才为 true。 |
+| `storage` | `Storage \| null` | 是 | — | 已经完成探测的 Storage 对象；无法访问时为 null。 |
+
+**示例 1 · 渲染设置表单前检查存储**
+
+```ts
+const { supported, storage } = detectLocalStorage();
+if (supported) {
+  const preferences = readAgentPreferences(storage);
+}
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agent-preferences-storage-key"></a>
+
+### `AGENT_PREFERENCES_STORAGE_KEY`
+
+浏览器本地助手偏好设置使用的默认版本化键。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+const AGENT_PREFERENCES_STORAGE_KEY = "pling:assistant-preferences:v1"
+```
+
+**参数**
+
+无。
+
+**示例 1 · 使用默认键**
+
+```ts
+const key = AGENT_PREFERENCES_STORAGE_KEY;
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-detectlocalstorage"></a>
+
+### `detectLocalStorage`
+
+探测 localStorage 的读、写、删除能力，并捕获浏览器隐私模式等访问错误。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+detectLocalStorage(): LocalStorageCheck
+```
+
+**参数**
+
+无。
+
+**示例 1 · 探测 localStorage**
+
+```ts
+const result = detectLocalStorage();
+if (!result.supported) showStorageUnavailableMessage();
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-readagentpreferences"></a>
+
+### `readAgentPreferences`
+
+读取并规范化已保存的偏好；数据损坏或无法访问时返回安全默认值。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+readAgentPreferences(storage: Storage | null, key?: string): AgentPreferences
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `storage` | `Storage \| null` | 是 | — | 由 detectLocalStorage 返回的存储对象；传 null 时返回安全默认值。 |
+| `key` | `string` | 否 | `pling:assistant-preferences:v1` | 存储键。默认使用 AGENT_PREFERENCES_STORAGE_KEY。 |
+
+**示例 1 · 读取按账户隔离的偏好**
+
+```ts
+const check = detectLocalStorage();
+const preferences = readAgentPreferences(
+  check.storage,
+  `pling:assistant-preferences:${account.id}`,
+);
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-writeagentpreferences"></a>
+
+### `writeAgentPreferences`
+
+写入规范化后的偏好；存储不可用或写入失败时返回 false。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+writeAgentPreferences(preferences: AgentPreferences, storage: Storage | null, key?: string): boolean
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `preferences` | `AgentPreferences` | 是 | — | 需要规范化并保存的偏好。 |
+| `storage` | `Storage \| null` | 是 | — | 由 detectLocalStorage 返回的存储对象；传 null 时返回 false。 |
+| `key` | `string` | 否 | `pling:assistant-preferences:v1` | 存储键。默认使用 AGENT_PREFERENCES_STORAGE_KEY。 |
+
+**示例 1 · 保存偏好并处理配额错误**
+
+```ts
+const saved = writeAgentPreferences(preferences, storage);
+if (!saved) showSaveError();
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-renderagentpreferencescontext"></a>
+
+### `renderAgentPreferencesContext`
+
+将启用的用户记忆与纯文本 Skill 整理为模型上下文，并明确权限边界。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+renderAgentPreferencesContext(preferences: AgentPreferences, context?: AgentPreferencesMatchContext): string
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `preferences` | `AgentPreferences` | 是 | — | 需要转换为上下文的偏好。未启用的记忆与 Skill 会被忽略。 |
+| `context` | `AgentPreferencesMatchContext` | 否 | — | 当前请求与安全页面标签，用于本地匹配 Skill。`always=true` 的 Skill 不参与筛选；每次最多加入 3 条。 |
+
+**示例 1 · 为自定义运行时构造用户上下文**
+
+```ts
+const personalization = () =>
+  renderAgentPreferencesContext(preferences);
+
+const runtime = createAgentRuntime({ config, personalization });
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-explicitmemoryrequest-function"></a>
+
+### `explicitMemoryRequest`
+
+只识别明确的记忆请求，并标记可能的凭据或联系方式。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+explicitMemoryRequest(text: string): ExplicitMemoryRequest | null
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `text` | `string` | 是 | — | 要检查的用户消息。只识别以明确“记住”指令开头的内容。 |
+
+**示例 1 · 识别用户明确提出的记忆请求**
+
+```ts
+const request = explicitMemoryRequest("记住我偏好简洁回答");
+if (request) saveIfEnabled(request);
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-rememberexplicitrequest"></a>
+
+### `rememberExplicitRequest`
+
+仅在本机记忆与自动保存均开启时，加入安全的明确记忆请求。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+rememberExplicitRequest(preferences: AgentPreferences, request: ExplicitMemoryRequest): AgentPreferences
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `preferences` | `AgentPreferences` | 是 | — | 当前偏好。记忆或自动保存未开启、请求不安全、内容重复或超出记忆上限时，原样返回同一对象。 |
+| `request` | `ExplicitMemoryRequest` | 是 | — | 由 `explicitMemoryRequest()` 返回的请求对象。 |
+
+**示例 1 · 保存安全的明确记忆请求**
+
+```ts
+const request = explicitMemoryRequest(message);
+const next = request ? rememberExplicitRequest(preferences, request) : preferences;
 ```
 
 **精确契约**
@@ -3869,10 +4393,10 @@ const config = resolveAgentConfig({
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.10` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.10` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.10` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.10` | — |
+| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
 
 | 项目 | 值 |
 | --- | --- |

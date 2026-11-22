@@ -259,6 +259,8 @@ export type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate
    * `readonly` 只展示应用托管配置；`byok` 允许用户输入自己的端点与密钥（仅用于可信页面）。
    */
   modelSettings?: ModelSettingsSetting;
+  /** localStorage key for browser-local memory and custom skills; use a user-scoped key in shared-account apps. */
+  profileStorageKey?: string;
   /**
    * 确认通道开关：返回 false 时**所有**动作直接执行（危险动作也不问）。
    * 默认开启 —— 问不问由动作声明决定（`kind` + `confirm`），这个开关只决定

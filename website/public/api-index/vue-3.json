@@ -4,7 +4,7 @@
   "page": "vue3",
   "route": "/reference/api/vue-3",
   "package": "@plingjs/vue",
-  "version": "0.1.0-alpha.10",
+  "version": "0.1.0-alpha.11",
   "since": "0.1.0-alpha.2",
   "stability": "preview",
   "compatibility": null,
@@ -1469,11 +1469,11 @@
           "anchor": "api-agentsetup",
           "name": "AgentSetup",
           "kind": "type",
-          "summary": "Application-level runtime options: model overrides, hooks, gates, event handling, trace, and continuity.",
+          "summary": "Application-level runtime options: model overrides, user profile storage, hooks, gates, events, tracing, and continuity.",
           "imports": [
             "@plingjs/vue"
           ],
-          "signature": "type AgentSetup = Omit<AgentRuntimeOptions, \"config\" | \"registry\" | \"gate\"> & {\n  config?: AgentConfigOverrides;\n  modelSettings?: ModelSettingsSetting;\n  gate?: () => boolean;\n}",
+          "signature": "type AgentSetup = Omit<AgentRuntimeOptions, \"config\" | \"registry\" | \"gate\"> & {\n  config?: AgentConfigOverrides;\n  modelSettings?: ModelSettingsSetting;\n  profileStorageKey?: string;\n  gate?: () => boolean;\n}",
           "parameters": [
             {
               "name": "config",
@@ -1490,6 +1490,14 @@
               "defaultValue": "",
               "description": "Bounds the page information included in model context, including the live clock.",
               "descriptionZh": "设置进入模型上下文的页面信息上限，也可配置每轮读取的实时时钟。"
+            },
+            {
+              "name": "personalization",
+              "type": "(context: AgentPersonalizationContext) => string",
+              "required": false,
+              "defaultValue": "",
+              "description": "Adds dynamic, application-supplied context to every model request. The context includes the current user message and safe page labels; re-read values per request and do not add undeclared business data or secrets.",
+              "descriptionZh": "为每次模型请求追加应用提供的动态上下文。上下文包含当前用户消息与安全页面标签；每次请求重新读取，不要加入未声明的业务数据或密钥。"
             },
             {
               "name": "clock",
@@ -1634,6 +1642,14 @@
               "defaultValue": "true",
               "description": "Returns false to disable the built-in confirmation channel for this application. Defaults to enabled.",
               "descriptionZh": "返回 `false` 时关闭该应用的内置确认通道。默认开启。"
+            },
+            {
+              "name": "profileStorageKey",
+              "type": "string",
+              "required": false,
+              "defaultValue": "pling:assistant-preferences:v1",
+              "description": "Overrides the localStorage key used by the built-in memory and custom-skills panel. Use a stable user-scoped key when a browser origin serves multiple accounts.",
+              "descriptionZh": "覆盖内置记忆与自定义 Skill 面板使用的 localStorage 键。同一站点服务多个账号时，应使用稳定的用户隔离键。"
             },
             {
               "name": "modelSettings",
@@ -2484,20 +2500,36 @@
               "descriptionZh": "输入框占位文案。"
             },
             {
+              "name": "greeting",
+              "type": "string",
+              "required": false,
+              "defaultValue": "",
+              "description": "Configurable welcome message shown while the conversation is empty.",
+              "descriptionZh": "对话为空时显示的自定义欢迎语。"
+            },
+            {
               "name": "emptyHint",
               "type": "string",
               "required": false,
               "defaultValue": "",
-              "description": "Message shown before the first turn.",
-              "descriptionZh": "首次对话前显示的空状态提示。"
+              "description": "Deprecated alias for greeting, retained for compatibility.",
+              "descriptionZh": "`greeting` 的弃用兼容别名。"
             },
             {
               "name": "quick",
-              "type": "readonly string[]",
+              "type": "readonly QuickTaskItem[]",
               "required": false,
               "defaultValue": "[]",
-              "description": "Suggested prompts that remain available between runs.",
-              "descriptionZh": "推荐指令；每次运行结束后仍可继续使用。"
+              "description": "Suggested actions. Strings are shorthand; structured items separate the short label, full prompt, and optional description. The empty state shows at most three.",
+              "descriptionZh": "推荐操作。字符串是简写；结构化项可分别设置短标题、完整提示词和可选说明。空会话最多展示三项。"
+            },
+            {
+              "name": "showActivity",
+              "type": "boolean",
+              "required": false,
+              "defaultValue": "true",
+              "description": "Shows the Activity tab. Set false to hide its entry without disabling events or audit callbacks.",
+              "descriptionZh": "是否显示“运行”页签。设为 `false` 只隐藏入口，不停用事件与审计回调。"
             },
             {
               "name": "speakers",
@@ -2709,12 +2741,28 @@
               "descriptionZh": "输入框占位文案。"
             },
             {
+              "name": "greeting",
+              "type": "string",
+              "required": false,
+              "defaultValue": "",
+              "description": "Welcome copy shown while the conversation is empty.",
+              "descriptionZh": "对话为空时显示的欢迎语。"
+            },
+            {
               "name": "emptyHint",
               "type": "string",
               "required": false,
               "defaultValue": "",
-              "description": "Empty-state copy.",
-              "descriptionZh": "空状态文案。"
+              "description": "Deprecated compatibility alias for greeting.",
+              "descriptionZh": "`greeting` 的弃用兼容别名。"
+            },
+            {
+              "name": "showActivity",
+              "type": "boolean",
+              "required": false,
+              "defaultValue": "true",
+              "description": "Shows the Activity tab without disabling session events or audit callbacks.",
+              "descriptionZh": "是否显示“运行”页签，不会停用会话事件或审计回调。"
             },
             {
               "name": "speakers",
@@ -2726,11 +2774,11 @@
             },
             {
               "name": "quick",
-              "type": "readonly string[]",
+              "type": "readonly QuickTaskItem[]",
               "required": false,
               "defaultValue": "[]",
-              "description": "Suggested prompts.",
-              "descriptionZh": "推荐指令。"
+              "description": "Suggested actions; structured items separate label, full prompt, and optional description.",
+              "descriptionZh": "推荐操作；结构化项分别设置短标题、完整提示词和可选说明。"
             },
             {
               "name": "config",
@@ -3014,12 +3062,20 @@
               "descriptionZh": "输入框占位文案。"
             },
             {
+              "name": "greeting",
+              "type": "string",
+              "required": false,
+              "defaultValue": "",
+              "description": "Welcome copy shown while the conversation is empty.",
+              "descriptionZh": "对话为空时显示的欢迎语。"
+            },
+            {
               "name": "emptyHint",
               "type": "string",
               "required": false,
               "defaultValue": "",
-              "description": "Empty-state copy.",
-              "descriptionZh": "空状态文案。"
+              "description": "Deprecated compatibility alias for greeting.",
+              "descriptionZh": "`greeting` 的弃用兼容别名。"
             },
             {
               "name": "speakers",

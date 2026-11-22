@@ -15,6 +15,8 @@ locale: zh
 
 页面模拟普通瑜伽商家后台：课程列表、课程详情和编辑、老师档案、团课与私教排课、学员查询、预约和会员卡。这些页面、表单、校验和模拟业务 API 在不接入 Pling 时就存在。切换到“基线版”即可查看原有界面。
 
+打开“学员管理”会直接看到示例学员名单。选择学员后，可查看档案、会员卡余额或剩余次数与有效期，以及团课和私教预约记录。重名学员仍是不同档案，名单中的手机号会脱敏显示。
+
 这是本地模拟，不会连接真实冰草系统；API 使用 `setTimeout` 和 `localStorage`。
 
 ## Pling 增加了什么
@@ -46,5 +48,6 @@ pnpm dev:examples
 - `examples/demos/bingcao-merchant-workflows-vue3/src/domain/mock-api.ts`：模拟业务规则与持久化。
 - `examples/demos/bingcao-merchant-workflows-vue3/src/domain/calendar.ts`：按门店时区计算日期。
 - `examples/demos/bingcao-merchant-workflows-vue3/demo/main.ts`：Pling 初始化与业务时区配置。
+- `examples/demos/bingcao-merchant-workflows-vue3/demo/locale.ts`：中英文界面文案与语言选择。
 
 上方预览包含完整源码，并标出了这些接入位置。

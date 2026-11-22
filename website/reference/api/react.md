@@ -16,11 +16,11 @@ This page lists only `@plingjs/react` entry points, plus the shared-package type
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/react` | react >=16.3 | `0.1.0-alpha.10` |
+| `@plingjs/react` | react >=16.3 | `0.1.0-alpha.11` |
 
 The Hooks API on this page requires React 16.8+. React 16.3–16.7 use `@plingjs/react/legacy`, a class/render-prop entry documented in the [React adapter reference](/reference/react-adapter#react-163-167-legacy-entry).
 
-The current package version is `0.1.0-alpha.10`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0-alpha.11`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
 ## Minimal example
 
@@ -978,7 +978,7 @@ interface PlingStateOptions { description?: string }
 
 ### `AgentSetup`
 
-Application-level runtime options: model overrides, hooks, gates, event handling, trace, and continuity.
+Application-level runtime options: model overrides, user profile storage, hooks, gates, events, tracing, and continuity.
 
 **Imports**
 
@@ -990,6 +990,7 @@ Application-level runtime options: model overrides, hooks, gates, event handling
 // React
 type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
   config?: AgentConfigOverrides;
+  profileStorageKey?: string;
   gate?: () => boolean;
 }
 ```
@@ -1000,6 +1001,7 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | --- | --- | --- | --- | --- |
 | `config` | `AgentConfigOverrides` | No | — | Partial model and runtime configuration. Omitted fields are read from VITE_AGENT_* environment variables or framework defaults. |
 | `context` | `ContextOptions` | No | — | Bounds the page information included in model context, including the live clock. |
+| `personalization` | `(context: AgentPersonalizationContext) => string` | No | — | Adds dynamic, application-supplied context to every model request. The context includes the current user message and safe page labels; re-read values per request and do not add undeclared business data or secrets. |
 | `clock` | `AgentClock` | No | — | Adds the current instant, viewer timezone, and business timezone to every model request. This is context only; business services remain authoritative for writes. |
 | `llm` | `Llm` | No | — | Injects the model call function. Use it for a test model, a server proxy, or a non-OpenAI-compatible transport. |
 | `responseLocale` | `string \| (() => string)` | No | — | Locale used when composing the response-language instruction. A function is re-read before each model request. |
@@ -1018,6 +1020,7 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | `onLeaseLost` | `() => void` | No | — | Called when another tab or host takes over the shared session lease. |
 | `continuity` | `ContinuitySetting` | No | — | Enables bounded conversation continuity across full-page navigation. "tab" uses sessionStorage. Omit to disable it. |
 | `gate` | `() => boolean` | No | `true` | Returns false to disable the built-in confirmation channel for this application. Defaults to enabled. |
+| `profileStorageKey` | `string` | No | `pling:assistant-preferences:v1` | Overrides the localStorage key used by the built-in memory and custom-skills panel. Use a stable user-scoped key when a browser origin serves multiple accounts. |
 
 **Example 1 · Application-level assistant setup**
 
@@ -1454,8 +1457,10 @@ Floating or sidebar assistant surface. Owns placement, task registration, open s
 | `className` | `string` | No | — | Extra class for the outer shell, commonly used for page-grid sizing. |
 | `title` | `string` | No | — | Assistant title. Defaults to the localized catalog value. |
 | `placeholder` | `string` | No | — | Composer placeholder. |
-| `emptyHint` | `string` | No | — | Message shown before the first turn. |
-| `quick` | `readonly string[]` | No | `[]` | Suggested prompts that remain available between runs. |
+| `greeting` | `string` | No | — | Configurable welcome message shown while the conversation is empty. |
+| `emptyHint` | `string` | No | — | Deprecated alias for greeting, retained for compatibility. |
+| `quick` | `readonly QuickTaskItem[]` | No | `[]` | Suggested actions. Strings are shorthand; structured items separate the short label, full prompt, and optional description. The empty state shows at most three. |
+| `showActivity` | `boolean` | No | `true` | Shows the Activity tab. Set false to hide its entry without disabling events or audit callbacks. |
 | `defaultOpen` | `boolean` | No | `false` | Whether the surface starts open. |
 | `config` | `AgentConfigOverrides` | No | — | Overrides model and runtime settings for this surface only. |
 | `llm` | `Llm` | No | — | Injected model function for this surface. Overrides application-level agent.llm. |
@@ -1518,8 +1523,10 @@ Embeds the conversation in a business column instead of a floating surface.
 | `className` | `string` | No | — | Extra class for the grid surface. |
 | `title` | `string` | No | — | Assistant title. |
 | `placeholder` | `string` | No | — | Composer placeholder. |
-| `emptyHint` | `string` | No | — | Empty-state copy. |
-| `quick` | `readonly string[]` | No | — | Suggested prompts. |
+| `greeting` | `string` | No | — | Welcome copy shown while the conversation is empty. |
+| `emptyHint` | `string` | No | — | Deprecated compatibility alias for greeting. |
+| `showActivity` | `boolean` | No | `true` | Shows the Activity tab without disabling session events or audit callbacks. |
+| `quick` | `readonly QuickTaskItem[]` | No | — | Suggested actions; structured items separate label, full prompt, and optional description. |
 | `config` | `AgentConfigOverrides` | No | — | Surface-level model overrides. |
 | `llm` | `Llm` | No | — | Injected model function. |
 | `hooks` | `HookRegistry` | No | — | Surface-level tool hooks. |
@@ -1572,7 +1579,8 @@ Renders a conversation and confirmation state without owning placement or the se
 | `pending` | `PendingApproval \| null` | No | `null` | Current approval request. |
 | `pendingHandoff` | `PendingHandoff \| null` | No | — | Current human-handoff request. |
 | `placeholder` | `string` | No | — | Composer placeholder. |
-| `emptyHint` | `string` | No | — | Empty-state copy. |
+| `greeting` | `string` | No | — | Welcome copy shown while the conversation is empty. |
+| `emptyHint` | `string` | No | — | Deprecated compatibility alias for greeting. |
 | `speakers` | `boolean` | No | `true` | Shows a speaker header with name and time above each chat message. |
 | `showHeader` | `boolean` | No | `true` | Keeps the standalone title and running header. Workspace shells hide it because the shell owns navigation. |
 | `multiline` | `boolean` | No | `true` | Renders a two-line auto-growing textarea. Set it to false only for a space-constrained host. |
@@ -3997,10 +4005,10 @@ card.current?.open("lesson.note", {}, {
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.10` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.10` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.10` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.10` | — |
+| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
 
 | Item | Value |
 | --- | --- |

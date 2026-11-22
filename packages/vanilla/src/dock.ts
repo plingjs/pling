@@ -1,9 +1,18 @@
 import {
+  AGENT_PREFERENCES_STORAGE_KEY,
   compactAt,
   createAgentRuntime,
+  detectLocalStorage,
+  explicitMemoryRequest,
+  readAgentPreferences,
+  rememberExplicitRequest,
+  renderAgentPreferencesContext,
   resolveAgentConfig,
   toActivityRows,
   toTranscriptLines,
+  writeAgentPreferences,
+  type AgentPreferences,
+  type AgentPreferenceSkill,
   type AgentRuntime,
   type ContinuityController,
   type ContinuityTaskSummary,
@@ -76,6 +85,24 @@ function iconButton(
   return element;
 }
 
+function cloneProfile(value: AgentPreferences): AgentPreferences {
+  return {
+    version: 1,
+    memory: { ...value.memory },
+    skills: value.skills.map((skill) => ({ ...skill, keywords: [...(skill.keywords ?? [])] })),
+  };
+}
+
+function newProfileSkill(): AgentPreferenceSkill {
+  let id: string;
+  try {
+    id = globalThis.crypto?.randomUUID?.() ?? `skill-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  } catch {
+    id = `skill-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  }
+  return { id, name: "", instructions: "", enabled: true, always: false, keywords: [] };
+}
+
 /**
  * 原生 JS 的悬浮问答入口。
  *
@@ -86,6 +113,19 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
   const ui = host.ui;
   const t = ui.t;
   const setup = host.agent ?? {};
+  const { profileStorageKey: _setupProfileStorageKey, ...runtimeSetup } = setup;
+  const profileStorageKey = options.profileStorageKey?.trim()
+    || setup.profileStorageKey?.trim()
+    || AGENT_PREFERENCES_STORAGE_KEY;
+  const profileStorage = detectLocalStorage();
+  let profilePreferences = readAgentPreferences(profileStorage.storage, profileStorageKey);
+  let profileDraft = cloneProfile(profilePreferences);
+  let profileDirty = false;
+  let profileSaveStatus: "saving" | "saved" | "error" | null = null;
+  let profileSaveTimer: ReturnType<typeof setTimeout> | null = null;
+  let profileUndoMemory: AgentPreferences["memory"] | null = null;
+  let profileUndoTimer: ReturnType<typeof setTimeout> | null = null;
+  let profileForm: HTMLFormElement | null = null;
   const registry = options.registry ?? host.registry;
   const baseConfig = resolveAgentConfig({
     env: readViteEnv(),
@@ -98,7 +138,7 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
   const side = options.side ?? "right";
   const launcherPlacement = options.launcherPlacement ?? "bottom";
   let open = options.defaultOpen ?? layout === "inline";
-  let tab: "chat" | "activity" | "tasks" = "chat";
+  let tab: "chat" | "activity" | "tasks" | "preferences" = "chat";
   let events: SessionEvent[] = [];
   let running = false;
   let pending: PendingApproval | null = null;
@@ -158,14 +198,16 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
   const quick = make("div", "pling-chat__quick pling-dock__quick");
   const quickItems = (options.quick ?? []).map((item) => {
     const task = quickTaskOf(item);
-    const element = button(task.label, undefined, () => {
+    const element = button("", undefined, () => {
       quickMenuOpen = false;
       void send(task.prompt);
     });
+    element.append(make("strong", undefined, task.label));
+    if (task.description) element.append(make("small", undefined, task.description));
     if (task.description) element.title = task.description;
     return { task, element };
   });
-  quick.append(...quickItems.map((item) => item.element));
+  quick.append(...quickItems.slice(0, 3).map((item) => item.element));
   quick.hidden = !quickItems.length;
 
   const quickMenuButton = iconButton(
@@ -209,12 +251,14 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
   const chatTab = button(t("dock.tab.chat"), undefined, () => setTab("chat"));
   const activityTab = button(t("dock.tab.activity"), undefined, () => setTab("activity"));
   const tasksTab = button(t("dock.tab.tasks"), undefined, () => setTab("tasks"));
+  const preferencesTab = button(t("dock.tab.preferences"), undefined, () => setTab("preferences"));
   chatTab.setAttribute("role", "tab");
   activityTab.setAttribute("role", "tab");
   tasksTab.setAttribute("role", "tab");
+  preferencesTab.setAttribute("role", "tab");
   const badge = make("span", "pling-dock__badge");
   activityTab.append(badge);
-  tabs.append(chatTab, activityTab, tasksTab);
+  tabs.append(chatTab, activityTab, preferencesTab, tasksTab);
   const actions = make("div", "pling-dock__actions");
   actions.append(quickWrap, clearButton, closeButton);
   const nav = make("div", "pling-dock__nav");
@@ -328,7 +372,10 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
   const tasksList = make("ul", "pling-dock__task-list");
   tasksView.append(tasksIntro, tasksList);
 
-  body.append(chat, activityView, tasksView);
+  const preferencesView = make("section", "pling-dock__view pling-dock__run pling-dock__preferences-view");
+  preferencesView.hidden = true;
+
+  body.append(chat, activityView, preferencesView, tasksView);
   panel.append(warn, nav, runningBar, roleHint, body, gateStatus);
 
   const launcher = button(t("dock.launcher.open"), "pling-dock__launcher", () => toggle());
@@ -345,7 +392,12 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
   function buildRuntime(): AgentRuntime {
     const token = ++runtimeToken;
     return createAgentRuntime({
-      ...setup,
+      ...runtimeSetup,
+      personalization: (context) => {
+        const appContext = setup.personalization?.(context).trim() ?? "";
+        const userContext = renderAgentPreferencesContext(profilePreferences, context);
+        return [appContext, userContext].filter(Boolean).join("\n\n");
+      },
       ...(options.hooks ?? setup.hooks ? { hooks: options.hooks ?? setup.hooks } : {}),
       config: applyUserModelSettings(baseConfig, userModelSettings),
       registry,
@@ -399,7 +451,12 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
   events = [...runtime.session.events()];
   subscribeRuntime();
   const unsubscribeUi = ui.subscribe(() => {
-    if (!destroyed) render();
+    if (destroyed) return;
+    if (!profileDirty) {
+      profileForm = null;
+      renderProfile(true);
+    }
+    render();
   });
 
   function cancelReturn(): void {
@@ -443,8 +500,9 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
     setOpen(!open);
   }
 
-  function setTab(next: "chat" | "activity" | "tasks"): void {
+  function setTab(next: "chat" | "activity" | "tasks" | "preferences"): void {
     if (tab === next) return;
+    if (next === "activity" && options.showActivity === false) return;
     tab = next;
     quickMenuOpen = false;
     render();
@@ -622,6 +680,269 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
     section.append(form);
     settingsPanel = section;
     settingsHost.replaceChildren(section);
+  }
+
+  function captureProfileDraft(): void {
+    if (!profileForm) return;
+    const memory = profileForm.querySelector<HTMLTextAreaElement>("[data-profile-memory]");
+    const memoryEnabled = profileForm.querySelector<HTMLInputElement>("[data-profile-memory-enabled]");
+    const memoryAutoCapture = profileForm.querySelector<HTMLInputElement>("[data-profile-memory-auto]");
+    const skills = [...profileForm.querySelectorAll<HTMLElement>("[data-profile-skill]")].map((card) => ({
+      id: card.dataset.profileSkill ?? "",
+      name: card.querySelector<HTMLInputElement>("[data-profile-skill-name]")?.value ?? "",
+      instructions: card.querySelector<HTMLTextAreaElement>("[data-profile-skill-instructions]")?.value ?? "",
+      enabled: card.querySelector<HTMLInputElement>("[data-profile-skill-enabled]")?.checked ?? false,
+      always: card.querySelector<HTMLInputElement>("[data-profile-skill-always]")?.checked ?? false,
+      keywords: (card.querySelector<HTMLInputElement>("[data-profile-skill-keywords]")?.value ?? "")
+        .split(/[,，、\n]/u).map((term) => term.trim()).filter(Boolean),
+    }));
+    profileDraft = {
+      version: 1,
+      memory: {
+        enabled: memoryEnabled?.checked ?? false,
+        content: memory?.value ?? "",
+        autoCapture: memoryAutoCapture?.checked ?? true,
+      },
+      skills,
+    };
+  }
+
+  function updateProfileStatus(): void {
+    const status = preferencesView.querySelector<HTMLElement>(".pling-preferences__status span");
+    if (status) {
+      status.className = profileSaveStatus === "error"
+        ? "pling-preferences__error"
+        : profileSaveStatus === "saved"
+          ? "pling-preferences__saved"
+          : "pling-preferences__note";
+      status.textContent = profileSaveStatus === "saving"
+        ? t("preferences.saving")
+        : profileSaveStatus === "saved"
+          ? t("preferences.saved")
+          : profileSaveStatus === "error"
+            ? t("preferences.saveFailed")
+            : t("preferences.storageNote");
+      status.setAttribute("role", profileSaveStatus === "error" ? "alert" : "status");
+    }
+    const undo = preferencesView.querySelector<HTMLButtonElement>("[data-profile-undo]");
+    if (undo) undo.hidden = profileUndoMemory === null;
+  }
+
+  function persistProfileDraft(): void {
+    profileSaveTimer = null;
+    const next = cloneProfile(profileDraft);
+    const saved = writeAgentPreferences(next, profileStorage.storage, profileStorageKey);
+    if (saved) {
+      profilePreferences = next;
+      profileDraft = cloneProfile(next);
+      profileDirty = false;
+      profileSaveStatus = "saved";
+    } else {
+      profileSaveStatus = "error";
+    }
+    updateProfileStatus();
+  }
+
+  function scheduleProfileSave(delayMs = 450): void {
+    profileSaveStatus = "saving";
+    updateProfileStatus();
+    if (profileSaveTimer) clearTimeout(profileSaveTimer);
+    profileSaveTimer = setTimeout(persistProfileDraft, delayMs);
+  }
+
+  function markProfileDraftChanged(immediate = false): void {
+    captureProfileDraft();
+    profileDirty = true;
+    scheduleProfileSave(immediate ? 0 : 450);
+  }
+
+  function undoMemoryClear(): void {
+    if (!profileUndoMemory) return;
+    profileDraft.memory = profileUndoMemory;
+    profileUndoMemory = null;
+    if (profileUndoTimer) clearTimeout(profileUndoTimer);
+    profileUndoTimer = null;
+    const memory = profileForm?.querySelector<HTMLTextAreaElement>("[data-profile-memory]");
+    const enabled = profileForm?.querySelector<HTMLInputElement>("[data-profile-memory-enabled]");
+    const count = profileForm?.querySelector<HTMLElement>("[data-profile-memory-count]");
+    if (memory) memory.value = profileDraft.memory.content;
+    if (enabled) enabled.checked = profileDraft.memory.enabled;
+    if (count) count.textContent = `${profileDraft.memory.content.length} / 2000`;
+    markProfileDraftChanged(true);
+  }
+
+  function renderProfile(force = false): void {
+    if (profileForm && !force) return;
+    const section = make("section", "pling-preferences");
+    section.dataset.testid = "pling-agent-preferences";
+    const intro = make("header", "pling-preferences__intro");
+    intro.append(
+      make("h2", undefined, t("preferences.title")),
+      make("p", undefined, t("preferences.description")),
+    );
+    section.append(intro);
+
+    const statusBar = make("div", "pling-preferences__status");
+    const statusText = make("span", profileSaveStatus === "saved" ? "pling-preferences__saved" : "pling-preferences__note");
+    const undo = button(t("preferences.undo"), "pling-preferences__text-button", undoMemoryClear);
+    undo.type = "button";
+    undo.dataset.profileUndo = "";
+    undo.hidden = profileUndoMemory === null;
+    statusBar.append(statusText, undo);
+    section.append(statusBar);
+
+    if (!profileStorage.supported) {
+      const unavailable = make("p", "pling-preferences__notice", t("preferences.storageUnavailable"));
+      unavailable.setAttribute("role", "status");
+      section.append(unavailable);
+    }
+
+    const form = make("form");
+    profileForm = form;
+    const fieldset = make("fieldset");
+    fieldset.disabled = !profileStorage.supported || running;
+
+    const memorySection = make("section", "pling-preferences__section");
+    const memoryHead = make("header", "pling-preferences__section-head");
+    const memoryIntro = make("div");
+    memoryIntro.append(
+      make("h3", undefined, t("preferences.memory.title")),
+      make("p", undefined, t("preferences.memory.hint")),
+    );
+    const memoryToggle = make("label", "pling-preferences__toggle");
+    const memoryEnabled = make("input");
+    memoryEnabled.type = "checkbox";
+    memoryEnabled.dataset.profileMemoryEnabled = "";
+    memoryEnabled.checked = profileDraft.memory.enabled;
+    memoryToggle.append(memoryEnabled, make("span", undefined, t("preferences.memory.enabled")));
+    memoryHead.append(memoryIntro, memoryToggle);
+    const memory = make("textarea");
+    memory.rows = 4;
+    memory.maxLength = 2_000;
+    memory.value = profileDraft.memory.content;
+    memory.placeholder = t("preferences.memory.placeholder");
+    memory.dataset.profileMemory = "";
+    memory.dataset.testid = "pling-memory-content";
+    const memoryMeta = make("div", "pling-preferences__meta");
+    const count = make("span", undefined, `${memory.value.length} / 2000`);
+    count.dataset.profileMemoryCount = "";
+    const clearMemory = button(t("preferences.memory.clear"), "pling-preferences__text-button", () => {
+      profileUndoMemory = { ...profileDraft.memory };
+      if (profileUndoTimer) clearTimeout(profileUndoTimer);
+      profileUndoTimer = setTimeout(() => {
+        profileUndoMemory = null;
+        profileUndoTimer = null;
+        updateProfileStatus();
+      }, 8_000);
+      memory.value = "";
+      memoryEnabled.checked = false;
+      count.textContent = "0 / 2000";
+      markProfileDraftChanged(true);
+    });
+    clearMemory.type = "button";
+    memory.addEventListener("input", () => { count.textContent = `${memory.value.length} / 2000`; });
+    memoryMeta.append(count, clearMemory);
+    memorySection.append(memoryHead, memory, memoryMeta);
+
+    const memoryAutoLabel = make("label", "pling-preferences__toggle pling-preferences__memory-auto");
+    const memoryAutoCapture = make("input");
+    memoryAutoCapture.type = "checkbox";
+    memoryAutoCapture.dataset.profileMemoryAuto = "";
+    memoryAutoCapture.checked = profileDraft.memory.autoCapture !== false;
+    memoryAutoLabel.append(memoryAutoCapture, make("span", undefined, t("preferences.memory.autoCapture")));
+    memorySection.append(memoryAutoLabel);
+
+    const skillsSection = make("section", "pling-preferences__section");
+    const skillsHead = make("header", "pling-preferences__section-head");
+    const skillsIntro = make("div");
+    skillsIntro.append(
+      make("h3", undefined, t("preferences.skills.title")),
+      make("p", undefined, t("preferences.skills.hint")),
+    );
+    const addSkill = button(t("preferences.skills.add"), "pling-preferences__secondary", () => {
+      captureProfileDraft();
+      if (profileDraft.skills.length >= 8) return;
+      profileDraft.skills.push(newProfileSkill());
+      profileDirty = true;
+      renderProfile(true);
+      markProfileDraftChanged();
+    });
+    addSkill.disabled = profileDraft.skills.length >= 8;
+    skillsHead.append(skillsIntro, addSkill);
+    skillsSection.append(skillsHead);
+    if (!profileDraft.skills.length) {
+      skillsSection.append(make("p", "pling-preferences__empty", t("preferences.skills.empty")));
+    }
+
+    for (const skill of profileDraft.skills) {
+      const card = make("article", "pling-preferences__skill");
+      card.dataset.profileSkill = skill.id;
+      const skillHead = make("div", "pling-preferences__skill-head");
+      const enabledLabel = make("label", "pling-preferences__toggle");
+      const enabled = make("input");
+      enabled.type = "checkbox";
+      enabled.dataset.profileSkillEnabled = "";
+      enabled.checked = skill.enabled;
+      enabledLabel.append(enabled, make("span", undefined, t("preferences.skills.enabled")));
+      const remove = button(t("preferences.skills.remove"), "pling-preferences__text-button is-danger", () => {
+        captureProfileDraft();
+        profileDraft.skills = profileDraft.skills.filter((entry) => entry.id !== skill.id);
+        profileDirty = true;
+        renderProfile(true);
+        markProfileDraftChanged();
+      });
+      remove.setAttribute("aria-label", t("preferences.skills.remove"));
+      skillHead.append(enabledLabel, remove);
+
+      const nameLabel = make("label", "pling-preferences__field");
+      const name = make("input");
+      name.type = "text";
+      name.maxLength = 80;
+      name.value = skill.name;
+      name.placeholder = t("preferences.skills.namePlaceholder");
+      name.dataset.profileSkillName = "";
+      nameLabel.append(make("span", undefined, t("preferences.skills.name")), name);
+
+      const instructionsLabel = make("label", "pling-preferences__field");
+      const instructions = make("textarea");
+      instructions.rows = 4;
+      instructions.maxLength = 2_000;
+      instructions.value = skill.instructions;
+      instructions.placeholder = t("preferences.skills.instructionsPlaceholder");
+      instructions.dataset.profileSkillInstructions = "";
+      instructionsLabel.append(make("span", undefined, t("preferences.skills.instructions")), instructions);
+      const alwaysLabel = make("label", "pling-preferences__toggle");
+      const always = make("input");
+      always.type = "checkbox";
+      always.dataset.profileSkillAlways = "";
+      always.checked = skill.always === true;
+      alwaysLabel.append(always, make("span", undefined, t("preferences.skills.always")));
+      const keywordsLabel = make("label", "pling-preferences__field");
+      const keywords = make("input");
+      keywords.type = "text";
+      keywords.value = (skill.keywords ?? []).join(", ");
+      keywords.placeholder = t("preferences.skills.keywordsPlaceholder");
+      keywords.dataset.profileSkillKeywords = "";
+      keywords.disabled = skill.always === true;
+      keywordsLabel.append(make("span", undefined, t("preferences.skills.keywords")), keywords);
+      always.addEventListener("change", () => { keywords.disabled = always.checked; });
+      card.append(skillHead, nameLabel, instructionsLabel, alwaysLabel, keywordsLabel);
+      skillsSection.append(card);
+    }
+
+    fieldset.append(memorySection, skillsSection);
+    form.append(fieldset);
+    form.addEventListener("input", () => {
+      markProfileDraftChanged();
+    });
+    form.addEventListener("change", () => {
+      markProfileDraftChanged();
+    });
+    form.addEventListener("submit", (event) => event.preventDefault());
+    section.append(form);
+    preferencesView.replaceChildren(section);
+    profileForm = form;
+    updateProfileStatus();
   }
 
   function renderDebug(): void {
@@ -803,7 +1124,7 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
         make(
           "p",
           "pling-chat__empty",
-          options.emptyHint ?? t("chat.empty"),
+          options.greeting ?? options.emptyHint ?? t("chat.empty"),
         ),
       );
       if (quickItems.length) nodes.push(quick);
@@ -1101,10 +1422,11 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
     head.append(make("strong", undefined, t("dock.pageActions")), make("span", undefined, t("dock.pageActionsHint")));
     quickMenu.append(head);
     for (const item of quickItems) {
-      const control = button(item.task.label, undefined, () => {
+      const control = button("", undefined, () => {
         quickMenuOpen = false;
         void send(item.task.prompt);
       });
+      control.append(make("span", undefined, item.task.label));
       control.setAttribute("role", "menuitem");
       control.disabled = running || item.task.disabled === true;
       if (item.task.description) control.title = item.task.description;
@@ -1130,6 +1452,7 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
     setButtonLabel(chatTab, t("dock.tab.chat"));
     setButtonLabel(activityTab, t("dock.tab.activity"));
     setButtonLabel(tasksTab, t("dock.tab.tasks"));
+    setButtonLabel(preferencesTab, t("dock.tab.preferences"));
     if (debugToggle) debugToggle.textContent = t("debug.title");
     runningHint.textContent = t("chat.running");
     stopButton.textContent = t("chat.stop");
@@ -1173,9 +1496,11 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
 
     chatTab.classList.toggle("is-active", tab === "chat");
     activityTab.classList.toggle("is-active", tab === "activity");
+    preferencesTab.classList.toggle("is-active", tab === "preferences");
     tasksTab.classList.toggle("is-active", tab === "tasks");
     chatTab.setAttribute("aria-selected", String(tab === "chat"));
     activityTab.setAttribute("aria-selected", String(tab === "activity"));
+    preferencesTab.setAttribute("aria-selected", String(tab === "preferences"));
     tasksTab.setAttribute("aria-selected", String(tab === "tasks"));
     tasksTab.hidden = !browserScope();
 
@@ -1188,7 +1513,9 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
     badge.classList.toggle("is-bad", failedCount > 0);
 
     chat.hidden = tab !== "chat";
-    activityView.hidden = tab !== "activity";
+    activityTab.hidden = options.showActivity === false;
+    activityView.hidden = tab !== "activity" || options.showActivity === false;
+    preferencesView.hidden = tab !== "preferences";
     tasksView.hidden = tab !== "tasks";
     runningBar.hidden = !running;
     stopButton.hidden = !running;
@@ -1205,6 +1532,8 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
         : options.placeholder ?? t("chat.placeholder");
     input.disabled = running || readOnly;
     sendButton.disabled = running || readOnly || !input.value.trim();
+    const profileFieldset = profileForm?.querySelector<HTMLFieldSetElement>("fieldset");
+    if (profileFieldset) profileFieldset.disabled = !profileStorage.supported || running;
     usage.textContent = describeUsage();
     model.classList.toggle("is-active", settingsOpen);
     if (model instanceof HTMLButtonElement) {
@@ -1222,6 +1551,7 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
     renderTasks();
     renderActivity();
     renderModelSettings();
+    renderProfile();
     renderDebug();
   }
 
@@ -1230,6 +1560,24 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
     if (destroyed || !value || running) return;
     notReady = false;
     input.value = "";
+    const memoryRequest = explicitMemoryRequest(value);
+    if (memoryRequest) {
+      if (profileSaveTimer) clearTimeout(profileSaveTimer);
+      profileSaveTimer = null;
+      const next = rememberExplicitRequest(profilePreferences, memoryRequest);
+      if (next !== profilePreferences) {
+        const saved = writeAgentPreferences(next, profileStorage.storage, profileStorageKey);
+        if (saved) {
+          profilePreferences = next;
+          profileDraft = cloneProfile(next);
+          profileDirty = false;
+          profileSaveStatus = "saved";
+        } else {
+          profileSaveStatus = "error";
+        }
+        updateProfileStatus();
+      }
+    }
     if (!runtime.readiness.ready) {
       notReady = true;
       const messageKey = diagnosticMessageKey(runtime.readiness.code);
@@ -1320,6 +1668,11 @@ export function createDock(host: VanillaHost, options: VanillaDockOptions = {}):
     isOpen: () => open,
     destroy() {
       if (destroyed) return;
+      if (profileSaveTimer) {
+        clearTimeout(profileSaveTimer);
+        persistProfileDraft();
+      }
+      if (profileUndoTimer) clearTimeout(profileUndoTimer);
       destroyed = true;
       cancelReturn();
       offTask?.();

@@ -33,6 +33,11 @@ location, and any server dependency. Recipes that need a real request boundary
 share `recipe-backends/access-service/`; the remaining recipes keep their state
 inside the page.
 
+The four `demos/assistant-memory-skills-*` folders demonstrate the same
+browser-local memory and custom-skill workflow in Vue 3, React 16.3, Vanilla JS,
+and Vue 2.7. They share one bilingual support-ticket scenario and one stylesheet.
+The profile settings guide the model but do not register new page actions.
+
 ```bash
 pnpm dev:examples
 pnpm --filter @plingjs/examples build

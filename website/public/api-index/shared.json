@@ -4,7 +4,7 @@
   "page": "shared",
   "route": "/reference/api/shared",
   "package": "@plingjs/core",
-  "version": "0.1.0-alpha.10",
+  "version": "0.1.0-alpha.11",
   "since": "0.1.0-alpha.2",
   "stability": "preview",
   "compatibility": null,
@@ -774,11 +774,11 @@
           "anchor": "api-agentruntimeoptions",
           "name": "AgentRuntimeOptions",
           "kind": "type",
-          "summary": "The runtime contract behind AgentSetup: config, registry, model, events, hooks, gates, trace, and continuity.",
+          "summary": "The runtime contract behind AgentSetup: config, registry, model, dynamic personalization, events, hooks, gates, trace, and continuity.",
           "imports": [
             "@plingjs/agent"
           ],
-          "signature": "interface AgentRuntimeOptions {\n  config: AgentConfig;\n  registry?: Registry;\n  taskCatalog?: TaskCatalog;\n  context?: ContextOptions;\n  clock?: AgentClock;\n  llm?: Llm;\n  responseLocale?: string | (() => string);\n  telemetry?: Telemetry;\n  trace?: boolean | AgentTraceOptions;\n  settle?: () => Promise<void>;\n  hooks?: HookRegistry;\n  onEvent?: SessionEventListener;\n  onApproval?: (pending: PendingApproval | null) => void;\n  onHandoff?: (pending: PendingHandoff | null) => void;\n  gate?: () => boolean;\n  policy?: ConfirmGate;\n  approvalTimeoutMs?: number;\n  handoffTimeoutMs?: number;\n  handoff?: HandoffGate;\n  id?: string;\n  onLeaseLost?: () => void;\n  continuity?: ContinuitySetting;\n}",
+          "signature": "interface AgentRuntimeOptions {\n  config: AgentConfig;\n  registry?: Registry;\n  taskCatalog?: TaskCatalog;\n  context?: ContextOptions;\n  personalization?: (context: AgentPersonalizationContext) => string;\n  clock?: AgentClock;\n  llm?: Llm;\n  responseLocale?: string | (() => string);\n  telemetry?: Telemetry;\n  trace?: boolean | AgentTraceOptions;\n  settle?: () => Promise<void>;\n  hooks?: HookRegistry;\n  onEvent?: SessionEventListener;\n  onApproval?: (pending: PendingApproval | null) => void;\n  onHandoff?: (pending: PendingHandoff | null) => void;\n  gate?: () => boolean;\n  policy?: ConfirmGate;\n  approvalTimeoutMs?: number;\n  handoffTimeoutMs?: number;\n  handoff?: HandoffGate;\n  id?: string;\n  onLeaseLost?: () => void;\n  continuity?: ContinuitySetting;\n}",
           "parameters": [
             {
               "name": "config",
@@ -795,6 +795,14 @@
               "defaultValue": "",
               "description": "Page capability registry. Omit it for a chat-only runtime.",
               "descriptionZh": "页面能力注册表。纯聊天运行时可省略。"
+            },
+            {
+              "name": "personalization",
+              "type": "(context: AgentPersonalizationContext) => string",
+              "required": false,
+              "defaultValue": "",
+              "description": "Adds application-supplied context to each model request. Re-read values per request; do not include undeclared page data or secrets.",
+              "descriptionZh": "为每次模型请求追加应用提供的上下文。每次请求重新读取；不要加入未声明的页面数据或密钥。"
             },
             {
               "name": "context",
@@ -970,6 +978,717 @@
             {
               "package": "@plingjs/agent",
               "name": "AgentRuntimeOptions"
+            }
+          ],
+          "reference": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "AgentPersonalizationContext",
+          "anchor": "api-agentpersonalizationcontext",
+          "name": "AgentPersonalizationContext",
+          "kind": "interface",
+          "summary": "Safe per-request context passed to application personalization callbacks.",
+          "imports": [
+            "@plingjs/agent"
+          ],
+          "signature": "interface AgentPersonalizationContext {\n  userMessage: string;\n  pageText: string;\n}",
+          "parameters": [
+            {
+              "name": "userMessage",
+              "type": "string",
+              "required": true,
+              "defaultValue": "",
+              "description": "The current user request. Use it to select request-specific context, not to infer permission.",
+              "descriptionZh": "当前用户请求。可用于选择本轮上下文，不代表获得额外权限。"
+            },
+            {
+              "name": "pageText",
+              "type": "string",
+              "required": true,
+              "defaultValue": "",
+              "description": "Page title/path, active regions, action descriptions, and task titles. It excludes record values and full application stores.",
+              "descriptionZh": "页面标题/路径、活动区域、动作说明和任务标题；不含记录值或完整应用 store。"
+            }
+          ],
+          "definition": null,
+          "returns": null,
+          "defaults": [],
+          "examples": [
+            {
+              "title": "Add account context without exposing the store",
+              "titleZh": "不暴露 store，只追加账户上下文",
+              "code": "personalization: ({ userMessage, pageText }) =>\n  \"当前请求：\" + userMessage + \"\\n页面：\" + pageText + \"\\n账户偏好：\" + getPreference()",
+              "lang": "ts"
+            }
+          ],
+          "support": {
+            "vue3": "core",
+            "react": "core",
+            "vue2": "core",
+            "vanilla": "core"
+          },
+          "symbols": [
+            {
+              "package": "@plingjs/agent",
+              "name": "AgentPersonalizationContext"
+            }
+          ],
+          "reference": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "AgentPreferences",
+          "anchor": "api-agentpreferences",
+          "name": "AgentPreferences",
+          "kind": "interface",
+          "summary": "Versioned browser-local memory and custom-skill settings used by the built-in profile panel.",
+          "imports": [
+            "@plingjs/agent"
+          ],
+          "signature": "interface AgentPreferences {\n  version: 1;\n  memory: { enabled: boolean; content: string; autoCapture?: boolean };\n  skills: AgentPreferenceSkill[];\n}",
+          "parameters": [
+            {
+              "name": "version",
+              "type": "1",
+              "required": true,
+              "defaultValue": "",
+              "description": "Schema version used to normalize stored preferences.",
+              "descriptionZh": "用于规范化已存偏好的数据结构版本。"
+            },
+            {
+              "name": "memory.enabled",
+              "type": "boolean",
+              "required": true,
+              "defaultValue": "false",
+              "description": "Whether the editable memory note is included in each model request.",
+              "descriptionZh": "是否把可编辑的记忆内容加入每次模型请求。"
+            },
+            {
+              "name": "memory.content",
+              "type": "string",
+              "required": true,
+              "defaultValue": "",
+              "description": "User-authored context, limited to 2,000 characters by the built-in storage helper.",
+              "descriptionZh": "用户自己编写的背景信息；内置存储辅助函数限制为 2,000 个字符。"
+            },
+            {
+              "name": "memory.autoCapture",
+              "type": "boolean",
+              "required": false,
+              "defaultValue": "true",
+              "description": "Automatically saves safe, explicit remember requests while memory is enabled. Defaults to true; ordinary chat is never captured.",
+              "descriptionZh": "记忆开启时，自动保存安全且明确提出的“记住”请求。默认 `true`；普通聊天不会被收录。"
+            },
+            {
+              "name": "skills",
+              "type": "AgentPreferenceSkill[]",
+              "required": true,
+              "defaultValue": "",
+              "description": "Up to eight user-authored plain-text skills.",
+              "descriptionZh": "最多八条用户编写的纯文本 Skill。"
+            }
+          ],
+          "definition": null,
+          "returns": null,
+          "defaults": [],
+          "examples": [
+            {
+              "title": "Enable a browser-local memory",
+              "titleZh": "启用浏览器本地记忆",
+              "code": "const check = detectLocalStorage();\nconst saved = readAgentPreferences(check.storage);\nconst next = {\n  ...saved,\n  memory: { enabled: true, content: \"Prefer concise answers.\" },\n};\nwriteAgentPreferences(next, check.storage);",
+              "lang": "ts"
+            }
+          ],
+          "support": {
+            "vue3": "core",
+            "react": "core",
+            "vue2": "core",
+            "vanilla": "core"
+          },
+          "symbols": [
+            {
+              "package": "@plingjs/agent",
+              "name": "AgentPreferences"
+            }
+          ],
+          "reference": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "AgentPreferenceSkill",
+          "anchor": "api-agentpreferenceskill",
+          "name": "AgentPreferenceSkill",
+          "kind": "interface",
+          "summary": "A user-authored plain-text instruction that does not add tools or permissions.",
+          "imports": [
+            "@plingjs/agent"
+          ],
+          "signature": "interface AgentPreferenceSkill {\n  id: string;\n  name: string;\n  instructions: string;\n  enabled: boolean;\n  always?: boolean;\n  keywords?: string[];\n}",
+          "parameters": [
+            {
+              "name": "id",
+              "type": "string",
+              "required": true,
+              "defaultValue": "",
+              "description": "Stable identifier within the saved preference list.",
+              "descriptionZh": "偏好列表中的稳定标识。"
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "required": true,
+              "defaultValue": "",
+              "description": "Display name, limited to 80 characters by the built-in storage helper.",
+              "descriptionZh": "显示名称；内置存储辅助函数限制为 80 个字符。"
+            },
+            {
+              "name": "instructions",
+              "type": "string",
+              "required": true,
+              "defaultValue": "",
+              "description": "Plain-text guidance, limited to 2,000 characters; it does not add tools or permissions.",
+              "descriptionZh": "纯文本操作指导，限制为 2,000 个字符；不会增加工具或权限。"
+            },
+            {
+              "name": "enabled",
+              "type": "boolean",
+              "required": true,
+              "defaultValue": "",
+              "description": "Only enabled skills are included in model context.",
+              "descriptionZh": "只有启用的 Skill 才会加入模型上下文。"
+            },
+            {
+              "name": "always",
+              "type": "boolean",
+              "required": false,
+              "defaultValue": "false for new skills; true for legacy data",
+              "description": "Include on every request when true. New skills default to matched-only; old saved skills without this field normalize to true.",
+              "descriptionZh": "为 `true` 时每次请求都加入。新建 Skill 默认按相关度匹配；旧数据缺少此字段时按 `true` 兼容。"
+            },
+            {
+              "name": "keywords",
+              "type": "string[]",
+              "required": false,
+              "defaultValue": "",
+              "description": "Optional terms matched locally against the current request and safe page labels. Matching does not call a model.",
+              "descriptionZh": "可选匹配词，在本地与当前请求及安全页面标签匹配，不会为匹配额外调用模型。"
+            }
+          ],
+          "definition": null,
+          "returns": null,
+          "defaults": [],
+          "examples": [
+            {
+              "title": "Define a custom skill",
+              "titleZh": "定义自定义 Skill",
+              "code": "const skill: AgentPreferenceSkill = {\n  id: \"schedule-prep\",\n  name: \"Prepare a class schedule\",\n  instructions: \"Check teacher availability before suggesting a time.\",\n  enabled: true,\n};",
+              "lang": "ts"
+            }
+          ],
+          "support": {
+            "vue3": "core",
+            "react": "core",
+            "vue2": "core",
+            "vanilla": "core"
+          },
+          "symbols": [
+            {
+              "package": "@plingjs/agent",
+              "name": "AgentPreferenceSkill"
+            }
+          ],
+          "reference": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "AgentPreferencesMatchContext",
+          "anchor": "api-agentpreferencesmatchcontext",
+          "name": "AgentPreferencesMatchContext",
+          "kind": "interface",
+          "summary": "Current request and safe page labels used for local custom-skill matching.",
+          "imports": [
+            "@plingjs/agent"
+          ],
+          "signature": "interface AgentPreferencesMatchContext {\n  userMessage?: string;\n  pageText?: string;\n}",
+          "parameters": [
+            {
+              "name": "userMessage",
+              "type": "string",
+              "required": false,
+              "defaultValue": "",
+              "description": "Current user request used for local skill matching.",
+              "descriptionZh": "用于本地匹配 Skill 的当前用户请求。"
+            },
+            {
+              "name": "pageText",
+              "type": "string",
+              "required": false,
+              "defaultValue": "",
+              "description": "Safe labels such as page title/path, active regions, action descriptions, and task titles. Do not pass records or full store state.",
+              "descriptionZh": "页面标题/路径、活动区域、动作说明、任务标题等安全标签；不要传业务记录或完整 store。"
+            }
+          ],
+          "definition": null,
+          "returns": null,
+          "defaults": [],
+          "examples": [
+            {
+              "title": "Select skills from request and page labels",
+              "titleZh": "按请求和页面标签筛选 Skill",
+              "code": "renderAgentPreferencesContext(preferences, {\n  userMessage: \"帮我安排下周课程\",\n  pageText: \"课程管理 / 排课 / 授课老师\",\n});",
+              "lang": "ts"
+            }
+          ],
+          "support": {
+            "vue3": "core",
+            "react": "core",
+            "vue2": "core",
+            "vanilla": "core"
+          },
+          "symbols": [
+            {
+              "package": "@plingjs/agent",
+              "name": "AgentPreferencesMatchContext"
+            }
+          ],
+          "reference": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "ExplicitMemoryRequest",
+          "anchor": "api-explicitmemoryrequest",
+          "name": "ExplicitMemoryRequest",
+          "kind": "interface",
+          "summary": "A user-explicit memory request with a sensitive-data classification result.",
+          "imports": [
+            "@plingjs/agent"
+          ],
+          "signature": "interface ExplicitMemoryRequest {\n  text: string;\n  unsafe: boolean;\n}",
+          "parameters": [
+            {
+              "name": "text",
+              "type": "string",
+              "required": true,
+              "defaultValue": "",
+              "description": "The extracted fact, capped at 2,000 characters.",
+              "descriptionZh": "提取出的事实，最多 2,000 个字符。"
+            },
+            {
+              "name": "unsafe",
+              "type": "boolean",
+              "required": true,
+              "defaultValue": "",
+              "description": "True when the text looks like credentials, phone-like numeric data, or an email address; unsafe facts must not be saved.",
+              "descriptionZh": "文本疑似包含凭据、手机号样式的数字或邮箱时为 `true`；这类内容不得保存。"
+            }
+          ],
+          "definition": null,
+          "returns": null,
+          "defaults": [],
+          "examples": [
+            {
+              "title": "Handle only explicit requests",
+              "titleZh": "只处理明确提出的请求",
+              "code": "const request = explicitMemoryRequest(userMessage);\nif (request?.unsafe) explainThatItWasNotSaved();",
+              "lang": "ts"
+            }
+          ],
+          "support": {
+            "vue3": "core",
+            "react": "core",
+            "vue2": "core",
+            "vanilla": "core"
+          },
+          "symbols": [
+            {
+              "package": "@plingjs/agent",
+              "name": "ExplicitMemoryRequest"
+            }
+          ],
+          "reference": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "LocalStorageCheck",
+          "anchor": "api-localstoragecheck",
+          "name": "LocalStorageCheck",
+          "kind": "interface",
+          "summary": "The result of probing browser localStorage access before use.",
+          "imports": [
+            "@plingjs/agent"
+          ],
+          "signature": "interface LocalStorageCheck {\n  supported: boolean;\n  storage: Storage | null;\n}",
+          "parameters": [
+            {
+              "name": "supported",
+              "type": "boolean",
+              "required": true,
+              "defaultValue": "",
+              "description": "True only when localStorage can be accessed, written, read, and cleaned up.",
+              "descriptionZh": "只有在 localStorage 可访问、可写入、可读取并可清理时才为 true。"
+            },
+            {
+              "name": "storage",
+              "type": "Storage | null",
+              "required": true,
+              "defaultValue": "",
+              "description": "The tested Storage object, or null when access is blocked.",
+              "descriptionZh": "已经完成探测的 Storage 对象；无法访问时为 null。"
+            }
+          ],
+          "definition": null,
+          "returns": null,
+          "defaults": [],
+          "examples": [
+            {
+              "title": "Check storage before rendering a settings form",
+              "titleZh": "渲染设置表单前检查存储",
+              "code": "const { supported, storage } = detectLocalStorage();\nif (supported) {\n  const preferences = readAgentPreferences(storage);\n}",
+              "lang": "ts"
+            }
+          ],
+          "support": {
+            "vue3": "core",
+            "react": "core",
+            "vue2": "core",
+            "vanilla": "core"
+          },
+          "symbols": [
+            {
+              "package": "@plingjs/agent",
+              "name": "LocalStorageCheck"
+            }
+          ],
+          "reference": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "agentPreferencesStorageKey",
+          "anchor": "api-agent-preferences-storage-key",
+          "name": "AGENT_PREFERENCES_STORAGE_KEY",
+          "kind": "type",
+          "summary": "Default versioned key used for browser-local assistant preferences.",
+          "imports": [
+            "@plingjs/agent"
+          ],
+          "signature": "const AGENT_PREFERENCES_STORAGE_KEY = \"pling:assistant-preferences:v1\"",
+          "parameters": [],
+          "definition": null,
+          "returns": null,
+          "defaults": [],
+          "examples": [
+            {
+              "title": "Use the default key",
+              "titleZh": "使用默认键",
+              "code": "const key = AGENT_PREFERENCES_STORAGE_KEY;",
+              "lang": "ts"
+            }
+          ],
+          "support": {
+            "vue3": "core",
+            "react": "core",
+            "vue2": "core",
+            "vanilla": "core"
+          },
+          "symbols": [
+            {
+              "package": "@plingjs/agent",
+              "name": "AGENT_PREFERENCES_STORAGE_KEY"
+            }
+          ],
+          "reference": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "detectLocalStorage",
+          "anchor": "api-detectlocalstorage",
+          "name": "detectLocalStorage",
+          "kind": "function",
+          "summary": "Probes localStorage read, write, and removal access without allowing browser privacy errors to escape.",
+          "imports": [
+            "@plingjs/agent"
+          ],
+          "signature": "detectLocalStorage(): LocalStorageCheck",
+          "parameters": [],
+          "definition": null,
+          "returns": null,
+          "defaults": [],
+          "examples": [
+            {
+              "title": "Probe localStorage",
+              "titleZh": "探测 localStorage",
+              "code": "const result = detectLocalStorage();\nif (!result.supported) showStorageUnavailableMessage();",
+              "lang": "ts"
+            }
+          ],
+          "support": {
+            "vue3": "core",
+            "react": "core",
+            "vue2": "core",
+            "vanilla": "core"
+          },
+          "symbols": [
+            {
+              "package": "@plingjs/agent",
+              "name": "detectLocalStorage"
+            }
+          ],
+          "reference": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "readAgentPreferences",
+          "anchor": "api-readagentpreferences",
+          "name": "readAgentPreferences",
+          "kind": "function",
+          "summary": "Reads and normalizes saved preferences; malformed or inaccessible data returns safe defaults.",
+          "imports": [
+            "@plingjs/agent"
+          ],
+          "signature": "readAgentPreferences(storage: Storage | null, key?: string): AgentPreferences",
+          "parameters": [
+            {
+              "name": "storage",
+              "type": "Storage | null",
+              "required": true,
+              "defaultValue": "",
+              "description": "Storage returned by detectLocalStorage(); null returns safe defaults.",
+              "descriptionZh": "由 detectLocalStorage 返回的存储对象；传 null 时返回安全默认值。"
+            },
+            {
+              "name": "key",
+              "type": "string",
+              "required": false,
+              "defaultValue": "pling:assistant-preferences:v1",
+              "description": "Storage key. Defaults to AGENT_PREFERENCES_STORAGE_KEY.",
+              "descriptionZh": "存储键。默认使用 AGENT_PREFERENCES_STORAGE_KEY。"
+            }
+          ],
+          "definition": null,
+          "returns": null,
+          "defaults": [],
+          "examples": [
+            {
+              "title": "Read account-scoped preferences",
+              "titleZh": "读取按账户隔离的偏好",
+              "code": "const check = detectLocalStorage();\nconst preferences = readAgentPreferences(\n  check.storage,\n  `pling:assistant-preferences:${account.id}`,\n);",
+              "lang": "ts"
+            }
+          ],
+          "support": {
+            "vue3": "core",
+            "react": "core",
+            "vue2": "core",
+            "vanilla": "core"
+          },
+          "symbols": [
+            {
+              "package": "@plingjs/agent",
+              "name": "readAgentPreferences"
+            }
+          ],
+          "reference": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "writeAgentPreferences",
+          "anchor": "api-writeagentpreferences",
+          "name": "writeAgentPreferences",
+          "kind": "function",
+          "summary": "Writes normalized preferences and returns false when storage is unavailable or the write fails.",
+          "imports": [
+            "@plingjs/agent"
+          ],
+          "signature": "writeAgentPreferences(preferences: AgentPreferences, storage: Storage | null, key?: string): boolean",
+          "parameters": [
+            {
+              "name": "preferences",
+              "type": "AgentPreferences",
+              "required": true,
+              "defaultValue": "",
+              "description": "Preferences to normalize and save.",
+              "descriptionZh": "需要规范化并保存的偏好。"
+            },
+            {
+              "name": "storage",
+              "type": "Storage | null",
+              "required": true,
+              "defaultValue": "",
+              "description": "Storage returned by detectLocalStorage(); null returns false.",
+              "descriptionZh": "由 detectLocalStorage 返回的存储对象；传 null 时返回 false。"
+            },
+            {
+              "name": "key",
+              "type": "string",
+              "required": false,
+              "defaultValue": "pling:assistant-preferences:v1",
+              "description": "Storage key. Defaults to AGENT_PREFERENCES_STORAGE_KEY.",
+              "descriptionZh": "存储键。默认使用 AGENT_PREFERENCES_STORAGE_KEY。"
+            }
+          ],
+          "definition": null,
+          "returns": null,
+          "defaults": [],
+          "examples": [
+            {
+              "title": "Save preferences and handle quota errors",
+              "titleZh": "保存偏好并处理配额错误",
+              "code": "const saved = writeAgentPreferences(preferences, storage);\nif (!saved) showSaveError();",
+              "lang": "ts"
+            }
+          ],
+          "support": {
+            "vue3": "core",
+            "react": "core",
+            "vue2": "core",
+            "vanilla": "core"
+          },
+          "symbols": [
+            {
+              "package": "@plingjs/agent",
+              "name": "writeAgentPreferences"
+            }
+          ],
+          "reference": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "renderAgentPreferencesContext",
+          "anchor": "api-renderagentpreferencescontext",
+          "name": "renderAgentPreferencesContext",
+          "kind": "function",
+          "summary": "Renders enabled user memory and plain-text skills as bounded model context with an explicit policy boundary.",
+          "imports": [
+            "@plingjs/agent"
+          ],
+          "signature": "renderAgentPreferencesContext(preferences: AgentPreferences, context?: AgentPreferencesMatchContext): string",
+          "parameters": [
+            {
+              "name": "preferences",
+              "type": "AgentPreferences",
+              "required": true,
+              "defaultValue": "",
+              "description": "Preferences to render. Disabled memory and skills are omitted.",
+              "descriptionZh": "需要转换为上下文的偏好。未启用的记忆与 Skill 会被忽略。"
+            },
+            {
+              "name": "context",
+              "type": "AgentPreferencesMatchContext",
+              "required": false,
+              "defaultValue": "",
+              "description": "Current request and safe page labels for local skill matching. Skills marked always=true bypass matching. At most three skills are included.",
+              "descriptionZh": "当前请求与安全页面标签，用于本地匹配 Skill。`always=true` 的 Skill 不参与筛选；每次最多加入 3 条。"
+            }
+          ],
+          "definition": null,
+          "returns": null,
+          "defaults": [],
+          "examples": [
+            {
+              "title": "Build user context for a custom runtime",
+              "titleZh": "为自定义运行时构造用户上下文",
+              "code": "const personalization = () =>\n  renderAgentPreferencesContext(preferences);\n\nconst runtime = createAgentRuntime({ config, personalization });",
+              "lang": "ts"
+            }
+          ],
+          "support": {
+            "vue3": "core",
+            "react": "core",
+            "vue2": "core",
+            "vanilla": "core"
+          },
+          "symbols": [
+            {
+              "package": "@plingjs/agent",
+              "name": "renderAgentPreferencesContext"
+            }
+          ],
+          "reference": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "explicitMemoryRequest",
+          "anchor": "api-explicitmemoryrequest-function",
+          "name": "explicitMemoryRequest",
+          "kind": "function",
+          "summary": "Recognizes only an explicit remember request and flags likely credentials or contact data.",
+          "imports": [
+            "@plingjs/agent"
+          ],
+          "signature": "explicitMemoryRequest(text: string): ExplicitMemoryRequest | null",
+          "parameters": [
+            {
+              "name": "text",
+              "type": "string",
+              "required": true,
+              "defaultValue": "",
+              "description": "User message to inspect. Only a leading explicit “remember” phrase is recognized.",
+              "descriptionZh": "要检查的用户消息。只识别以明确“记住”指令开头的内容。"
+            }
+          ],
+          "definition": null,
+          "returns": null,
+          "defaults": [],
+          "examples": [
+            {
+              "title": "Recognize a deliberate memory request",
+              "titleZh": "识别用户明确提出的记忆请求",
+              "code": "const request = explicitMemoryRequest(\"记住我偏好简洁回答\");\nif (request) saveIfEnabled(request);",
+              "lang": "ts"
+            }
+          ],
+          "support": {
+            "vue3": "core",
+            "react": "core",
+            "vue2": "core",
+            "vanilla": "core"
+          },
+          "symbols": [
+            {
+              "package": "@plingjs/agent",
+              "name": "explicitMemoryRequest"
+            }
+          ],
+          "reference": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "rememberExplicitRequest",
+          "anchor": "api-rememberexplicitrequest",
+          "name": "rememberExplicitRequest",
+          "kind": "function",
+          "summary": "Adds a safe explicit memory request only when local memory and auto-capture are enabled.",
+          "imports": [
+            "@plingjs/agent"
+          ],
+          "signature": "rememberExplicitRequest(preferences: AgentPreferences, request: ExplicitMemoryRequest): AgentPreferences",
+          "parameters": [
+            {
+              "name": "preferences",
+              "type": "AgentPreferences",
+              "required": true,
+              "defaultValue": "",
+              "description": "Current preferences. The function returns the same object when memory or auto-capture is off, the request is unsafe, duplicated, or the memory limit would be exceeded.",
+              "descriptionZh": "当前偏好。记忆或自动保存未开启、请求不安全、内容重复或超出记忆上限时，原样返回同一对象。"
+            },
+            {
+              "name": "request",
+              "type": "ExplicitMemoryRequest",
+              "required": true,
+              "defaultValue": "",
+              "description": "Result from explicitMemoryRequest().",
+              "descriptionZh": "由 `explicitMemoryRequest()` 返回的请求对象。"
+            }
+          ],
+          "definition": null,
+          "returns": null,
+          "defaults": [],
+          "examples": [
+            {
+              "title": "Apply a safe explicit memory request",
+              "titleZh": "保存安全的明确记忆请求",
+              "code": "const request = explicitMemoryRequest(message);\nconst next = request ? rememberExplicitRequest(preferences, request) : preferences;",
+              "lang": "ts"
+            }
+          ],
+          "support": {
+            "vue3": "core",
+            "react": "core",
+            "vue2": "core",
+            "vanilla": "core"
+          },
+          "symbols": [
+            {
+              "package": "@plingjs/agent",
+              "name": "rememberExplicitRequest"
             }
           ],
           "reference": "/reference/agent-runtime-sessions-context-limits"

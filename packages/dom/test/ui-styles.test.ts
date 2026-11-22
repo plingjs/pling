@@ -20,6 +20,9 @@ describe("ensurePlingStyles", () => {
     expect(PLING_UI_STYLES).toContain(".pling-dock__nav");
     expect(PLING_UI_STYLES).toContain(".pling-guide__card");
     expect(PLING_UI_STYLES).toContain(".pling-guide__rail");
+    expect(PLING_UI_STYLES).toContain(".pling-chat__quick button strong");
+    expect(PLING_UI_STYLES).toContain("overflow-wrap: anywhere");
+    expect(PLING_UI_STYLES).toContain(".pling-preferences__status");
   });
 
   it("lets inline panels fill their host without inheriting the floating card", () => {

@@ -14,11 +14,19 @@ import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, useSlots, 
 import type { Llm, Registry } from "@plingjs/core";
 import type { AgentBeforeSendHandler } from "../before-send";
 import {
+  AGENT_PREFERENCES_STORAGE_KEY,
   compactAt,
   createAgentRuntime,
+  detectLocalStorage,
+  explicitMemoryRequest,
+  readAgentPreferences,
+  rememberExplicitRequest,
+  renderAgentPreferencesContext,
   resolveAgentConfig,
   toActivityRows,
+  writeAgentPreferences,
   type ActivityRow,
+  type AgentPreferences,
   type ActiveGuidedTask,
   type AgentConfigOverrides,
   type AgentRuntime,
@@ -50,16 +58,21 @@ import {
 import AgentChat from "./AgentChat.vue";
 import AgentDebug from "./AgentDebug.vue";
 import AgentModelSettings from "./AgentModelSettings.vue";
+import AgentPreferencesPanel from "./AgentPreferences.vue";
 import AgentTaskGuide from "./AgentTaskGuide.vue";
 
 const props = withDefaults(
   defineProps<{
     title?: string;
     placeholder?: string;
+    greeting?: string;
+    /** @deprecated Use `greeting`; retained for existing integrations. */
     emptyHint?: string;
+    /** Show the Activity tab. Defaults to true. */
+    showActivity?: boolean;
     /** Render a speaker header (name + time) above each chat message. */
     speakers?: boolean;
-    /** Recommended tasks. They stay available for repeated work; only disable while running. */
+    /** Empty-state suggestions; up to three appear as cards, with the full list in the actions menu. */
     quick?: readonly QuickTaskItem[];
     config?: AgentConfigOverrides;
     llm?: Llm;
@@ -91,6 +104,7 @@ const props = withDefaults(
   }>(),
   {
     quick: () => [],
+    showActivity: true,
     visible: true,
     variant: "inline",
     composer: "multiline",
@@ -117,13 +131,30 @@ const registry = computed(() => props.registry ?? pi.registry);
 const titleText = computed(() => props.title ?? t("dock.assistant"));
 const quickItems = computed(() => props.quick.map(quickTaskOf));
 const setup = pi.agent ?? {};
+const { profileStorageKey: _profileStorageKey, ...runtimeSetup } = setup;
+const profileStorageKey = setup.profileStorageKey?.trim() || AGENT_PREFERENCES_STORAGE_KEY;
+const profileStorage = detectLocalStorage();
+const profilePreferences = ref<AgentPreferences>(readAgentPreferences(profileStorage.storage, profileStorageKey));
+const profileDraft = ref(cloneAgentPreferences(profilePreferences.value));
+function cloneAgentPreferences(value: AgentPreferences): AgentPreferences {
+  return {
+    version: 1,
+    memory: { ...value.memory },
+    skills: value.skills.map((skill) => ({ ...skill, keywords: [...(skill.keywords ?? [])] })),
+  };
+}
 const showText = (text: string): string => (pi.revealSensitive ? registry.value.tokens.resolve(text) : text);
 
 const draft = ref("");
 const running = ref(false);
 const events = shallowRef<SessionEvent[]>([]);
 const resumeDismissed = ref(false);
-const tab = ref<"chat" | "activity">("chat");
+const tab = ref<"chat" | "activity" | "preferences">("chat");
+const profileSaveStatus = ref<"saving" | "saved" | "error" | null>(null);
+let profileSaveTimer: ReturnType<typeof setTimeout> | null = null;
+watch(() => props.showActivity, (visible) => {
+  if (visible === false && tab.value === "activity") tab.value = "chat";
+});
 const debugOpen = ref(false);
 const modelSettingsOpen = ref(false);
 const quickMenuOpen = ref(false);
@@ -182,7 +213,12 @@ function buildRuntime(): AgentRuntime {
   registry.value.setDefaultApproval(config.defaultApproval);
   const token = ++runtimeToken;
   return createAgentRuntime({
-    ...setup,
+    ...runtimeSetup,
+    personalization: (context) => {
+      const appContext = setup.personalization?.(context).trim() ?? "";
+      const userContext = renderAgentPreferencesContext(profilePreferences.value, context);
+      return [appContext, userContext].filter(Boolean).join("\n\n");
+    },
     ...(traceOption ? { trace: traceOption } : {}),
     ...(props.hooks ? { hooks: props.hooks } : {}),
     config,
@@ -219,9 +255,35 @@ function runGuideCommand(command: TaskGuideCommand): void {
   refreshActiveGuide();
 }
 
-function selectTab(next: "chat" | "activity"): void {
+function selectTab(next: "chat" | "activity" | "preferences"): void {
+  if (next === "activity" && props.showActivity === false) return;
   tab.value = next;
   quickMenuOpen.value = false;
+}
+
+function saveProfilePreferences(next: AgentPreferences): void {
+  if (profileSaveTimer) clearTimeout(profileSaveTimer);
+  profileSaveTimer = null;
+  const saved = writeAgentPreferences(next, profileStorage.storage, profileStorageKey);
+  if (!saved) {
+    profileSaveStatus.value = "error";
+    return;
+  }
+  profilePreferences.value = next;
+  profileDraft.value = cloneAgentPreferences(next);
+  profileSaveStatus.value = "saved";
+}
+
+function updateProfileDraft(next: AgentPreferences): void {
+  const clearedMemory = Boolean(profileDraft.value.memory.content) && !next.memory.content;
+  profileDraft.value = next;
+  if (clearedMemory) {
+    saveProfilePreferences(next);
+    return;
+  }
+  profileSaveStatus.value = "saving";
+  if (profileSaveTimer) clearTimeout(profileSaveTimer);
+  profileSaveTimer = setTimeout(() => saveProfilePreferences(next), 450);
 }
 
 function toggleQuickMenu(): void {
@@ -376,6 +438,11 @@ async function send(text: string): Promise<void> {
   if (!value || running.value) return;
   quickMenuOpen.value = false;
   draft.value = "";
+  const memoryRequest = explicitMemoryRequest(value);
+  if (memoryRequest) {
+    const next = rememberExplicitRequest(profilePreferences.value, memoryRequest);
+    if (next !== profilePreferences.value) saveProfilePreferences(next);
+  }
 
   // Page-guided flows can resolve a complete instruction locally. This is an
   // opt-in seam: without `beforeSend`, the model path is unchanged.
@@ -492,6 +559,12 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  if (profileSaveTimer) {
+    clearTimeout(profileSaveTimer);
+    if (writeAgentPreferences(profileDraft.value, profileStorage.storage, profileStorageKey)) {
+      profilePreferences.value = profileDraft.value;
+    }
+  }
   document.removeEventListener("pointerdown", onDocumentPointerDown);
   offTask?.();
   offGuidedTask?.();
@@ -533,6 +606,7 @@ defineExpose({ runtime, send, ask: send, say });
             {{ t("dock.tab.chat") }}
           </button>
           <button
+            v-if="showActivity !== false"
             type="button"
             role="tab"
             :aria-selected="tab === 'activity'"
@@ -543,6 +617,15 @@ defineExpose({ runtime, send, ask: send, say });
             <span v-if="activityRows.length" class="dock__badge pling-dock__badge" :class="{ 'is-bad': failedCount > 0 }">
               {{ activityRows.length }}
             </span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            :aria-selected="tab === 'preferences'"
+            :class="{ 'is-active': tab === 'preferences' }"
+            @click="selectTab('preferences')"
+          >
+            {{ t("dock.tab.preferences") }}
           </button>
         </nav>
         <div class="dock__actions pling-dock__actions">
@@ -686,13 +769,23 @@ defineExpose({ runtime, send, ask: send, say });
         />
       </div>
 
+      <div v-show="tab === 'preferences'" class="dock__run pling-dock__run pling-dock__preferences-view">
+        <AgentPreferencesPanel
+          :preferences="profileDraft"
+          :storage-supported="profileStorage.supported"
+          :running="running"
+          :save-status="profileSaveStatus"
+          @draft="updateProfileDraft"
+        />
+      </div>
+
       <AgentChat
-        v-else-if="tab === 'chat'"
+        v-if="tab === 'chat'"
         ref="transcript"
         class="dock__chat pling-dock__chat"
         :title="titleText"
         :placeholder="placeholder"
-        :empty-hint="emptyHint"
+        :greeting="greeting ?? emptyHint"
         :speakers="speakers"
         :quick="quickItems"
         :show-header="false"
@@ -743,4 +836,3 @@ defineExpose({ runtime, send, ask: send, say });
     </section>
   </div>
 </template>
-

@@ -16,7 +16,7 @@ Pling 的文档系统采用**双层结构**：
 Public Information Architecture（读者看到的 7 个入口）
         │  由本文件的 visibility + route 投影生成
         ▼
-Content Ledger（内部内容台账，176 个稳定单元）
+Content Ledger（内部内容台账，180 个稳定单元）
         │  逐章正文、翻译、验证与发布状态
         ▼
 website/（公开文档唯一真相）
@@ -38,7 +38,7 @@ Docs · Examples · Surface · Spec · Reference · Evidence · About
 - `Evidence` 负责证明有效、展示失败与说明边界；
 - `About` 负责使命、架构、安全、发布、治理与社区。
 
-首发公开约 **84 页**，但内部台账有 **176 个单元**。未被 `visibility` 选中的单元不进入导航，不以空页伪装成已完成。
+首发公开约 **88 页**，但内部台账有 **180 个单元**。未被 `visibility` 选中的单元不进入导航，不以空页伪装成已完成。
 
 产品定位固定为一句话：
 
@@ -397,6 +397,7 @@ Vue 3 是首条完整学习线。其他框架复用章节结构，不复用具�
 | V3-23 | Exposing selected capabilities to external agents | 向外部 Agent 开放选定能力 | V3-19 / V3-15 | drafted | 0.1 |
 | V3-24 | Nuxt and SSR | Nuxt 与服务端渲染 | V3-12 | drafted | 0.1 |
 | V3-25 | Guided tasks for a real workflow | 面向真实业务流程的引导任务 | V3-08 / V3-13 | drafted | 0.1 |
+| V3-26 | User memory and custom skills | 用户记忆与自定义 Skill | V3-13 / V3-17 | drafted | 0.1 |
 
 ### 10.1 不进入 V3 主线的能力
 
@@ -442,6 +443,7 @@ Vue 3 是首条完整学习线。其他框架复用章节结构，不复用具�
 | R-23 | Exposing selected capabilities to external agents | 向外部 Agent 开放选定能力 | R-19 / R-15 | drafted | later |
 | R-24 | Next.js and SSR | Next.js 与 SSR | R-12 | drafted | later |
 | R-25 | Guided tasks for a real workflow | 面向真实业务流程的引导任务 | R-08 / R-13 | drafted | 0.1 |
+| R-26 | User memory and custom skills | 用户记忆与自定义 Skill | R-13 / R-17 | drafted | 0.1 |
 
 ## 12. Vanilla / jQuery · DOM 兼容路线（J）
 
@@ -466,6 +468,7 @@ jQuery 不单独造适配器；它归入 DOM 适配层，但教程必须覆盖�
 | J-13 | Add Pling to an existing jQuery app | 在存量 jQuery 应用中接入 Pling | J-03 | drafted | 0.1 |
 | J-14 | Expose selected capabilities to external agents | 向外部 Agent 开放选定能力 | J-10 / S-04 | drafted | later |
 | J-15 | Guided tasks for a real workflow | 面向真实业务流程的引导任务 | J-05 / J-08 | drafted | 0.1 |
+| J-16 | User memory and custom skills | 用户记忆与自定义 Skill | J-08 / J-12 | drafted | 0.1 |
 
 ## 13. Vue 2 Legacy · 规划位（V2）
 
@@ -484,6 +487,7 @@ jQuery 不单独造适配器；它归入 DOM 适配层，但教程必须覆盖�
 | V2-07 | Test and deploy a Vue 2 app | 测试与部署 Vue 2 应用 | V2-04 | drafted | 0.1 |
 | V2-08 | Migrating from Vue 2 to Vue 3 | 从 Vue 2 迁移到 Vue 3 | V2-07 | drafted | later |
 | V2-09 | Guided tasks for a real workflow | 面向真实业务流程的引导任务 | V2-05 / V2-06 | drafted | 0.1 |
+| V2-10 | User memory and custom skills | 用户记忆与自定义 Skill | V2-06 / V2-07 | drafted | 0.1 |
 
 ## 14. Agent Surface · 能力开放（S）
 
@@ -640,9 +644,10 @@ Reference 负责穷举、签名、默认值、错误码和兼容性。**REF ID �
 | --- | --- | --- |
 | `0.1-start` | M-01 至 M-04、SITE-01/02/03/04/05/06/08 | 让人先理解、先跑通、先看到证据与边界 |
 | `0.1-concepts` | C-01 至 C-06、C-15 | 建立共享心智模型 |
-| `0.1-vue` | V3-01 至 V3-12、V3-25 | Vue 3 首条完整接入线 |
-| `0.1-react` | R-01 至 R-14、R-22、R-25 | React 平滑接入线 |
-| `0.1-vanilla` | J-01 至 J-04、J-06、J-08、J-13、J-15 | 原生 JS / jQuery 接入线 |
+| `0.1-vue` | V3-01 至 V3-12、V3-25 至 V3-26 | Vue 3 首条完整接入线 |
+| `0.1-react` | R-01 至 R-14、R-22、R-25 至 R-26 | React 平滑接入线 |
+| `0.1-vanilla` | J-01 至 J-04、J-06、J-08、J-13、J-15 至 J-16 | 原生 JS / jQuery 接入线 |
+| `0.1-vue2` | V2-01 至 V2-04、V2-06 至 V2-07、V2-09 至 V2-10 | Vue 2.7 适配器子集 |
 | `0.1-ops` | OPS-01 至 OPS-05 | 跨框架的入口、网关、生产、测试 |
 | `0.1-surface` | S-01 至 S-05、S-07 | 外部 Agent 的最小真实闭环 |
 | `0.1-spec` | SPEC-01 至 SPEC-05 | 公开最小协议，标记 Draft |
@@ -733,7 +738,7 @@ React / Vanilla 的公开页面随对应适配器验证完成度开放；Vue 2.7
 
 | # | 决策 |
 | --- | --- |
-| 1 | 公开 IA 与内容台账分层；176 个内部单元不进入同一个侧边栏 |
+| 1 | 公开 IA 与内容台账分层；180 个内部单元不进入同一个侧边栏 |
 | 2 | 首发先 Start / Demo / Quick Start，Mission 放在 About |
 | 3 | 产品身份固定为 agent capability layer；`framework` 只指宿主框架 |
 | 4 | 公共导航固定为 Docs / Examples / Surface / Spec / Reference / Evidence / About |
@@ -777,5 +782,6 @@ React / Vanilla 的公开页面随对应适配器验证完成度开放；Vue 2.7
 | v1.11 | 2026-10-27 | R-13 助手入口、布局与任务入口进入 0.1 草稿，前置修正为 R-12；React 首发切片收缩为 R-01 至 R-13、R-22 |
 | v1.12 | 2026-10-28 | R-14 页面反馈、目标高亮与人工指引进入 0.1 草稿；前置保持 R-04，React 首发切片扩展为 R-01 至 R-14、R-22 |
 | v1.13 | 2026-11-04 | 增加 Guided Tasks 主线：共享概念、四框架接入章与任务 API 参考；内容台账由 170 调整为 176 |
+| v1.14 | 2026-11-21 | 增加用户记忆与自定义 Skill 的四框架教材及在线案例；内容台账由 176 调整为 180 |
 | v1.0 | 2026-10-24 | 定型双层文档架构；新增公共 IA、158 个内容单元、OPS / EV / SITE；固定 7 个一级入口；增加成熟度与 `since`；拆分多职责标题；引入 Evidence、迁移与文档门禁；解决 v0.1 的 10 个待定决策 |
 

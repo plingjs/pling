@@ -161,12 +161,14 @@ function TaskList({ tasks }: { tasks: Task[] }) {
 ```tsx
 <AgentDock
   title="Task assistant"
-  quick={["Add a task", "Complete the first task"]}
+  greeting="Hi, I can help with the current task."
+  showActivity={false}
+  quick={[{ label: "Add a task", prompt: "Add a task to the list", description: "Review the title before creating it" }]}
   config={{ limits: { maxTurns: 100 } }}
 />
 ```
 
-`<AgentDock>` owns the runtime, confirmation panel, handoff panel, and activity view. `<AgentChat>` is presentation-only and is useful when the host already owns the runtime and event stream.
+`greeting` controls the empty-conversation welcome text; `emptyHint` remains as a deprecated alias. `showActivity={false}` hides only the Activity tab; it does not disable session events or audit callbacks. `quick` accepts strings or `{ label, prompt, description }` items and shows the first three in the empty conversation. Long labels wrap, and the full list stays in the page-actions menu. Keep the label short, put the complete request in `prompt`, and add an optional description. `<AgentDock>` owns the runtime, confirmation panel, handoff panel, and activity view. `<AgentChat>` is presentation-only and is useful when the host already owns the runtime and event stream.
 
 Pass `debug` to `<AgentDock>` to enable the read-only run inspector in the activity view:
 
@@ -217,7 +219,7 @@ The legacy entry exposes feedback, guide targets, and task entrances through its
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/react` `0.1.0-alpha.10` |
+| Applies to | `@plingjs/react` `0.1.0-alpha.11` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | React 16.8+ for the Hooks entry; React 16.3+ for the legacy entry; browsers with ES2022 modules; Node.js 20 or later for SSR and builds |
 | Peer dependencies | `react >=16.3` |

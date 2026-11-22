@@ -31,6 +31,7 @@ import { HookRegistry } from "./hooks";
 import { createAgentTrace, type AgentTraceOptions, type AgentTraceRecorder } from "./trace";
 import type { SessionEventListener } from "./types";
 import type { TaskCatalog } from "./task-catalog";
+import type { AgentPersonalizationContext } from "./loop";
 
 export interface AgentRuntimeOptions {
   config: AgentConfig;
@@ -43,6 +44,8 @@ export interface AgentRuntimeOptions {
   taskCatalog?: TaskCatalog;
   /** Page context rendering options (including the live per-turn clock). */
   context?: ContextOptions;
+  /** Dynamic user-controlled context, appended to each model request without resetting chat history. */
+  personalization?: (context: AgentPersonalizationContext) => string;
   /** Convenient clock override; merged into `context.clock`. */
   clock?: AgentClock;
   /** 注入模型：测试用脚本模型；上线换成走薄 Node 层的实现，其余不用动 */

@@ -137,8 +137,11 @@ export function createSeedWorkspace(now = new Date(), timeZone = BUSINESS_TIME_Z
   ];
   return {
     teachers, courses, cardTemplates, students, lessons, bookings,
-    privateAvailability: [{ id: "pa-1", teacherId: "t-lin", date: dateOffset(1, now, timeZone), start: "10:00", end: "12:00", status: "available" }],
-    privateBookings: [],
+    privateAvailability: [
+      { id: "pa-history", teacherId: "t-lin", date: dateOffset(-7, now, timeZone), start: "10:00", end: "11:00", status: "booked" },
+      { id: "pa-1", teacherId: "t-lin", date: dateOffset(1, now, timeZone), start: "10:00", end: "12:00", status: "available" },
+    ],
+    privateBookings: [{ id: "pb-01", availabilityId: "pa-history", teacherId: "t-lin", courseId: "c-private-assessment", studentId: "s-lin", cardId: "sc-102", status: "checked-in" }],
   };
 }
 

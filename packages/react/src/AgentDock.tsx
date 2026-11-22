@@ -1,5 +1,6 @@
 import {
   forwardRef,
+  useCallback,
   useEffect,
   useImperativeHandle,
   useRef,
@@ -8,10 +9,18 @@ import {
   type ReactNode,
 } from "react";
 import {
+  AGENT_PREFERENCES_STORAGE_KEY,
+  explicitMemoryRequest,
   compactAt,
   createAgentRuntime,
+  detectLocalStorage,
+  readAgentPreferences,
+  rememberExplicitRequest,
+  renderAgentPreferencesContext,
   resolveAgentConfig,
   toActivityRows,
+  writeAgentPreferences,
+  type AgentPreferences,
   type ActivityRow,
   type AgentConfigOverrides,
   type AgentRuntime,
@@ -32,6 +41,7 @@ import {
 } from "@plingjs/ui";
 import { AgentChat } from "./AgentChat";
 import { AgentDebug } from "./AgentDebug";
+import { AgentPreferencesPanel } from "./AgentPreferencesPanel";
 import { usePling, usePlingUi } from "./context";
 import { readViteEnv } from "./env";
 
@@ -42,8 +52,12 @@ export interface AgentDockProps {
   /** Optional task card rendered inside the conversation, after its messages. */
   task?: ReactNode;
   placeholder?: string;
+  /** Welcome text shown before the first message. */
+  greeting?: string;
+  /** @deprecated Use `greeting`; retained for existing integrations. */
   emptyHint?: string;
   /** 推荐指令：点一下等于把这句话发出去。 */
+  /** Empty-state suggestions; up to three are shown as cards, with the full list in the actions menu. */
   quick?: readonly QuickTaskItem[];
   defaultOpen?: boolean;
   /** 覆盖模型配置（只写想改的字段；其余从 `.env.local` 读）。 */
@@ -73,6 +87,8 @@ export interface AgentDockProps {
   launcherPlacement?: "bottom" | "center";
   /** Custom copy for the collapsed launcher. Defaults to the localized "Ask Pling". */
   launcherLabel?: string;
+  /** Show the Activity tab. Defaults to true; hiding it does not disable callbacks or audit events. */
+  showActivity?: boolean;
   /** Stable id used by `pling.ask({ surface })`. Built-in docks default to `dock`. */
   surfaceId?: string;
 }
@@ -96,6 +112,7 @@ export const AgentDock = forwardRef<AgentDockHandle, AgentDockProps>(function Ag
   title,
   task,
   placeholder,
+  greeting,
   emptyHint,
   quick = [],
   defaultOpen = false,
@@ -113,6 +130,7 @@ export const AgentDock = forwardRef<AgentDockHandle, AgentDockProps>(function Ag
   side = "right",
   launcherPlacement = "bottom",
   launcherLabel,
+  showActivity = true,
   surfaceId = "dock",
 }, ref) {
   const pling = usePling();
@@ -121,18 +139,20 @@ export const AgentDock = forwardRef<AgentDockHandle, AgentDockProps>(function Ag
   const t = ui.t;
   const titleText = title ?? t("dock.assistant");
   const placeholderText = placeholder ?? t("chat.placeholder");
-  const emptyHintText = emptyHint ?? t("chat.empty");
+  const emptyHintText = greeting ?? emptyHint ?? t("chat.empty");
   const launcherOpenText = launcherLabel?.trim() || t("dock.launcher.open");
   const quickItems = quick.map(quickTaskOf);
   const registry = registryProp ?? pling.registry;
   const setup = pling.agent ?? {};
+  const { profileStorageKey: _profileStorageKey, ...runtimeSetup } = setup;
+  const profileStorageKey = setup.profileStorageKey?.trim() || AGENT_PREFERENCES_STORAGE_KEY;
   const traceOption = debug !== undefined ? debug : setup.trace;
   const debugEnabled = Boolean(traceOption);
   const propsRef = useRef({ onSessionEvent, onOpenChange });
   propsRef.current = { onSessionEvent, onOpenChange };
 
   const [open, setOpen] = useState(defaultOpen);
-  const [tab, setTab] = useState<"chat" | "activity">("chat");
+  const [tab, setTab] = useState<"chat" | "activity" | "preferences">("chat");
   const [debugOpen, setDebugOpen] = useState(false);
   const [quickMenuOpen, setQuickMenuOpen] = useState(false);
   const [events, setEvents] = useState<SessionEvent[]>([]);
@@ -141,12 +161,48 @@ export const AgentDock = forwardRef<AgentDockHandle, AgentDockProps>(function Ag
   const [pending, setPending] = useState<PendingApproval | null>(null);
   const [pendingHandoff, setPendingHandoff] = useState<PendingHandoff | null>(null);
   const [notReady, setNotReady] = useState(false);
+  const [profileStorage, setProfileStorage] = useState<{ supported: boolean; storage: Storage | null }>({
+    supported: false,
+    storage: null,
+  });
+  const [profilePreferences, setProfilePreferences] = useState<AgentPreferences>(() => readAgentPreferences(null));
+  const [profileDraft, setProfileDraft] = useState<AgentPreferences>(() => readAgentPreferences(null));
+  const profilePreferencesRef = useRef(profilePreferences);
+  profilePreferencesRef.current = profilePreferences;
+  const [profileSaveStatus, setProfileSaveStatus] = useState<"saving" | "saved" | "error" | null>(null);
+  const profileDraftRef = useRef(profileDraft);
+  profileDraftRef.current = profileDraft;
+  const profileStorageRef = useRef(profileStorage);
+  profileStorageRef.current = profileStorage;
+  const profileSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [, setTick] = useState(0);
   const navigateRef = useRef<(href: string) => void>((href) => window.location.replace(href));
   navigateRef.current = navigate ?? ((href) => window.location.replace(href));
   const returnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const aliveRef = useRef(true);
   const sendRef = useRef<(text: string) => Promise<void>>(async () => undefined);
+
+  useEffect(() => {
+    const capability = detectLocalStorage();
+    setProfileStorage(capability);
+    const saved = readAgentPreferences(capability.storage, profileStorageKey);
+    setProfilePreferences(saved);
+    setProfileDraft(saved);
+  }, [profileStorageKey]);
+
+  useEffect(() => {
+    if (!showActivity) setTab((current) => current === "activity" ? "chat" : current);
+  }, [showActivity]);
+
+  useEffect(() => () => {
+    if (profileSaveTimerRef.current) {
+      clearTimeout(profileSaveTimerRef.current);
+      const pending = profileDraftRef.current;
+      if (writeAgentPreferences(pending, profileStorageRef.current.storage, profileStorageKey)) {
+        profilePreferencesRef.current = pending;
+      }
+    }
+  }, [profileStorageKey]);
 
   function cancelReturn(): void {
     if (returnTimerRef.current === null) return;
@@ -181,7 +237,12 @@ export const AgentDock = forwardRef<AgentDockHandle, AgentDockProps>(function Ag
   const runtimeRef = useRef<AgentRuntime | null>(null);
   if (!runtimeRef.current) {
     runtimeRef.current = createAgentRuntime({
-      ...setup,
+      ...runtimeSetup,
+      personalization: (context) => {
+        const appContext = setup.personalization?.(context).trim() ?? "";
+        const userContext = renderAgentPreferencesContext(profilePreferencesRef.current, context);
+        return [appContext, userContext].filter(Boolean).join("\n\n");
+      },
       ...(hooks ?? setup.hooks ? { hooks: hooks ?? setup.hooks } : {}),
       ...(traceOption ? { trace: traceOption } : {}),
       config: resolved,
@@ -269,6 +330,34 @@ export const AgentDock = forwardRef<AgentDockHandle, AgentDockProps>(function Ag
     propsRef.current.onOpenChange?.(value);
   }
 
+  function saveProfilePreferences(next: AgentPreferences): void {
+    if (profileSaveTimerRef.current) clearTimeout(profileSaveTimerRef.current);
+    profileSaveTimerRef.current = null;
+    const saved = writeAgentPreferences(next, profileStorage.storage, profileStorageKey);
+    if (!saved) {
+      setProfileSaveStatus("error");
+      return;
+    }
+    profilePreferencesRef.current = next;
+    profileDraftRef.current = next;
+    setProfilePreferences(next);
+    setProfileDraft(next);
+    setProfileSaveStatus("saved");
+  }
+
+  const updateProfileDraft = useCallback((next: AgentPreferences): void => {
+    const clearedMemory = Boolean(profileDraftRef.current.memory.content) && !next.memory.content;
+    profileDraftRef.current = next;
+    setProfileDraft(next);
+    if (clearedMemory) {
+      saveProfilePreferences(next);
+      return;
+    }
+    setProfileSaveStatus("saving");
+    if (profileSaveTimerRef.current) clearTimeout(profileSaveTimerRef.current);
+    profileSaveTimerRef.current = setTimeout(() => saveProfilePreferences(next), 450);
+  }, [profileStorage.storage, profileStorageKey]);
+
   function reveal(): void {
     if (open) return;
     setOpen(true);
@@ -280,6 +369,11 @@ export const AgentDock = forwardRef<AgentDockHandle, AgentDockProps>(function Ag
     if (!value || running) return;
     setQuickMenuOpen(false);
     if (revealSurface) reveal();
+    const memoryRequest = explicitMemoryRequest(value);
+    if (memoryRequest) {
+      const next = rememberExplicitRequest(profilePreferencesRef.current, memoryRequest);
+      if (next !== profilePreferencesRef.current) saveProfilePreferences(next);
+    }
     setNotReady(false);
     if (!runtime.readiness.ready) {
       setNotReady(true);
@@ -382,7 +476,7 @@ export const AgentDock = forwardRef<AgentDockHandle, AgentDockProps>(function Ag
               >
                 {t("dock.tab.chat")}
               </button>
-              <button
+              {showActivity ? <button
                 type="button"
                 role="tab"
                 aria-selected={tab === "activity"}
@@ -393,6 +487,18 @@ export const AgentDock = forwardRef<AgentDockHandle, AgentDockProps>(function Ag
                 {activityRows.length ? (
                   <span className={`pling-dock__badge${failedCount ? " is-bad" : ""}`}>{activityRows.length}</span>
                 ) : null}
+              </button> : null}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "preferences"}
+                className={tab === "preferences" ? "is-active" : undefined}
+                onClick={() => {
+                  setProfileSaveStatus(null);
+                  setTab("preferences");
+                }}
+              >
+                {t("dock.tab.preferences")}
               </button>
             </nav>
             <div className="pling-dock__actions">
@@ -478,7 +584,7 @@ export const AgentDock = forwardRef<AgentDockHandle, AgentDockProps>(function Ag
             </div>
           ) : null}
 
-          {tab === "activity" ? (
+          {tab === "activity" && showActivity ? (
             <div className="pling-dock__run">
               <div className="pling-dock__diagnostics">
                 <span className="pling-dock__model" title={limitsHint}>
@@ -522,13 +628,13 @@ export const AgentDock = forwardRef<AgentDockHandle, AgentDockProps>(function Ag
                 <AgentDebug runtime={runtime} registry={registry} />
               ) : null}
             </div>
-          ) : (
+          ) : tab === "chat" ? (
             <AgentChat
               title={titleText}
               task={task}
               taskPlacement="pinned"
               placeholder={placeholderText}
-              emptyHint={emptyHintText}
+              greeting={emptyHintText}
               ui={ui}
               className={ui.classNames.chat}
               showHeader={false}
@@ -550,7 +656,18 @@ export const AgentDock = forwardRef<AgentDockHandle, AgentDockProps>(function Ag
               onHandoffStep={(delta) => runtime.handoffs.moveStep(delta)}
               onStop={() => runtime.session.cancel()}
             />
-          )}
+          ) : null}
+
+          <div hidden={tab !== "preferences"} className="pling-dock__run pling-dock__preferences-view">
+            <AgentPreferencesPanel
+              preferences={profileDraft}
+              storageSupported={profileStorage.supported}
+              running={running}
+              saveStatus={profileSaveStatus}
+              ui={ui}
+              onDraftChange={updateProfileDraft}
+            />
+          </div>
 
           {!gateActive ? (
             <footer className="pling-dock__status">
@@ -600,4 +717,3 @@ function describeUsage(runtime: AgentRuntime, usedTokens: number, t: PlingUiCont
   if (data.retryExhausted) parts.push(t("dock.summary.exhausted", { count: data.retryExhausted }));
   return parts.join(" · ");
 }
-

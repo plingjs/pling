@@ -119,7 +119,7 @@ const SHARED_PAGE = {
 
 const PAGES = [...ADAPTER_PAGES, SHARED_PAGE];
 const FRAMEWORK_CATEGORIES = new Set(["entry", "declarations", "types", "tasks", "ui", "external", "page"]);
-const NO_PARAMETER_ENTRIES = new Set(["usePling", "usePlingUi", "plugin", "destroy", "defaultSettle"]);
+const NO_PARAMETER_ENTRIES = new Set(["usePling", "usePlingUi", "plugin", "destroy", "defaultSettle", "agentPreferencesStorageKey", "detectLocalStorage"]);
 
 const SUPPORT = {
   native: { en: "Native", zh: "原生" },

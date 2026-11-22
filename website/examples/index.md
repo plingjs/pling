@@ -29,6 +29,12 @@ The guided task example starts from a business outcome instead of an empty promp
 
 <DemoGallery group="tasks" />
 
+## Personal memory and custom skills
+
+These four examples use the same support-ticket workflow across Vue 3, React 16.3, Vanilla JS, and Vue 2.7. The user edits browser-local guidance in the assistant; it shapes model context without adding page actions or permissions.
+
+<DemoGallery group="preferences" />
+
 ## React 16.3 compatibility example
 
 This separate example runs on real `react@16.3.0` and uses the pre-Hooks

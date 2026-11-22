@@ -20,6 +20,8 @@ import type { PlingUiController } from "@plingjs/ui";
 export type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
   config?: AgentConfigOverrides;
   gate?: () => boolean;
+  /** localStorage key for browser-local memory and custom skills; use a user-scoped key in shared-account apps. */
+  profileStorageKey?: string;
 };
 
 export interface PlingElement {

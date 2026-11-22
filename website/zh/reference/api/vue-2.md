@@ -16,9 +16,9 @@ Vue 2.7 适配器沿用 DOM 运行时，提供指令与共享的 DOM 问答入�
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/vue2` | vue ^2.7.0 | `0.1.0-alpha.10` |
+| `@plingjs/vue2` | vue ^2.7.0 | `0.1.0-alpha.11` |
 
-当前包版本为 `0.1.0-alpha.10`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0-alpha.11`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
 
 ## 最小示例
 
@@ -801,7 +801,7 @@ interface AgentStateOptions { description?: string }
 
 ### `AgentSetup`
 
-应用级运行时选项：模型覆盖、钩子、闸门、事件、跟踪与连续性。
+应用级运行时选项：模型覆盖、个人设置存储键、钩子、闸门、事件、跟踪与连续性。
 
 **导入**
 
@@ -813,6 +813,7 @@ interface AgentStateOptions { description?: string }
 // Vue 2.7
 type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
   config?: AgentConfigOverrides;
+  profileStorageKey?: string;
   gate?: () => boolean;
 }
 ```
@@ -823,6 +824,7 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | --- | --- | --- | --- | --- |
 | `config` | `AgentConfigOverrides` | 否 | — | 模型与运行时的局部配置。未写的字段从 `VITE_AGENT_*` 环境变量或框架默认值读取。 |
 | `context` | `ContextOptions` | 否 | — | 设置进入模型上下文的页面信息上限，也可配置每轮读取的实时时钟。 |
+| `personalization` | `(context: AgentPersonalizationContext) => string` | 否 | — | 为每次模型请求追加应用提供的动态上下文。上下文包含当前用户消息与安全页面标签；每次请求重新读取，不要加入未声明的业务数据或密钥。 |
 | `clock` | `AgentClock` | 否 | — | 每次模型请求都附带当前时刻、用户时区和业务时区。它只提供上下文；写入仍以业务服务校验为准。 |
 | `llm` | `Llm` | 否 | — | 注入模型调用函数。可用于测试模型、服务端代理或非 OpenAI 兼容传输。 |
 | `responseLocale` | `string \| (() => string)` | 否 | — | 拼接回答语言约束时使用的语言。传函数时，每次模型请求前重新读取。 |
@@ -841,6 +843,7 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | `onLeaseLost` | `() => void` | 否 | — | 共享会话租约被另一个标签页或宿主接管时调用。 |
 | `continuity` | `ContinuitySetting` | 否 | — | 开启跨整页导航的有界对话连续性。`"tab"` 使用 sessionStorage；省略即关闭。 |
 | `gate` | `() => boolean` | 否 | `true` | 返回 `false` 时关闭该应用的内置确认通道。默认开启。 |
+| `profileStorageKey` | `string` | 否 | `pling:assistant-preferences:v1` | 覆盖内置记忆与自定义 Skill 面板使用的 localStorage 键。同一站点服务多个账号时，应使用稳定的用户隔离键。 |
 
 **示例 1 · 应用级助手接线**
 
@@ -1206,8 +1209,10 @@ pling.dock(options?: VanillaDockOptions): VanillaDock
 | --- | --- | --- | --- | --- |
 | `title` | `string` | 否 | — | 助手标题。 |
 | `placeholder` | `string` | 否 | — | 输入框占位文案。 |
-| `emptyHint` | `string` | 否 | — | 空状态文案。 |
-| `quick` | `readonly string[]` | 否 | — | 推荐指令。 |
+| `greeting` | `string` | 否 | — | 对话为空时显示的欢迎语。 |
+| `emptyHint` | `string` | 否 | — | `greeting` 的弃用兼容别名。 |
+| `quick` | `readonly QuickTaskItem[]` | 否 | — | 推荐操作；结构化项分别设置标题、提示词和说明。 |
+| `showActivity` | `boolean` | 否 | `true` | 是否显示“运行”页签；隐藏后事件和审计回调仍会运行。 |
 | `defaultOpen` | `boolean` | 否 | `false` | 浮窗是否默认展开。 |
 | `config` | `AgentConfigOverrides` | 否 | — | 浮窗级模型覆盖。 |
 | `llm` | `Llm` | 否 | — | 注入的模型函数。 |
@@ -3269,10 +3274,10 @@ interface GuideActionItem {
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.10` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.10` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.10` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.10` | — |
+| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
 
 | 项目 | 值 |
 | --- | --- |

@@ -40,7 +40,7 @@ const STATUS_META = {
 const ROUTE_OVERRIDES = {
   "SITE-01": "/", "SITE-02": "/start/", "SITE-03": "/examples/", "SITE-04": "/recipes/",
   "SITE-05": "/security/", "SITE-06": "/releases/", "SITE-07": "/governance/", "SITE-08": "/license/",
-  "SITE-09": "/llms.txt", "V3-01": "/vue/", "V3-03": "/vue/quick-start-add-pling-to-a-vue-app", "R-01": "/react/", "J-01": "/vanilla/", "V2-01": "/vue2/", "S-01": "/surface/",
+  "SITE-09": "/llms.txt", "V3-01": "/vue/", "V3-03": "/vue/quick-start-add-pling-to-a-vue-app", "V3-26": "/vue/user-memory-and-custom-skills", "R-01": "/react/", "R-26": "/react/user-memory-and-custom-skills", "J-01": "/vanilla/", "J-16": "/vanilla/user-memory-and-custom-skills", "V2-01": "/vue2/", "V2-10": "/vue2/user-memory-and-custom-skills", "S-01": "/surface/",
 };
 
 const DRAFT_FILES = {
@@ -94,6 +94,7 @@ const DRAFT_FILES = {
   "V3-10": { en: "content/tutorial/V3-10-long-lists-scrolling-and-offscreen-actions.en.md", zh: "content/tutorial/V3-10-long-lists-scrolling-and-offscreen-actions.zh.md" },
   "V3-11": { en: "content/tutorial/V3-11-state-exposure.en.md", zh: "content/tutorial/V3-11-state-exposure.zh.md" },
   "V3-25": { en: "content/tutorial/V3-25-guided-tasks-for-a-real-workflow.en.md", zh: "content/tutorial/V3-25-guided-tasks-for-a-real-workflow.zh.md" },
+  "V3-26": { en: "content/tutorial/V3-26-user-memory-and-custom-skills.en.md", zh: "content/tutorial/V3-26-user-memory-and-custom-skills.zh.md" },
   "J-01": { en: "content/tutorial/J-01-vanilla-and-jquery-overview.en.md", zh: "content/tutorial/J-01-vanilla-and-jquery-overview.zh.md" },
   "J-02": { en: "content/tutorial/J-02-script-setup-and-first-mount.en.md", zh: "content/tutorial/J-02-script-setup-and-first-mount.zh.md" },
   "J-03": { en: "content/tutorial/J-03-quick-start-add-pling-to-a-vanilla-page.en.md", zh: "content/tutorial/J-03-quick-start-add-pling-to-a-vanilla-page.zh.md" },
@@ -109,6 +110,7 @@ const DRAFT_FILES = {
   "J-13": { en: "content/tutorial/J-13-add-pling-to-an-existing-jquery-app.en.md", zh: "content/tutorial/J-13-add-pling-to-an-existing-jquery-app.zh.md" },
   "J-14": { en: "content/tutorial/J-14-expose-selected-capabilities-to-external-agents.en.md", zh: "content/tutorial/J-14-expose-selected-capabilities-to-external-agents.zh.md" },
   "J-15": { en: "content/tutorial/J-15-guided-tasks-for-a-real-workflow.en.md", zh: "content/tutorial/J-15-guided-tasks-for-a-real-workflow.zh.md" },
+  "J-16": { en: "content/tutorial/J-16-user-memory-and-custom-skills.en.md", zh: "content/tutorial/J-16-user-memory-and-custom-skills.zh.md" },
   "V2-01": { en: "content/tutorial/V2-01-vue-2-support-statement.en.md", zh: "content/tutorial/V2-01-vue-2-support-statement.zh.md" },
   "V2-02": { en: "content/tutorial/V2-02-install-and-first-mount.en.md", zh: "content/tutorial/V2-02-install-and-first-mount.zh.md" },
   "V2-03": { en: "content/tutorial/V2-03-quick-start-a-complete-todo-agent.en.md", zh: "content/tutorial/V2-03-quick-start-a-complete-todo-agent.zh.md" },
@@ -118,6 +120,7 @@ const DRAFT_FILES = {
   "V2-07": { en: "content/tutorial/V2-07-test-and-deploy-a-vue-2-app.en.md", zh: "content/tutorial/V2-07-test-and-deploy-a-vue-2-app.zh.md" },
   "V2-08": { en: "content/tutorial/V2-08-migrating-from-vue-2-to-vue-3.en.md", zh: "content/tutorial/V2-08-migrating-from-vue-2-to-vue-3.zh.md" },
   "V2-09": { en: "content/tutorial/V2-09-guided-tasks-for-a-real-workflow.en.md", zh: "content/tutorial/V2-09-guided-tasks-for-a-real-workflow.zh.md" },
+  "V2-10": { en: "content/tutorial/V2-10-user-memory-and-custom-skills.en.md", zh: "content/tutorial/V2-10-user-memory-and-custom-skills.zh.md" },
   "R-01": { en: "content/tutorial/R-01-react-learning-path.en.md", zh: "content/tutorial/R-01-react-learning-path.zh.md" },
   "R-02": { en: "content/tutorial/R-02-install-provider-and-mount.en.md", zh: "content/tutorial/R-02-install-provider-and-mount.zh.md" },
   "R-03": { en: "content/tutorial/R-03-quick-start-add-pling-to-a-react-app.en.md", zh: "content/tutorial/R-03-quick-start-add-pling-to-a-react-app.zh.md" },
@@ -143,6 +146,7 @@ const DRAFT_FILES = {
   "R-23": { en: "content/tutorial/R-23-exposing-selected-capabilities-to-external-agents.en.md", zh: "content/tutorial/R-23-exposing-selected-capabilities-to-external-agents.zh.md" },
   "R-24": { en: "content/tutorial/R-24-next-js-and-ssr.en.md", zh: "content/tutorial/R-24-next-js-and-ssr.zh.md" },
   "R-25": { en: "content/tutorial/R-25-guided-tasks-for-a-real-workflow.en.md", zh: "content/tutorial/R-25-guided-tasks-for-a-real-workflow.zh.md" },
+  "R-26": { en: "content/tutorial/R-26-user-memory-and-custom-skills.en.md", zh: "content/tutorial/R-26-user-memory-and-custom-skills.zh.md" },
   "EV-01": { en: "content/tutorial/EV-01-benchmark-methodology-and-reproducibility.en.md", zh: "content/tutorial/EV-01-benchmark-methodology-and-reproducibility.zh.md" },
   "EV-02": { en: "content/tutorial/EV-02-surface-vs-dom-playwright-and-vision.en.md", zh: "content/tutorial/EV-02-surface-vs-dom-playwright-and-vision.zh.md" },
   "EV-03": { en: "content/tutorial/EV-03-conformance-and-interoperability-matrix.en.md", zh: "content/tutorial/EV-03-conformance-and-interoperability-matrix.zh.md" },
