@@ -1,0 +1,42 @@
+{
+  "id": "assistant-memory-skills-vanilla",
+  "title": "User memory and custom skills (Vanilla JS)",
+  "titleZh": "用户记忆与自定义 Skill（原生 JS）",
+  "eyebrow": "Personal context",
+  "eyebrowZh": "个人上下文",
+  "summary": "Use the DOM adapter to expose a bounded ticket record, fill a reply draft, and configure browser-local assistant preferences.",
+  "summaryZh": "使用 DOM 适配器暴露有界工单记录、填写回复草稿，并配置浏览器本地助手偏好。",
+  "url": "/demos/assistant-memory-skills-vanilla/",
+  "open": "src/main.ts",
+  "files": [
+    { "path": "src/main.ts", "label": "main.ts", "role": "DOM page, record, reply action, and dock", "roleZh": "DOM 页面、工单记录、回复动作与助手入口", "lang": "ts" },
+    { "path": "shared/assistant-preferences/copy.ts", "scope": "workspace", "label": "copy.ts", "role": "Bilingual ticket and preference examples", "roleZh": "双语工单与偏好示例", "lang": "ts" },
+    { "path": "shared/assistant-preferences/styles.css", "scope": "workspace", "label": "styles.css", "role": "Shared case layout", "roleZh": "案例共用页面样式", "lang": "css" },
+    { "path": "README.md", "label": "README.md", "role": "Run steps and source map", "roleZh": "运行步骤与源码导览", "lang": "markdown" },
+    { "path": "index.html", "label": "index.html", "role": "Standalone Vite entry", "roleZh": "独立 Vite 入口", "lang": "html" }
+  ],
+  "focus": {
+    "ticket-record": { "selector": ".ticket-card", "match": "const offRecord = pling.record(ticketElement" },
+    "reply-action": { "selector": ".reply-draft", "match": "id: \"reply_draft\"" },
+    "assistant-dock": { "selector": ".pling-dock", "match": "pling.dock({" }
+  },
+  "guide": {
+    "title": "Declare only the page data and control",
+    "titleZh": "只声明页面数据和输入控件",
+    "intro": [
+      "The DOM page exposes one ticket record and one reply field. User memory and skills are stored in the dock, then added to model context when enabled.",
+      "The example has no send or refund function."
+    ],
+    "introZh": [
+      "DOM 页面暴露一条工单记录和一个回复输入框。用户记忆与 Skill 保存在助手面板中，启用后才加入模型上下文。",
+      "这个案例没有发送消息或退款函数。"
+    ],
+    "steps": [
+      { "title": "Render the normal page", "titleZh": "渲染普通业务页面", "body": "The case builds its content with ordinary DOM APIs. No framework or task controller is introduced.", "bodyZh": "案例使用普通 DOM API 构造页面，不引入框架或任务控制器。", "file": "src/main.ts", "match": "root.innerHTML = `", "lines": 14 },
+      { "title": "Register a record and a fill action", "titleZh": "登记工单记录和填写动作", "body": "pling.record exposes the current ticket fields; pling.tool binds the actual textarea. The user still reviews the reply before using it.", "bodyZh": "pling.record 暴露当前工单字段；pling.tool 绑定真实文本框。用户仍需检查回复后再使用。", "file": "src/main.ts", "match": "const offRecord = pling.record(ticketElement", "lines": 20 },
+      { "title": "Mount the same assistant dock", "titleZh": "挂载同一套助手 Dock", "body": "The shared DOM dock provides chat, activity, and profile settings without a framework-specific chat implementation.", "bodyZh": "共享 DOM Dock 提供聊天、运行记录和个人设置，不需要为框架另写聊天面板。", "file": "src/main.ts", "match": "pling.dock({ title: copy.dockTitle", "lines": 4 }
+    ],
+    "note": "Enable Memory, send an explicit ‘Remember…’ request, and add a refund skill with keywords. Preferences save automatically; the draft is filled into the page but not sent.",
+    "noteZh": "启用记忆后，发送明确的“记住……”请求，再添加带退款关键词的 Skill。设置会自动保存；草稿会写入页面，但不会发送。"
+  }
+}

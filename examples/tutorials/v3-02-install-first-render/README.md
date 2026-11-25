@@ -1,6 +1,6 @@
 # V3-02 · Installation and model configuration
 
-这是《安装与模型配置》的可运行源文件。页面只验证 Vue 应用、Pling 插件、助手入口与模型连接；动作列表必须为空。
+这是《安装与模型配置》的可运行源文件。页面验证 Vue 应用、Pling 插件和助手入口；动作列表必须为空。配置真实模型后可以手动验证模型请求。自动检查使用确定性的回放模型，不验证真实服务商账号或网络连通性。
 
 从仓库根目录执行：
 
@@ -26,8 +26,12 @@ VITE_AGENT_API_KEY=replace-with-a-development-key
 
 ```dotenv
 VITE_AGENT_BASE_URL=/llm/v1
+VITE_AGENT_MODEL=chat-model
+VITE_AGENT_API_KEY=replace-with-a-disposable-development-key
 VITE_AGENT_PROXY_TARGET=https://api.example.com
 ```
+
+这个 Vite 代理只处理跨源请求，不会替上游添加或隐藏密钥。上游需要认证时，浏览器仍会发送 `VITE_AGENT_API_KEY`；只能使用临时开发密钥。生产环境应使用由服务端持有并注入模型凭证的网关。
 
 脚本会把 `.env.local` 一并复制到临时消费项目。自动检查运行：
 

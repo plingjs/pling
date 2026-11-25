@@ -28,12 +28,12 @@
 | 人工接力 | `Supported`：`handoff` | `Supported`：`handoff` | `Supported`：`handoff` | `Supported`：`handoff`（指令透传） |
 | 复合动作 `steps` | `Supported` | `Supported`：`usePlingTool({ steps })` | `Supported`：`pling.tool({ steps })` | `Missing` |
 | 页面反馈 `v-feedback` | `Supported` | `Supported`：`usePlingFeedback` / ARIA 自动收集 | `Supported`：`pling.declareFeedback()` / ARIA 自动收集 | `Missing` |
-| 分步指引 / 目标高亮 | `Supported`：`handoff.steps` / `v-guide-target` | `Supported`：`handoff.steps` / `usePlingGuideTarget` | `Supported`：`handoff.steps` / `pling.guideTarget()` | `Partial`：仅存在感高亮 |
+| 分步指引 / 目标高亮 | `Supported`：`pling_locate` / `handoff.steps` / `v-guide-target` | `Supported`：`pling_locate` / `handoff.steps` / `usePlingGuideTarget` | `Supported`：`pling_locate` / `handoff.steps` / `pling.guideTarget()` | `Supported`：`pling_locate` / `handoff.steps` / `v-guide-target` |
 | 任务入口 `v-task` / `pling.ask` | `Supported` | `Supported`：`pling.ask` / `AgentDock` 的 `quick` | `Supported`：`pling.declareTask()` / `pling.ask()` / Dock 的 `quick` | `Missing` |
 | 助手界面 | `Supported`：Dock / Inline / Sidebar / Chat / Panel | `Supported`：Dock / Inline / Sidebar / Chat | `Supported`：Dock | `Supported`：共享 Dock |
 | 窗口内模型设置 | `Supported`：`modelSettings: off / readonly / byok` | `Missing` | `Supported`：Dock 的 `modelSettings` | `Missing` |
 | 调试检查器 | `Supported`：`debug` | `Supported`：`debug` | `Supported`：Dock 的 `debug` | `Missing` |
-| 覆盖率扫描 | `Supported`：`inspectCoverage()` | `Supported`：`pling.inspectCoverage()` | `Supported`：`pling.inspectCoverage()` | `Missing` |
+| 覆盖率扫描 | `Supported`：`inspectCoverage()` | `Supported`：`pling.inspectCoverage()` | `Supported`：`pling.inspectCoverage()` | `Supported`：`pling.inspectCoverage()`（继承 Vanilla） |
 | L1 自动派生 | `Supported`：`derive` | `Supported`：`derive` | `Supported`：`derive` | `Supported`：`derive`（继承 Vanilla 选项） |
 | 混合框架共享页面 | `Supported`：`shared` / `namespace` | `Supported`：`shared` / `namespace` | `Supported`：`shared` / `namespace` | `Supported`：`shared` / `namespace` |
 | 页面身份与路由 | `Supported`：`page` / Router 适配 | `Partial`：`registry.setPage` 手写同步；React Router 案例已验证 | `Supported`：`page` + history 监听；可接 Router-like `afterEach` | `Missing` |
@@ -48,7 +48,7 @@
 `@plingjs/vue2` 是真实适配器，不是占位页。它通过 `@plingjs/vanilla` 复用同一套 DOM 执行层，因此动作、记录、区域、状态、确认、人工接力和共享 Dock 的行为与另外三端一致。差异集中在三处：
 
 1. 只支持 Vue 2.7；2.6 及更早版本没有本包使用的 Composition API，不在本适配器支持范围。无法升级的项目可改用 `@plingjs/vanilla` 手动声明，但没有指令与自动清理。
-2. 没有实现 Vue 3 独有的声明式 UI 能力：`v-feedback`、`v-guide-target`、`v-task`、复合 `steps`、模型设置面板、调试检查器、覆盖率扫描、Router 页面身份。
+2. 没有实现 Vue 3 独有的声明式 UI 能力：`v-feedback`、`v-task`、模型设置面板与调试检查器。Vue 2.7 支持 `v-guide-target` 和 `inspectCoverage()`，但不提供 Vue 3 的 API 形态与诊断面板。
 3. 没有 Vue 3 的组件入口；问答界面由 `pling.dock()` 提供，样式与行为复用共享 DOM dock。
 
 对应的可运行证据是 `cases/078-vue2-todo-basic`。适配器测试覆盖插件安装、指令注册、状态读取与清理；案例测试覆盖动作、记录、区域、只读状态与 dock 接线。

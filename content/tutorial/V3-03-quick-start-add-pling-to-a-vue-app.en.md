@@ -220,13 +220,13 @@ The submit button keeps the existing form handler:
     desc: 'Add the text in the new-task field to the task list.',
     kind: 'write',
   }"
-  :disabled="draft.trim() === ''"
+  :disabled="draft.trim() === '' || tasks.length >= 8"
 >
   Add task
 </button>
 ```
 
-When the input is empty, the native button is disabled and the model does not see `composer_submit`. After text is entered, the action becomes available. No extra availability rule is needed; the control's existing state is the source of truth.
+When the input is empty or the list has reached its eight-task limit, the native button is disabled and the model does not see `composer_submit`. Otherwise the action follows the control's existing state; no duplicate availability rule is needed.
 
 Both steps still use the page's form. When a user asks to add a follow-up task, the model normally calls `composer_text` and then `composer_submit`. It takes an extra round trip, but follows the path a person actually uses. A later chapter combines the two into one business action.
 

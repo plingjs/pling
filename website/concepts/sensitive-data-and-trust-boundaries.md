@@ -1,7 +1,7 @@
 ---
 id: C-06
 title: "Sensitive data and trust boundaries"
-status: reviewed
+status: draft
 release: 0.1
 prereq: "C-03 / M-03"
 locale: en

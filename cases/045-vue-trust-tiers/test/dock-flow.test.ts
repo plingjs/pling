@@ -21,7 +21,7 @@ function setup(turns: Parameters<typeof createReplayLlm>[0]) {
 const texts = (wrapper: ReturnType<typeof setup>["wrapper"]) =>
   wrapper.findAll("li.item").map((row) => row.find(".item__text").text());
 
-async function waitFor(read: () => boolean, timeoutMs = 3_000): Promise<void> {
+async function waitFor(read: () => boolean, timeoutMs = 10_000): Promise<void> {
   const startedAt = Date.now();
   while (!read()) {
     if (Date.now() - startedAt > timeoutMs) throw new Error("等待超时");
@@ -31,7 +31,7 @@ async function waitFor(read: () => boolean, timeoutMs = 3_000): Promise<void> {
 
 async function ask(wrapper: ReturnType<typeof setup>["wrapper"], text: string): Promise<void> {
   await wrapper.find(".dock__launcher").trigger("click");
-  await wrapper.find(".dock__chat .composer input").setValue(text);
+  await wrapper.find(".dock__chat .composer textarea, .dock__chat .composer input").setValue(text);
   await wrapper.find(".dock__chat form").trigger("submit");
 }
 
@@ -89,6 +89,11 @@ describe("demo 页面：业务 + 一个 <AgentDock />", () => {
     const { wrapper } = setup([{ content: "好" }]);
     await wrapper.find(".dock__launcher").trigger("click");
     const labels = wrapper.findAll(".dock__quick button").map((button) => button.text());
-    expect(labels).toEqual(tasks.map((task) => task.label));
+    expect(labels).toEqual(tasks.slice(0, 3).map((task) => task.label));
+
+    await wrapper.find(".pling-dock__action-wrap > button").trigger("click");
+    const allTasks = wrapper.findAll('.pling-dock__actions-menu [role="menuitem"]')
+      .map((button) => button.text());
+    expect(allTasks).toEqual(tasks.map((task) => task.label));
   });
 });

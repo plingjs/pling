@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createPolicy, createRegistry, type Availability, type Registry } from "@plingjs/core";
 import { Telemetry } from "../src/telemetry";
 import { HookRegistry } from "../src/hooks";
@@ -19,6 +19,29 @@ const toolMessages = (loop: { history: { recent: readonly { role: string; conten
   loop.history.recent.filter((message) => message.role === "tool");
 
 describe("循环：多步编排", () => {
+  it("每轮把当前用户请求和安全页面标签传给个性化上下文选择器", async () => {
+    const registry = makeRegistry([{ id: "refund_lookup", description: "Search refund cases" }]);
+    registry.setPage({ path: "/refunds", title: "Refund queue" });
+    let personalization: { userMessage: string; pageText: string } | undefined;
+    const loop = createAgentLoop({
+      registry,
+      policy: allowAll,
+      llm: createReplayLlm([{ content: "Found the refund case." }]),
+      settle: noSettle,
+      personalization: (context) => {
+        personalization = context;
+        return "";
+      },
+    });
+    await loop.run("Find the refund case");
+    expect(personalization).toMatchObject({
+      userMessage: "Find the refund case",
+      pageText: expect.stringContaining("/refunds"),
+    });
+    expect(personalization?.pageText).toContain("Refund queue");
+    expect(personalization?.pageText).toContain("Search refund cases");
+  });
+
   it("拆成多轮：输入 → 回车 → 审批，最后给出结论", async () => {
     const called: string[] = [];
     const { loop, events } = setup(
@@ -186,10 +209,83 @@ describe("循环：协议层（id ↔ function name）", () => {
     );
     await loop.run("审批");
 
-    expect(llm.toolsSeen[0]!.map((tool) => tool.function.name)).toEqual(["approve_order_SO-1001"]);
+    expect(llm.toolsSeen[0]!.map((tool) => tool.function.name)).toEqual(["approve_order_SO-1001", "pling_locate"]);
     const call = ofType(events, "tool_call")[0]!;
     expect(call.tool).toBe("approve_order_SO-1001");
     expect(call.id).toBe("approve@order:SO-1001");
+  });
+
+  it("pling_locate 只高亮目标，不执行目标动作", async () => {
+    const marks: string[] = [];
+    const run = vi.fn(async () => {});
+    const { loop, events } = setup(
+      [
+        { calls: [{ tool: "pling_locate", args: { actionId: "upload_cover" } }] },
+        { content: "上传入口在课程封面区域，我已经标出来了。" },
+      ],
+      [
+        {
+          id: "upload_cover",
+          description: "上传课程封面",
+          presence: (state) => marks.push(state),
+          onRun: run,
+        },
+      ],
+      { locateDurationMs: 0 },
+    );
+
+    const answer = await loop.run("上传在哪里点？");
+
+    expect(answer).toContain("已经标出来");
+    expect(marks).toEqual(["locate"]);
+    expect(run).not.toHaveBeenCalled();
+    const call = ofType(events, "tool_call")[0]!;
+    expect(call).toMatchObject({ id: "upload_cover", tool: "pling_locate" });
+    expect(JSON.parse(toolMessages(loop)[0]!.content)).toMatchObject({
+      result: { ok: true, executed: false, located: { id: "upload_cover" } },
+    });
+  });
+
+  it("pling_locate 可使用独立 targetId，且不要求目标注册成动作", async () => {
+    const registry = makeRegistry([]);
+    const marks: string[] = [];
+    registry.declareGuideTarget("teacher.create", {
+      label: "新增老师",
+      description: "打开新增老师档案表单",
+      presence: (state) => marks.push(state),
+    });
+    expect(registry.snapshot().guideTargets).toHaveLength(1);
+    const llm = createReplayLlm([
+      { calls: [{ tool: "pling_locate", args: { targetId: "teacher.create" } }] },
+      { content: "我已标出新增老师的入口。" },
+    ]);
+    const loop = createAgentLoop({ registry, policy: allowAll, llm, settle: noSettle, locateDurationMs: 0 });
+
+    await loop.run("定位新增老师");
+    expect(llm.toolsSeen[0]?.map((tool) => tool.function.name)).toEqual(["pling_locate"]);
+    expect(marks).toEqual(["locate"]);
+    expect(JSON.parse(toolMessages(loop)[0]!.content)).toMatchObject({ result: { located: { id: "teacher.create", label: "新增老师" } } });
+  });
+
+  it("每轮都用最新的时间和时区构造页面上下文", async () => {
+    let tick = 0;
+    const { loop, llm } = setup(
+      [{ calls: [{ tool: "read_page" }] }, { content: "已核对。" }],
+      [{ id: "read_page", primitive: "call", kind: "read" }],
+      {
+        context: {
+          clock: {
+            now: () => new Date(Date.UTC(2026, 10, 11, 4, 0, tick++)),
+            viewerTimeZone: "America/Los_Angeles",
+            businessTimeZone: "Asia/Shanghai",
+          },
+        },
+      },
+    );
+    await loop.run("查看排课");
+    const prompts = llm.received.map((messages) => messages.find((message) => message.role === "system")?.content ?? "");
+    expect(prompts[0]).toContain("Business local time: 2026-11-11 12:00:00 (Asia/Shanghai)");
+    expect(prompts[1]).toContain("Business local time: 2026-11-11 12:00:01 (Asia/Shanghai)");
   });
 });
 

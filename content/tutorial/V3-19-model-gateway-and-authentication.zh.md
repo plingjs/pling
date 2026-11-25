@@ -48,13 +48,15 @@ const pling = createPling({
 网关接收标准的 `Request`，返回标准的 `Response`。因此它可以直接接到 Node、Bun、Deno 或 Serverless 适配器上，不需要在服务端再放一套 agent 循环。
 
 ```ts
+const gatewayModel = process.env.PLING_GATEWAY_MODEL ?? 'server-model';
+
 const gateway = createPlingGateway({
   upstream: {
     baseUrl: process.env.PLING_UPSTREAM_BASE_URL!,
     apiKey: process.env.PLING_UPSTREAM_API_KEY!,
   },
-  model: process.env.PLING_GATEWAY_MODEL,
-  allowedModels: ['server-model'],
+  model: gatewayModel,
+  allowedModels: [gatewayModel],
   authorize: auth.authorize,
   allowAnonymous: false,
   onAudit(event) {
@@ -66,6 +68,8 @@ const gateway = createPlingGateway({
 `authorize` 在请求体发往上游之前执行。返回 `false` 或 `{ ok: false }` 会直接拒绝。既没有 `authorize`，也没有显式设置 `allowAnonymous: true` 时，网关同样会拒绝请求。忘记配置鉴权的结果是关闭，而不是向所有人开放。
 
 浏览器应用通常更适合使用 HttpOnly 会话 Cookie，而不是把令牌放进 `localStorage`。示例还要求 `SameSite=Lax`，HTTPS 站点必须带 `Secure`。每次模型请求都会重新验证会话；退出登录会在服务端撤销它。
+
+这里的登录只有演示用途：单一演示密码、进程内会话表，服务重启后会话全部失效。真实应用应接入自己的登录与权限系统，并为会话设置过期、撤销、并发和 CSRF 策略；不要把这段示例认证直接当作生产身份服务。
 
 ## 由服务端决定模型，而不是页面
 

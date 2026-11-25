@@ -56,7 +56,7 @@ describe("075 · Pling debug inspector", () => {
     await nextTick();
 
     expect(pi.ui.resolvedTheme).toBe("dark");
-    expect(dock.style.getPropertyValue("--pling-color-bg")).toBe("#0f172a");
+    expect(dock.style.getPropertyValue("--pling-color-bg")).toBe("#111216");
   });
 
   it("applies custom class names without a second styling system", async () => {
@@ -75,7 +75,7 @@ describe("075 · Pling debug inspector", () => {
       },
     });
     await wrapper.find(".dock__launcher").trigger("click");
-    await wrapper.find(".dock__chat .composer input").setValue("Inspect this task");
+    await wrapper.find(".dock__chat .composer textarea, .dock__chat .composer input").setValue("Inspect this task");
     await wrapper.find(".dock__chat form").trigger("submit");
 
     const startedAt = Date.now();

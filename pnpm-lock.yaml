@@ -2915,6 +2915,136 @@ importers:
         specifier: ^2
         version: 2.1.9(@types/node@26.6.5)(jsdom@25.0.1(supports-color@10.2.2))(supports-color@10.2.2)
 
+  cases/079-vue-bingcao-admin:
+    dependencies:
+      '@plingjs/core':
+        specifier: workspace:*
+        version: link:../../packages/core/dist
+      '@plingjs/vue':
+        specifier: workspace:*
+        version: link:../../packages/vue/dist
+      vue:
+        specifier: ^3
+        version: 3.5.43(typescript@5.9.3)
+    devDependencies:
+      '@vitejs/plugin-vue':
+        specifier: ^5
+        version: 5.2.4(vite@6.4.4(@types/node@26.6.5)(tsx@4.23.15))(vue@3.5.43(typescript@5.9.3))
+      '@vue/test-utils':
+        specifier: ^2
+        version: 2.5.1(@vue/compiler-dom@3.5.43)(@vue/server-renderer@3.5.43)(vue@3.5.43(typescript@5.9.3))
+      jsdom:
+        specifier: ^25
+        version: 25.0.1(supports-color@10.2.2)
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+      vite:
+        specifier: ^6
+        version: 6.4.4(@types/node@26.6.5)(tsx@4.23.15)
+      vitest:
+        specifier: ^2
+        version: 2.1.9(@types/node@26.6.5)(jsdom@25.0.1(supports-color@10.2.2))(supports-color@10.2.2)
+      vue-tsc:
+        specifier: ^3.3.13
+        version: 3.3.13(typescript@5.9.3)
+
+  cases/080-vue-bingcao-admin-baseline:
+    dependencies:
+      vue:
+        specifier: ^3
+        version: 3.5.43(typescript@5.9.3)
+    devDependencies:
+      '@vitejs/plugin-vue':
+        specifier: ^5
+        version: 5.2.4(vite@6.4.4(@types/node@26.6.5)(tsx@4.23.15))(vue@3.5.43(typescript@5.9.3))
+      '@vue/test-utils':
+        specifier: ^2
+        version: 2.5.1(@vue/compiler-dom@3.5.43)(@vue/server-renderer@3.5.43)(vue@3.5.43(typescript@5.9.3))
+      jsdom:
+        specifier: ^25
+        version: 25.0.1(supports-color@10.2.2)
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+      vite:
+        specifier: ^6
+        version: 6.4.4(@types/node@26.6.5)(tsx@4.23.15)
+      vitest:
+        specifier: ^2
+        version: 2.1.9(@types/node@26.6.5)(jsdom@25.0.1(supports-color@10.2.2))(supports-color@10.2.2)
+      vue-tsc:
+        specifier: ^3.3.13
+        version: 3.3.13(typescript@5.9.3)
+
+  cases/081-vue-bingcao-admin-pling:
+    dependencies:
+      '@plingjs/core':
+        specifier: workspace:*
+        version: link:../../packages/core/dist
+      '@plingjs/vue':
+        specifier: workspace:*
+        version: link:../../packages/vue/dist
+      vue:
+        specifier: ^3
+        version: 3.5.43(typescript@5.9.3)
+    devDependencies:
+      '@vitejs/plugin-vue':
+        specifier: ^5
+        version: 5.2.4(vite@6.4.4(@types/node@26.6.5)(tsx@4.23.15))(vue@3.5.43(typescript@5.9.3))
+      '@vue/test-utils':
+        specifier: ^2
+        version: 2.5.1(@vue/compiler-dom@3.5.43)(@vue/server-renderer@3.5.43)(vue@3.5.43(typescript@5.9.3))
+      jsdom:
+        specifier: ^25
+        version: 25.0.1(supports-color@10.2.2)
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+      vite:
+        specifier: ^6
+        version: 6.4.4(@types/node@26.6.5)(tsx@4.23.15)
+      vitest:
+        specifier: ^2
+        version: 2.1.9(@types/node@26.6.5)(jsdom@25.0.1(supports-color@10.2.2))(supports-color@10.2.2)
+      vue-tsc:
+        specifier: ^3.3.13
+        version: 3.3.13(typescript@5.9.3)
+
+  cases/082-vue-bingcao-admin-pling-workflows:
+    dependencies:
+      '@plingjs/core':
+        specifier: workspace:*
+        version: link:../../packages/core/dist
+      '@plingjs/vue':
+        specifier: workspace:*
+        version: link:../../packages/vue/dist
+      vue:
+        specifier: ^3
+        version: 3.5.43(typescript@5.9.3)
+    devDependencies:
+      '@vitejs/plugin-vue':
+        specifier: ^5
+        version: 5.2.4(vite@6.4.4(@types/node@26.6.5)(tsx@4.23.15))(vue@3.5.43(typescript@5.9.3))
+      '@vue/test-utils':
+        specifier: ^2
+        version: 2.5.1(@vue/compiler-dom@3.5.43)(@vue/server-renderer@3.5.43)(vue@3.5.43(typescript@5.9.3))
+      jsdom:
+        specifier: ^25
+        version: 25.0.1(supports-color@10.2.2)
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+      vite:
+        specifier: ^6
+        version: 6.4.4(@types/node@26.6.5)(tsx@4.23.15)
+      vitest:
+        specifier: ^2
+        version: 2.1.9(@types/node@26.6.5)(jsdom@25.0.1(supports-color@10.2.2))(supports-color@10.2.2)
+      vue-tsc:
+        specifier: ^3.3.13
+        version: 3.3.13(typescript@5.9.3)
+
   examples:
     dependencies:
       '@plingjs/agent':
@@ -3105,6 +3235,15 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
     devDependencies:
+      '@types/react':
+        specifier: ^19
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19
+        version: 19.3.0(@types/react@19.3.0)
+      typescript:
+        specifier: ^5
+        version: 5.9.3
       vite:
         specifier: ^6
         version: 6.4.4(@types/node@26.6.5)(tsx@4.23.15)

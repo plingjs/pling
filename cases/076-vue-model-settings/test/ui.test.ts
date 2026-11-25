@@ -56,7 +56,7 @@ describe("076 · opt-in model settings", () => {
     await nextTick();
 
     expect(pi.ui.resolvedTheme).toBe("dark");
-    expect(dock.style.getPropertyValue("--pling-color-bg")).toBe("#0f172a");
+    expect(dock.style.getPropertyValue("--pling-color-bg")).toBe("#111216");
   });
 
   it("applies custom class names without a second styling system", async () => {

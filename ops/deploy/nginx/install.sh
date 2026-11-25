@@ -8,10 +8,13 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENV_FILE="${PLING_ENV_FILE:-$SCRIPT_DIR/../../../deploy/.env}"
+if [[ ! -f "$ENV_FILE" && -f "$SCRIPT_DIR/../../deploy/.env" ]]; then
+  ENV_FILE="$SCRIPT_DIR/../../deploy/.env"
+fi
 if [[ -f "$ENV_FILE" ]]; then
   while IFS='=' read -r key raw_value; do
     case "$key" in
-      PLING_DOCS_HOST|PLING_WWW_HOST|PLING_DEMO_HOST|PLING_API_HOST|PLING_SURFACE_HOST|PLING_TODO_HOST|PLING_CERT_NAME|PLING_HOSTS|ACME_EMAIL) ;;
+      PLING_DOCS_HOST|PLING_WWW_HOST|PLING_DEMO_HOST|PLING_LLM_HOST|PLING_API_HOST|PLING_SURFACE_HOST|PLING_TODO_HOST|PLING_CERT_NAME|PLING_HOSTS|ACME_EMAIL) ;;
       *) continue ;;
     esac
     value="${raw_value%$'\r'}"
@@ -25,16 +28,17 @@ if [[ -f "$ENV_FILE" ]]; then
 fi
 
 RELEASE_DIR="${PLING_RELEASE_DIR:-/mnt/plingjs/pling/release}"
-ACME_EMAIL="${ACME_EMAIL:-admin@plingjs.dev}"
+ACME_EMAIL="${ACME_EMAIL:-admin@plingjs.com}"
 CERTBOT_SERVER="${CERTBOT_SERVER:-https://acme-v02.api.letsencrypt.org/directory}"
-DOCS_HOST="${PLING_DOCS_HOST:-plingjs.dev}"
+DOCS_HOST="${PLING_DOCS_HOST:-plingjs.com}"
 WWW_HOST="${PLING_WWW_HOST:-www.$DOCS_HOST}"
 DEMO_HOST="${PLING_DEMO_HOST:-demo.$DOCS_HOST}"
+LLM_HOST="${PLING_LLM_HOST:-llm.$DOCS_HOST}"
 API_HOST="${PLING_API_HOST:-api.$DOCS_HOST}"
 SURFACE_HOST="${PLING_SURFACE_HOST:-surface.$DOCS_HOST}"
 TODO_HOST="${PLING_TODO_HOST:-todo.$DOCS_HOST}"
 CERT_NAME="${PLING_CERT_NAME:-$DOCS_HOST}"
-DEFAULT_HOSTS="$DOCS_HOST,$WWW_HOST,$DEMO_HOST,$API_HOST,$SURFACE_HOST,$TODO_HOST"
+DEFAULT_HOSTS="$DOCS_HOST,$WWW_HOST,$DEMO_HOST,$LLM_HOST,$API_HOST,$SURFACE_HOST,$TODO_HOST"
 IFS=',' read -r -a HOSTS <<< "${PLING_HOSTS:-$DEFAULT_HOSTS}"
 for i in "${!HOSTS[@]}"; do
   HOSTS[$i]="$(printf '%s' "${HOSTS[$i]}" | xargs)"
@@ -67,6 +71,7 @@ render_config() {
     -e "s|__DOCS_HOST__|$DOCS_HOST|g" \
     -e "s|__WWW_HOST__|$WWW_HOST|g" \
     -e "s|__DEMO_HOST__|$DEMO_HOST|g" \
+    -e "s|__LLM_HOST__|$LLM_HOST|g" \
     -e "s|__API_HOST__|$API_HOST|g" \
     -e "s|__SURFACE_HOST__|$SURFACE_HOST|g" \
     -e "s|__TODO_HOST__|$TODO_HOST|g" \

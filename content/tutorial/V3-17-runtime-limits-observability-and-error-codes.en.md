@@ -36,23 +36,23 @@ createPling({
 | Setting | What it controls |
 | --- | --- |
 | `maxTurns` | Model round trips in one `send()` call |
-| `contextTokens` | Total prompt budget for the conversation |
-| `reserveForOutput` | Space kept back for the model's next response |
+| `contextTokens` | Approximate history budget used to decide when to compact messages |
+| `reserveForOutput` | Amount subtracted from the history budget for an output reserve |
 | `compactRatio` | When history is compacted, as a fraction of usable context |
 | `keepRecent` | Recent messages kept verbatim when compaction runs |
 
-`maxTurns` is not a session-wide counter. A conversation can contain several user requests, each with its own turn budget. `contextTokens` is not the same as `maxTokens` either: the latter limits one generated response, while the former limits the prompt history that is sent.
+`maxTurns` is not a session-wide counter. A conversation can contain several user requests, each with its own turn budget. `contextTokens` is not a hard context limit enforced by the model provider. Pling uses it with `reserveForOutput` to calculate a history-compaction threshold, using a local token estimate. Dynamic page context and tool schemas are not included in that history estimate, so an actual request can still exceed the model provider's context limit.
 
 The demo uses `maxTurns: 100` so a learner can experiment. Production should start with the framework default of 10 unless there is a measured reason to allow more. A large turn budget turns a loop bug into a bill.
 
-`reserveForOutput` must leave usable room for history. If `contextTokens - reserveForOutput` is too small, every request starts near the compaction threshold. The framework rejects configurations such as `maxTurns: 0` or `compactRatio: 1.5` instead of letting them produce confusing behavior later.
+`reserveForOutput` lowers the history-compaction threshold; it does not limit how many tokens the model may generate. If `contextTokens - reserveForOutput` is too small, every request starts near the compaction threshold. The framework rejects configurations such as `maxTurns: 0` or `compactRatio: 1.5` instead of letting them produce confusing behavior later.
 
 ## Observe two different counters
 
 The runtime exposes both values because they answer different questions:
 
 - `turnsUsed` is how many model round trips the latest `send()` used. It is the right number to compare with `maxTurns`.
-- `telemetry.summary().llmCalls` is the cumulative number of model calls for the session, including retries or compaction.
+- `telemetry.summary().llmCalls` is the cumulative number of logical model calls recorded for the session; compaction summaries count too. Retries within one call are counted separately in `retries`, not as additional `llmCalls`.
 
 Do not put both numbers under the same label. “3 turns of 10” describes a budget; “17 calls this session” describes accumulated usage.
 
@@ -68,7 +68,7 @@ loop.turnsUsed;                       // model round trips for this run
 telemetry.summary().toolCalls;        // cumulative tool calls
 ```
 
-In production, send the same events to your own collector. Do not log raw prompts, form values, or model output by default. The built-in telemetry keeps counts, durations, token estimates, and error categories; it does not need to become a copy of the user's data.
+In production, send the same events to your own collector and set a retention policy. The built-in `Telemetry.events` array retains individual events in memory until `clear()` is called; clear it periodically for long sessions or use a bounded collector. It does not retain prompts or response bodies, but error events can include a truncated error reason.
 
 ## Inspect one run in the Activity view
 
@@ -78,11 +78,11 @@ The Vue dock can include a bounded request inspector:
 <AgentDock :debug="{ maxCalls: 8 }" />
 ```
 
-The inspector shows the system prompt, the assembled history, tool schemas, the page snapshot, and the model response for recent calls. `maxCalls` limits how many calls are kept in memory. A bound is necessary: retaining every prompt for a long session turns a debugging feature into a memory leak.
+The inspector shows the system prompt and history actually sent, tool schemas, the page snapshot, and recent model responses. `maxCalls` limits how many calls are kept in memory. A bound is necessary: retaining every request for a long session turns a debugging feature into a memory leak.
 
 The inspector lives in the Activity view rather than in a second application panel. It describes the same run the user just watched, including approvals and handoffs.
 
-Debug data is operational data. Treat model output and page snapshots as untrusted content when displaying them, and do not copy them into public logs.
+The trace retains what the model actually saw. Pling masks only values that the application explicitly declared sensitive; do not assume that all personal information has been redacted. Restrict access to the inspector in production, decide deliberately whether to enable it, treat model output and page snapshots as untrusted content, and do not copy them into public logs by default.
 
 ## Give failures a code and a next step
 

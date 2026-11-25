@@ -16,7 +16,7 @@ A similar gap appears when a person must complete a step. If the assistant says 
 This chapter adds three connected mechanisms:
 
 - `v-feedback` turns a page-level error or status into structured context.
-- `v-guide-target` marks an element that should be shown to the user without becoming an agent action.
+- `v-guide-target` adds a human-operated element to the locate-only list without making it an agent action.
 - `presence` draws attention to the element that is currently being operated or handed to the user.
 
 ## Why a visible error is not always readable context
@@ -50,9 +50,12 @@ The release panel keeps its error state in a computed value and attaches it to t
 
 The fields that can produce feedback point at this element with
 `aria-describedby="release-status"`. That keeps the visible error, the browser's
-accessibility tree, and the model's context aligned. Do not add `aria-live` as
-well: this element is already declared explicitly, and automatic ARIA collection
-would otherwise register the same message twice.
+accessibility tree, and the model's context aligned. `v-feedback` already makes
+the message available to Pling, so do not add `aria-live` solely for model
+context. Use `role="alert"`, `role="status"`, or `aria-live` when assistive
+technology should announce a dynamic message. If both explicit and automatic
+collection expose the same feedback, keep its message, field, severity, and
+scope aligned; the registry deduplicates only when those values match.
 
 The object form carries the details the model needs:
 
@@ -101,24 +104,24 @@ Explicit `v-feedback` is preferable when the business meaning is richer than the
 
 The verification-code input in this example is completed only by a person. Registering it as a tool would invite the model to fill a value it should not know. Leaving it completely invisible makes the handoff difficult to follow.
 
-`v-guide-target` provides the middle ground:
+`v-guide-target` registers a target the assistant may point out, while keeping execution with the user:
 
 ```vue{7}
 <input
   v-model="code"
   data-pling-field="verification_code"
   autocomplete="off"
-  v-guide-target="'verification_code'"
+  v-guide-target="{ id: 'verification_code', label: 'Verification code', description: 'Enter the demo code shown with this field' }"
 />
 ```
 
-The field has an id for highlighting, but it does not appear in the action list. A handoff step can refer to that id:
+The target appears in a separate locate-only list in the model context. It does not appear in the executable action list. A handoff step can refer to the same id:
 
 ```ts
 handoff: {
   reason: "The user must confirm the verification code before publishing.",
   steps: [
-    { text: "Enter 246810 in the verification-code field.", highlight: "verification_code" },
+    { text: "Read the demo code shown on the page, then enter it in the verification-code field.", highlight: "verification_code" },
     { text: "Select “Publish changes” to complete the confirmation.", highlight: "publish_changes" },
   ],
   expect: {
@@ -150,6 +153,22 @@ The available effects are:
 
 Presence follows the element the executor actually targets. When an action is running, the outline appears over the real control. When a handoff waits for a person, the corresponding guide target or action is highlighted. When execution ends, the overlay clears.
 
+### Mark the target when the user asks where it is
+
+Whenever a page declares an action or a locate-only target, the framework gives the model a read-only tool named `pling_locate`. When the user asks where to upload the cover, the model passes the exact target id:
+
+```json
+{ "targetId": "course_cover" }
+```
+
+The framework reveals the target when possible and applies a stronger focus highlight. It does not execute the action: no click, no typing, no file picker, no submit. The page does not need one custom “point at this control” tool per element. Action ids are valid `targetId` values too. Older clients may pass `actionId` for an action.
+
+`pling_locate` is advertised when the page has actions or locate-only targets. Use `v-tool` when the agent should operate a control. Use `v-guide-target` when the user must operate it or asks where it is. A business function without a mounted visual element cannot be highlighted.
+
+## Audit interactive controls
+
+`pling.inspectCoverage()` classifies mounted controls as directly declared, derived, grouped under a parent declaration, locate-only, or missing. A locate-only control is accounted for, but it is not executable; `coveragePercent` measures declaration coverage, not executable coverage. The scan recognizes native controls and supported interactive ARIA roles. It cannot detect arbitrary event listeners on non-semantic elements, canvas controls, or custom widgets without roles. Prefer native buttons and links, give custom controls correct ARIA semantics, and review them separately. Review `grouped` controls to confirm the parent declaration gives the model enough context. Add an action for controls the agent may operate, or a guide target for controls that remain with the user. The scan reports gaps; it never creates actions automatically.
+
 The overlay uses `pointer-events: none` and is marked as Pling UI, so it cannot intercept clicks and does not become part of the page snapshot. Reduced-motion preferences disable animation while keeping a static outline.
 
 Presence is not an accessibility substitute. The handoff panel still needs readable instructions, and the page still needs a real label on the field. Highlighting helps a sighted user locate the step; it does not explain it on its own.
@@ -164,7 +183,7 @@ The three mechanisms answer different questions:
 | Presence | Which element is the agent touching or waiting on? |
 | Handoff | Which step must a person perform? |
 
-Do not use feedback as approval. A message saying “this action is dangerous” does not replace `confirm` or `handoff`. Do not use highlighting as permission. Marking an element with `v-guide-target` does not allow the model to operate it.
+Do not use feedback as approval. A message saying “this action is dangerous” does not replace `confirm` or `handoff`. Do not use highlighting as permission. Marking an element with `v-guide-target` lets the model locate it, but does not let the model operate it.
 
 ## Verify the page
 

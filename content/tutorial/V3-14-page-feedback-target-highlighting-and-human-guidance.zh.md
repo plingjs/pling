@@ -16,7 +16,7 @@ status: drafted
 这一章加入三个相互配合的机制：
 
 - `v-feedback` 把页面上已经出现的错误或状态变成结构化上下文。
-- `v-guide-target` 标记需要给人看的地方，但不会把它变成 agent 动作。
+- `v-guide-target` 把需要用户操作的元素加入只定位清单，但不会把它变成 agent 动作。
 - `presence` 在元素被执行或等待人工操作时给出视觉提示。
 
 ## 为什么“用户看得见”不等于“模型读得懂”
@@ -50,8 +50,10 @@ Pling 从两个来源读取反馈：
 
 可能产生反馈的输入框通过 `aria-describedby="release-status"` 指向这个元素。
 这样，用户看到的错误、浏览器的无障碍树和模型读到的上下文就是同一份内容。
-不要再给这个元素加 `aria-live`：它已经通过 `v-feedback` 显式声明，ARIA
-自动收集会把同一条消息登记两遍。
+`v-feedback` 已经把消息交给 Pling，不必为了模型额外添加 `aria-live`。
+如果动态消息需要读屏播报，应按无障碍需求使用 `role="alert"`、
+`role="status"` 或 `aria-live`。同一条反馈同时走显式声明和 ARIA 自动收集时，
+应让 message、field、severity 和 scope 保持一致；注册表只有在这些值都相同时才会合并。
 
 对象形式可以携带模型需要的细节：
 
@@ -100,24 +102,24 @@ Pling 会收集无效字段和 alert。现有组件库已经生成无障碍错�
 
 示例中的验证码只能由人填写。把它注册成工具，会诱导模型填入它不该知道的值；完全不标记，又会让人工接力难以跟随。
 
-`v-guide-target` 提供了中间层：
+`v-guide-target` 可以登记一个由助手指出位置、仍由用户操作的目标：
 
 ```vue{7}
 <input
   v-model="code"
   data-pling-field="verification_code"
   autocomplete="off"
-  v-guide-target="'verification_code'"
+  v-guide-target="{ id: 'verification_code', label: '验证码', description: '填写此字段旁显示的演示验证码' }"
 />
 ```
 
-这个字段有用于高亮的 id，但不会进入动作清单。人工接力步骤可以引用它：
+目标会进入模型上下文中的独立定位清单，但不会进入可执行动作清单。人工接力步骤也可以引用同一个 id：
 
 ```ts
 handoff: {
   reason: "发布前需要本人确认验证码。",
   steps: [
-    { text: "在验证码输入框中填写 246810。", highlight: "verification_code" },
+    { text: "读取页面显示的演示验证码，再由本人填写到验证码输入框。", highlight: "verification_code" },
     { text: "点击“发布变更”完成确认。", highlight: "publish_changes" },
   ],
   expect: {
@@ -149,6 +151,22 @@ const pling = createPling({
 
 存在感跟随执行器真正作用的目标元素。动作运行时，光圈出现在实际控件上；人工接力等待时，对应的 guide target 或动作被强调；执行结束后，覆盖层自动清除。
 
+### 用户问“在哪里”时直接标出来
+
+页面声明了动作或只定位目标后，框架就会给模型一个只读工具 `pling_locate`。用户问“上传封面在哪里点”时，模型传入准确的目标 id：
+
+```json
+{ "targetId": "course_cover" }
+```
+
+框架会在适配器支持时先把目标滚进视野，再用更明显的聚焦高亮标出位置。这个过程不执行动作，不会点击按钮、填写输入框、打开文件选择器或提交表单。动作 id 也可以作为 `targetId`；旧客户端仍可为动作传 `actionId`。页面不需要为每个控件再写一个“指给我看”的工具。
+
+当前页面有动作或只定位目标时，`pling_locate` 就会出现。agent 应操作的控件使用 `v-tool`；用户需要亲自操作或询问位置的控件使用 `v-guide-target`。没有挂载视觉元素的业务函数无法被圈出来。
+
+## 检查交互控件覆盖情况
+
+`pling.inspectCoverage()` 会把当前挂载的控件分为直接声明、派生、由祖先声明分组、只定位和缺失。只定位控件已经登记，但不能执行；`coveragePercent` 表示声明覆盖率，不是 Agent 可执行控件比例。扫描识别原生控件和受支持的交互 ARIA role，无法发现没有语义标记的自定义事件处理器、canvas 控件或缺少 role 的自定义组件。优先使用原生按钮和链接，为自定义控件补齐正确的 ARIA 语义，并单独复核。请人工检查 `grouped` 控件，确认祖先声明能让模型理解子控件。agent 可以操作的控件应声明为动作；仍由用户操作的控件应声明为指引目标。扫描只报告缺口，不会自动创建动作。
+
 覆盖层设置了 `pointer-events: none`，并带有框架 UI 标记，因此不会拦截点击，也不会进入页面快照。系统启用减少动态效果时，动画会关闭，但静态轮廓仍保留。
 
 存在感不能替代无障碍说明。接力面板仍要写清楚步骤，输入框仍要有真实标签。高亮帮助用户找到位置，但“要做什么”必须由文字说明。
@@ -163,7 +181,7 @@ const pling = createPling({
 | 存在感 | agent 正在操作或等待哪个元素？ |
 | 人工接力 | 哪一步必须由人完成？ |
 
-不要把反馈当成审批。一条“这个操作有风险”的提示，不能替代 `confirm` 或 `handoff`。也不要把高亮当成权限。`v-guide-target` 只表示可以给人看，不表示模型可以操作。
+不要把反馈当成审批。一条“这个操作有风险”的提示，不能替代 `confirm` 或 `handoff`。也不要把高亮当成权限。`v-guide-target` 允许模型定位元素，但不允许模型操作元素。
 
 ## 验证页面
 

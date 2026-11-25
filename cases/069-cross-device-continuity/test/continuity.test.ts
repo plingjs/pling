@@ -169,7 +169,7 @@ describe("case 069 · 跨设备任务连续性", () => {
     expect(b.dock.element.querySelector(".pling-dock__role")?.textContent).toContain("会分叉");
 
     const form = b.dock.element.querySelector<HTMLFormElement>(".pling-chat__composer")!;
-    const input = form.querySelector<HTMLInputElement>("input")!;
+    const input = form.querySelector<HTMLInputElement | HTMLTextAreaElement>("textarea, input")!;
     expect(input.disabled).toBe(false);
     expect(input.placeholder).toContain("分叉");
     input.value = "只处理今天到期的待办";
@@ -244,7 +244,7 @@ describe("case 069 · 跨设备任务连续性", () => {
     await waitFor(() => Boolean(b.dock.runtime.continuity.sessionId));
     expect(b.dock.runtime.continuity.sessionId).not.toBe(sourceId);
     expect(b.dock.runtime.continuity.role).toBe("owner");
-    expect(b.dock.element.querySelector<HTMLInputElement>(".pling-chat__composer input")?.disabled).toBe(false);
+    expect(b.dock.element.querySelector<HTMLInputElement | HTMLTextAreaElement>(".pling-chat__composer textarea, .pling-chat__composer input")?.disabled).toBe(false);
     const forkedId = b.dock.runtime.continuity.sessionId!;
     expect(await authority.read(forkedId)).toMatchObject({ goal: "整理本周会议纪要", status: "active" });
     expect((await authority.read(sourceId))!.status).toBe("done");

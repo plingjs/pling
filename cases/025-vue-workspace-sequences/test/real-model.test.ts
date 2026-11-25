@@ -64,7 +64,7 @@ describe.skipIf(!enabled)("真模型：单元素操作序列", () => {
       expect(wrapper.find(".console").text()).toContain("move_ticket (flow:2 steps / write)");
 
       await wrapper.find(".dock__launcher").trigger("click");
-      await wrapper.find(".dock__chat .composer input").setValue("把「导出报表字段缺失」移到处理中");
+      await wrapper.find(".dock__chat .composer textarea, .dock__chat .composer input").setValue("把「导出报表字段缺失」移到处理中");
       await wrapper.find(".dock__chat form").trigger("submit");
       await waitFor(() => wrapper.find(".dock__chat .line.final").exists());
       await nextTick();

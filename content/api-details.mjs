@@ -68,6 +68,9 @@ const agentSetupCommon = [
     "Partial model and runtime configuration. Omitted fields are read from VITE_AGENT_* environment variables or framework defaults.",
     "模型与运行时的局部配置。未写的字段从 `VITE_AGENT_*` 环境变量或框架默认值读取。",
   ),
+  p("agent.context", "ContextOptions", "Bounds the page information included in model context, including the live clock.", "设置进入模型上下文的页面信息上限，也可配置每轮读取的实时时钟。"),
+  p("agent.personalization", "(context: AgentPersonalizationContext) => string", "Adds dynamic, application-supplied context to every model request. The context includes the current user message and safe page labels; re-read values per request and do not add undeclared business data or secrets.", "为每次模型请求追加应用提供的动态上下文。上下文包含当前用户消息与安全页面标签；每次请求重新读取，不要加入未声明的业务数据或密钥。"),
+  p("agent.clock", "AgentClock", "Adds the current instant, viewer timezone, and business timezone to every model request. This is context only; business services remain authoritative for writes.", "每次模型请求都附带当前时刻、用户时区和业务时区。它只提供上下文；写入仍以业务服务校验为准。"),
   p("agent.llm", "Llm", "Injects the model call function. Use it for a test model, a server proxy, or a non-OpenAI-compatible transport.", "注入模型调用函数。可用于测试模型、服务端代理或非 OpenAI 兼容传输。"),
   p("agent.responseLocale", "string | (() => string)", "Locale used when composing the response-language instruction. A function is re-read before each model request.", "拼接回答语言约束时使用的语言。传函数时，每次模型请求前重新读取。"),
   p("agent.telemetry", "Telemetry", "Collects token, duration, cost, and retry metrics for the current runtime.", "收集当前运行时的 token、耗时、成本与重试指标。"),
@@ -89,6 +92,7 @@ const agentSetupCommon = [
 
 const vue3AgentSetup = [
   ...agentSetupCommon,
+  p("agent.profileStorageKey", "string", "Overrides the localStorage key used by the built-in memory and custom-skills panel. Use a stable user-scoped key when a browser origin serves multiple accounts.", "覆盖内置记忆与自定义 Skill 面板使用的 localStorage 键。同一站点服务多个账号时，应使用稳定的用户隔离键。", { defaultValue: "pling:assistant-preferences:v1" }),
   p(
     "agent.modelSettings",
     'ModelSettingsSetting',
@@ -109,6 +113,10 @@ const createPlingCommon = [
   p("derive", "boolean | DeriveOptions", "Enables optional L1 derivation from native clickable elements. Disabled by default; derived actions are marked as guesses.", "开启可选的 L1 派生：从原生可点击元素推断动作。默认关闭；派生动作会标记为推断结果。", { defaultValue: "false" }),
   p("presence", "boolean | PresenceOptions", "Controls target highlighting while the agent operates the page.", "控制 agent 操作页面时的目标高亮。", { defaultValue: "true" }),
   p("revealSensitive", "boolean", "Restores sensitive-value tokens to their real values in the rendered chat only. Model requests and storage keep the tokens.", "仅在渲染层把敏感值代号还原为真值。发给模型的请求和存储中仍保留代号。", { defaultValue: "true" }),
+];
+
+const agentSetupProfile = [
+  p("profileStorageKey", "string", "Overrides the localStorage key used by the built-in memory and custom-skills panel. Use a stable user-scoped key when a browser origin serves multiple accounts.", "覆盖内置记忆与自定义 Skill 面板使用的 localStorage 键。同一站点服务多个账号时，应使用稳定的用户隔离键。", { defaultValue: "pling:assistant-preferences:v1" }),
 ];
 
 const vue3CreateRows = [
@@ -581,13 +589,24 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
 
   "guide-target": {
     parameters: {
-      all: [p("id", "string", "Guide target id referenced by a HandoffStep.highlight value.", "被 `HandoffStep.highlight` 引用的引导目标 id。", { required: true })],
-      vanilla: [p("element", "Element", "Element to highlight during the handoff step.", "人工接力步骤中要高亮的元素。", { required: true }), p("id", "string", "Guide target id referenced by a HandoffStep.highlight value.", "被 `HandoffStep.highlight` 引用的引导目标 id。", { required: true })],
+      all: [
+        p("id", "string", "Stable target id passed to pling_locate or HandoffStep.highlight. It does not create an executable action.", "稳定的目标 id，可交给 `pling_locate` 或 `HandoffStep.highlight`。它不会创建可执行动作。", { required: true }),
+        p("label", "string", "Short human-facing name shown in the locate-only target list.", "出现在只定位目标清单中的简短名称。"),
+        p("description", "string", "Explains what the target is for; shown to the model as context.", "说明目标的用途，会作为上下文提供给模型。"),
+      ],
+      vue3: [p("value", "string | { id: string; label?: string; description?: string }", "Registers the element as a locate-only target. Vue uses its accessible label when label is omitted.", "把元素登记为只定位目标。省略 `label` 时，Vue 会尝试读取元素的无障碍名称。", { required: true })],
+      react: [p("metadata", "{ label?: string; description?: string }", "Optional target name and description. The target id is passed separately.", "可选的目标名称与说明。目标 id 单独传入。")],
+      vue2: [p("value", "string | { id: string; label?: string; description?: string }", "Registers the element as a locate-only target. Vue 2 uses its accessible label when label is omitted.", "把元素登记为只定位目标。省略 `label` 时，Vue 2 会尝试读取元素的无障碍名称。", { required: true })],
+      vanilla: [
+        p("element", "Element", "Element to point out. It must remain mounted until the target is unregistered.", "要指给用户看的元素。注销目标前，元素应保持挂载。", { required: true }),
+        p("metadata", "{ label?: string; description?: string }", "Optional human-facing name and description.", "可选的人类可读名称与用途说明。"),
+      ],
     },
     examples: {
-      vue3: [ex("Highlight a handoff target", "高亮人工接力目标", `<input v-guide-target="'captcha'" />`)],
-      react: [ex("Highlight a handoff target", "高亮人工接力目标", `const captchaRef = usePlingGuideTarget<HTMLInputElement>("captcha");\n\nreturn <input ref={captchaRef} />;`, "tsx")],
-      vanilla: [ex("Highlight a handoff target", "高亮人工接力目标", `pling.guideTarget(document.querySelector("#captcha"), "captcha");`)],
+      vue3: [ex("Register a locate-only control", "登记只定位控件", `<button v-guide-target="{ id: 'teachers.add', label: '新增老师', description: '打开老师档案表单' }">新增老师</button>\n\n<!-- The assistant can locate this button, but cannot click it through the guide target. -->`)],
+      react: [ex("Register a locate-only control", "登记只定位控件", `const addTeacherRef = usePlingGuideTarget<HTMLButtonElement>("teachers.add", {\n  label: "新增老师",\n  description: "打开老师档案表单",\n});\n\nreturn <button ref={addTeacherRef}>新增老师</button>;`, "tsx")],
+      vue2: [ex("Register a locate-only control", "登记只定位控件", `<button v-guide-target="{ id: 'teachers.add', label: '新增老师' }">新增老师</button>`) ],
+      vanilla: [ex("Register a locate-only control", "登记只定位控件", `const removeTarget = pling.guideTarget(addTeacherButton, "teachers.add", {\n  label: "新增老师",\n  description: "打开老师档案表单",\n});\n\n// When the button is removed:\nremoveTarget();`)],
     },
   },
 
@@ -675,9 +694,9 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
   AgentSetup: {
     parameters: {
       vue3: [...withoutAgentPrefix(vue3AgentSetup)],
-      react: withoutAgentPrefix(agentSetupCommon),
-      vue2: withoutAgentPrefix(agentSetupCommon),
-      vanilla: withoutAgentPrefix(agentSetupCommon),
+      react: [...withoutAgentPrefix(agentSetupCommon), ...agentSetupProfile],
+      vue2: [...withoutAgentPrefix(agentSetupCommon), ...agentSetupProfile],
+      vanilla: [...withoutAgentPrefix(agentSetupCommon), ...agentSetupProfile],
     },
     examples: {
       vue3: [ex("Application-level assistant setup", "应用级助手接线", `const pling = createPling({\n  agent: {\n    config: { limits: { maxTurns: 12 } },\n    trace: true,\n    gate: () => true,\n    modelSettings: { mode: "byok", persist: "session" },\n  },\n});`)],
@@ -821,11 +840,198 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
       core: [
         p("config", "AgentConfig", "Fully resolved model and runtime configuration.", "已经解析完成的模型与运行时配置。", { required: true }),
         p("registry", "Registry", "Page capability registry. Omit it for a chat-only runtime.", "页面能力注册表。纯聊天运行时可省略。"),
-        ...withoutAgentPrefix(agentSetupCommon.filter((row) => row.name !== "agent.config")),
+        p("personalization", "(context: AgentPersonalizationContext) => string", "Adds application-supplied context to each model request. Re-read values per request; do not include undeclared page data or secrets.", "为每次模型请求追加应用提供的上下文。每次请求重新读取；不要加入未声明的页面数据或密钥。"),
+        ...withoutAgentPrefix(agentSetupCommon.filter((row) => row.name !== "agent.config" && row.name !== "agent.personalization")),
       ],
     },
     examples: {
       core: [ex("Create a page-operating runtime", "创建可操作页面的运行时", `const runtime = createAgentRuntime({\n  config: resolveAgentConfig({ config: { model: "gpt-4.1-mini" } }),\n  registry: pling.registry,\n  hooks,\n  trace: true,\n});`)],
+    },
+  },
+
+  AgentPersonalizationContext: {
+    parameters: {
+      core: [
+        p("userMessage", "string", "The current user request. Use it to select request-specific context, not to infer permission.", "当前用户请求。可用于选择本轮上下文，不代表获得额外权限。", { required: true }),
+        p("pageText", "string", "Page title/path, active regions, action descriptions, and task titles. It excludes record values and full application stores.", "页面标题/路径、活动区域、动作说明和任务标题；不含记录值或完整应用 store。", { required: true }),
+      ],
+    },
+    examples: {
+      core: [ex("Add account context without exposing the store", "不暴露 store，只追加账户上下文", `personalization: ({ userMessage, pageText }) =>
+  "当前请求：" + userMessage + "\\n页面：" + pageText + "\\n账户偏好：" + getPreference()`)],
+    },
+  },
+
+  AgentPreferences: {
+    parameters: {
+      core: [
+        p("version", "1", "Schema version used to normalize stored preferences.", "用于规范化已存偏好的数据结构版本。", { required: true }),
+        p("memory.enabled", "boolean", "Whether the editable memory note is included in each model request.", "是否把可编辑的记忆内容加入每次模型请求。", { required: true, defaultValue: "false" }),
+        p("memory.content", "string", "User-authored context, limited to 2,000 characters by the built-in storage helper.", "用户自己编写的背景信息；内置存储辅助函数限制为 2,000 个字符。", { required: true }),
+        p("memory.autoCapture", "boolean", "Automatically saves safe, explicit remember requests while memory is enabled. Defaults to true; ordinary chat is never captured.", "记忆开启时，自动保存安全且明确提出的“记住”请求。默认 `true`；普通聊天不会被收录。", { defaultValue: "true" }),
+        p("skills", "AgentPreferenceSkill[]", "Up to eight user-authored plain-text skills.", "最多八条用户编写的纯文本 Skill。", { required: true }),
+      ],
+    },
+    examples: {
+      core: [ex("Enable a browser-local memory", "启用浏览器本地记忆", `const check = detectLocalStorage();\nconst saved = readAgentPreferences(check.storage);\nconst next = {\n  ...saved,\n  memory: { enabled: true, content: "Prefer concise answers." },\n};\nwriteAgentPreferences(next, check.storage);`)],
+    },
+  },
+
+  AgentPreferenceSkill: {
+    parameters: {
+      core: [
+        p("id", "string", "Stable identifier within the saved preference list.", "偏好列表中的稳定标识。", { required: true }),
+        p("name", "string", "Display name, limited to 80 characters by the built-in storage helper.", "显示名称；内置存储辅助函数限制为 80 个字符。", { required: true }),
+        p("instructions", "string", "Plain-text guidance, limited to 2,000 characters; it does not add tools or permissions.", "纯文本操作指导，限制为 2,000 个字符；不会增加工具或权限。", { required: true }),
+        p("enabled", "boolean", "Only enabled skills are included in model context.", "只有启用的 Skill 才会加入模型上下文。", { required: true }),
+        p("always", "boolean", "Include on every request when true. New skills default to matched-only; old saved skills without this field normalize to true.", "为 `true` 时每次请求都加入。新建 Skill 默认按相关度匹配；旧数据缺少此字段时按 `true` 兼容。", { defaultValue: "false for new skills; true for legacy data" }),
+        p("keywords", "string[]", "Optional terms matched locally against the current request and safe page labels. Matching does not call a model.", "可选匹配词，在本地与当前请求及安全页面标签匹配，不会为匹配额外调用模型。"),
+      ],
+    },
+    examples: {
+      core: [ex("Define a custom skill", "定义自定义 Skill", `const skill: AgentPreferenceSkill = {\n  id: "schedule-prep",\n  name: "Prepare a class schedule",\n  instructions: "Check teacher availability before suggesting a time.",\n  enabled: true,\n};`)],
+    },
+  },
+
+  LocalStorageCheck: {
+    parameters: {
+      core: [
+        p("supported", "boolean", "True only when localStorage can be accessed, written, read, and cleaned up.", "只有在 localStorage 可访问、可写入、可读取并可清理时才为 true。", { required: true }),
+        p("storage", "Storage | null", "The tested Storage object, or null when access is blocked.", "已经完成探测的 Storage 对象；无法访问时为 null。", { required: true }),
+      ],
+    },
+    examples: {
+      core: [ex("Check storage before rendering a settings form", "渲染设置表单前检查存储", `const { supported, storage } = detectLocalStorage();\nif (supported) {\n  const preferences = readAgentPreferences(storage);\n}`)],
+    },
+  },
+
+  AgentPreferencesMatchContext: {
+    parameters: {
+      core: [
+        p("userMessage", "string", "Current user request used for local skill matching.", "用于本地匹配 Skill 的当前用户请求。"),
+        p("pageText", "string", "Safe labels such as page title/path, active regions, action descriptions, and task titles. Do not pass records or full store state.", "页面标题/路径、活动区域、动作说明、任务标题等安全标签；不要传业务记录或完整 store。"),
+      ],
+    },
+    examples: {
+      core: [ex("Select skills from request and page labels", "按请求和页面标签筛选 Skill", `renderAgentPreferencesContext(preferences, {
+  userMessage: "帮我安排下周课程",
+  pageText: "课程管理 / 排课 / 授课老师",
+});`)],
+    },
+  },
+
+  ExplicitMemoryRequest: {
+    parameters: {
+      core: [
+        p("text", "string", "The extracted fact, capped at 2,000 characters.", "提取出的事实，最多 2,000 个字符。", { required: true }),
+        p("unsafe", "boolean", "True when the text looks like credentials, phone-like numeric data, or an email address; unsafe facts must not be saved.", "文本疑似包含凭据、手机号样式的数字或邮箱时为 `true`；这类内容不得保存。", { required: true }),
+      ],
+    },
+    examples: {
+      core: [ex("Handle only explicit requests", "只处理明确提出的请求", `const request = explicitMemoryRequest(userMessage);
+if (request?.unsafe) explainThatItWasNotSaved();`) ],
+    },
+  },
+
+  agentPreferencesStorageKey: {
+    parameters: { core: [] },
+    examples: {
+      core: [ex("Use the default key", "使用默认键", `const key = AGENT_PREFERENCES_STORAGE_KEY;`)],
+    },
+  },
+
+  detectLocalStorage: {
+    parameters: { core: [] },
+    examples: {
+      core: [ex("Probe localStorage", "探测 localStorage", `const result = detectLocalStorage();\nif (!result.supported) showStorageUnavailableMessage();`)],
+    },
+  },
+
+  readAgentPreferences: {
+    parameters: {
+      core: [
+        p("storage", "Storage | null", "Storage returned by detectLocalStorage(); null returns safe defaults.", "由 detectLocalStorage 返回的存储对象；传 null 时返回安全默认值。", { required: true }),
+        p("key", "string", "Storage key. Defaults to AGENT_PREFERENCES_STORAGE_KEY.", "存储键。默认使用 AGENT_PREFERENCES_STORAGE_KEY。", { defaultValue: "pling:assistant-preferences:v1" }),
+      ],
+    },
+    examples: {
+      core: [ex("Read account-scoped preferences", "读取按账户隔离的偏好", `const check = detectLocalStorage();\nconst preferences = readAgentPreferences(\n  check.storage,\n  \`pling:assistant-preferences:\${account.id}\`,\n);`)],
+    },
+  },
+
+  writeAgentPreferences: {
+    parameters: {
+      core: [
+        p("preferences", "AgentPreferences", "Preferences to normalize and save.", "需要规范化并保存的偏好。", { required: true }),
+        p("storage", "Storage | null", "Storage returned by detectLocalStorage(); null returns false.", "由 detectLocalStorage 返回的存储对象；传 null 时返回 false。", { required: true }),
+        p("key", "string", "Storage key. Defaults to AGENT_PREFERENCES_STORAGE_KEY.", "存储键。默认使用 AGENT_PREFERENCES_STORAGE_KEY。", { defaultValue: "pling:assistant-preferences:v1" }),
+      ],
+    },
+    examples: {
+      core: [ex("Save preferences and handle quota errors", "保存偏好并处理配额错误", `const saved = writeAgentPreferences(preferences, storage);\nif (!saved) showSaveError();`)],
+    },
+  },
+
+  renderAgentPreferencesContext: {
+    parameters: {
+      core: [
+        p("preferences", "AgentPreferences", "Preferences to render. Disabled memory and skills are omitted.", "需要转换为上下文的偏好。未启用的记忆与 Skill 会被忽略。", { required: true }),
+        p("context", "AgentPreferencesMatchContext", "Current request and safe page labels for local skill matching. Skills marked always=true bypass matching. At most three skills are included.", "当前请求与安全页面标签，用于本地匹配 Skill。`always=true` 的 Skill 不参与筛选；每次最多加入 3 条。"),
+      ],
+    },
+    examples: {
+      core: [ex("Build user context for a custom runtime", "为自定义运行时构造用户上下文", `const personalization = () =>\n  renderAgentPreferencesContext(preferences);\n\nconst runtime = createAgentRuntime({ config, personalization });`)],
+    },
+  },
+
+  explicitMemoryRequest: {
+    parameters: {
+      core: [p("text", "string", "User message to inspect. Only a leading explicit “remember” phrase is recognized.", "要检查的用户消息。只识别以明确“记住”指令开头的内容。", { required: true })],
+    },
+    examples: {
+      core: [ex("Recognize a deliberate memory request", "识别用户明确提出的记忆请求", `const request = explicitMemoryRequest("记住我偏好简洁回答");
+if (request) saveIfEnabled(request);`) ],
+    },
+  },
+
+  rememberExplicitRequest: {
+    parameters: {
+      core: [
+        p("preferences", "AgentPreferences", "Current preferences. The function returns the same object when memory or auto-capture is off, the request is unsafe, duplicated, or the memory limit would be exceeded.", "当前偏好。记忆或自动保存未开启、请求不安全、内容重复或超出记忆上限时，原样返回同一对象。", { required: true }),
+        p("request", "ExplicitMemoryRequest", "Result from explicitMemoryRequest().", "由 `explicitMemoryRequest()` 返回的请求对象。", { required: true }),
+      ],
+    },
+    examples: {
+      core: [ex("Apply a safe explicit memory request", "保存安全的明确记忆请求", `const request = explicitMemoryRequest(message);
+const next = request ? rememberExplicitRequest(preferences, request) : preferences;`) ],
+    },
+  },
+
+  AgentClock: {
+    parameters: {
+      core: [
+        p("now", "() => Date", "Returns a valid current instant. Re-read before each model request; defaults to the runtime clock. An invalid Date fails before the model request.", "返回有效的当前时刻。每次模型请求前重新读取；默认使用运行环境的时钟。无效日期会阻止模型请求。"),
+        p("viewerTimeZone", "string | (() => string)", "IANA timezone used to render the viewer's local time. Defaults to the runtime timezone; server runtimes should supply the authenticated user's timezone.", "用于显示用户本地时间的 IANA 时区。默认使用运行环境时区；服务端应传入已认证用户的时区。"),
+        p("businessTimeZone", "string | (() => string)", "IANA timezone used for business dates such as class schedules. Defaults to viewerTimeZone.", "用于排课等业务日期的 IANA 时区。默认沿用 `viewerTimeZone`。"),
+      ],
+    },
+    examples: {
+      core: [ex("Configure the shop timezone", "配置门店时区", `createPling({\n  agent: {\n    clock: {\n      businessTimeZone: "Asia/Shanghai",\n    },\n  },\n});`) ],
+    },
+  },
+
+  ContextOptions: {
+    parameters: {
+      core: [
+        p("maxActions", "number", "Maximum actions rendered in the current page context.", "当前页面上下文中最多列出的动作数。"),
+        p("maxRecords", "number", "Maximum record rows rendered in the current page context.", "当前页面上下文中最多列出的记录行数。"),
+        p("includeState", "boolean", "Whether read-only page state is included.", "是否附带只读页面状态。"),
+        p("maxUnavailable", "number", "Maximum unavailable actions rendered in context.", "上下文中最多列出的不可用动作数。"),
+        p("clock", "AgentClock", "Live time and timezone context. When configured here, it is used for each model request.", "每次模型请求使用的实时时间及时区上下文。"),
+      ],
+    },
+    examples: {
+      core: [ex("Provide a per-request clock", "为每次请求提供时钟", `createAgentRuntime({\n  config,\n  registry,\n  context: {\n    clock: {\n      viewerTimeZone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,\n      businessTimeZone: "Asia/Shanghai",\n    },\n  },\n});`) ],
     },
   },
 
@@ -933,8 +1139,12 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
       vue3: [
         p("title", "string", "Assistant title. Defaults to the localized catalog value.", "助手标题。默认使用当前语言的文案。"),
         p("placeholder", "string", "Composer placeholder.", "输入框占位文案。"),
-        p("emptyHint", "string", "Message shown before the first turn.", "首次对话前显示的空状态提示。"),
-        p("quick", "readonly string[]", "Suggested prompts that remain available between runs.", "推荐指令；每次运行结束后仍可继续使用。", { defaultValue: "[]" }),
+        p("greeting", "string", "Configurable welcome message shown while the conversation is empty.", "对话为空时显示的自定义欢迎语。"),
+        p("emptyHint", "string", "Deprecated alias for greeting, retained for compatibility.", "`greeting` 的弃用兼容别名。"),
+        p("quick", "readonly QuickTaskItem[]", "Suggested actions. Strings are shorthand; structured items separate the short label, full prompt, and optional description. The empty state shows at most three.", "推荐操作。字符串是简写；结构化项可分别设置短标题、完整提示词和可选说明。空会话最多展示三项。", { defaultValue: "[]" }),
+        p("showActivity", "boolean", "Shows the Activity tab. Set false to hide its entry without disabling events or audit callbacks.", "是否显示“运行”页签。设为 `false` 只隐藏入口，不停用事件与审计回调。", { defaultValue: "true" }),
+        p("speakers", "boolean", "Shows a speaker header with name and time above each chat message.", "在每条聊天消息上方显示说话人与时间。", { defaultValue: "true" }),
+        p("taskPlacement", '"inline" | "pinned" | "none"', "Keeps the active task above the transcript, in the message flow, or hidden when the host owns all guidance.", "把当前任务固定在滚动消息区上方、放进消息流，或隐藏起来交给宿主自行呈现。", { defaultValue: '"pinned"' }),
         p("defaultOpen", "boolean", "Whether the surface starts open.", "界面是否默认展开。", { defaultValue: "false" }),
         p("config", "AgentConfigOverrides", "Overrides model and runtime settings for this surface only.", "只覆盖当前界面的模型与运行时设置。"),
         p("llm", "Llm", "Injected model function for this surface. Overrides application-level agent.llm.", "当前界面使用的模型函数，覆盖应用级 `agent.llm`。"),
@@ -943,7 +1153,7 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
         p("registry", "Registry", "Action registry to operate. Defaults to the injected Pling registry.", "要操作的注册表。默认使用注入的 Pling 注册表。"),
         p("navigate", "(href: string) => void", "Navigation implementation after a completed task. Defaults to window.location.replace.", "任务完成后的导航实现。默认调用 `window.location.replace`。"),
         p("layout", '"dock" | "sidebar"', "Floating corner layout or viewport-edge sidebar.", "浮动角落布局或视口侧边栏。", { defaultValue: '"dock"' }),
-        p("sidebarMode", '"overlay" | "fused"', "Sidebar layers above the page or participates in the application grid. Applies only when layout is sidebar.", "侧栏覆盖页面，或作为应用栅格的一列参与布局。仅对 `layout=\"sidebar\"` 生效。", { defaultValue: '"overlay"' }),
+        p("sidebarMode", '"overlay" | "fused"', "Sidebar layers above the page or participates in the application grid. `fused` is the default; choose `overlay` explicitly. Applies only when layout is sidebar.", "侧栏覆盖页面，或作为应用栅格的一列参与布局。默认 `fused`；需要覆盖页面时显式选择 `overlay`。仅对 `layout=\"sidebar\"` 生效。", { defaultValue: '"fused"' }),
         p("side", '"left" | "right"', "Sidebar edge when layout is sidebar.", "侧边栏模式下的贴边方向。", { defaultValue: '"right"' }),
         p("launcherPlacement", '"bottom" | "center"', "Position of the collapsed sidebar launcher.", "侧边栏收起后启动按钮的位置。", { defaultValue: '"bottom"' }),
         p("launcherLabel", "string", "Custom label for the collapsed launcher.", "收起状态启动按钮的自定义文案。"),
@@ -962,8 +1172,10 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
         p("className", "string", "Extra class for the outer shell, commonly used for page-grid sizing.", "外层容器的附加 class，常用于页面网格布局。"),
         p("title", "string", "Assistant title. Defaults to the localized catalog value.", "助手标题。默认使用当前语言的文案。"),
         p("placeholder", "string", "Composer placeholder.", "输入框占位文案。"),
-        p("emptyHint", "string", "Message shown before the first turn.", "首次对话前显示的空状态提示。"),
-        p("quick", "readonly string[]", "Suggested prompts that remain available between runs.", "推荐指令；每次运行结束后仍可继续使用。", { defaultValue: "[]" }),
+        p("greeting", "string", "Configurable welcome message shown while the conversation is empty.", "对话为空时显示的自定义欢迎语。"),
+        p("emptyHint", "string", "Deprecated alias for greeting, retained for compatibility.", "`greeting` 的弃用兼容别名。"),
+        p("quick", "readonly QuickTaskItem[]", "Suggested actions. Strings are shorthand; structured items separate the short label, full prompt, and optional description. The empty state shows at most three.", "推荐操作。字符串是简写；结构化项可分别设置短标题、完整提示词和可选说明。空会话最多展示三项。", { defaultValue: "[]" }),
+        p("showActivity", "boolean", "Shows the Activity tab. Set false to hide its entry without disabling events or audit callbacks.", "是否显示“运行”页签。设为 `false` 只隐藏入口，不停用事件与审计回调。", { defaultValue: "true" }),
         p("defaultOpen", "boolean", "Whether the surface starts open.", "界面是否默认展开。", { defaultValue: "false" }),
         p("config", "AgentConfigOverrides", "Overrides model and runtime settings for this surface only.", "只覆盖当前界面的模型与运行时设置。"),
         p("llm", "Llm", "Injected model function for this surface. Overrides application-level agent.llm.", "当前界面使用的模型函数，覆盖应用级 `agent.llm`。"),
@@ -975,7 +1187,7 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
         p("onOpenChange", "(open: boolean) => void", "Called when the dock opens or closes.", "浮窗展开或收起时调用。"),
         p("navigate", "(href: string) => void", "Navigation implementation after a completed task.", "任务完成后的导航实现。", { defaultValue: "window.location.replace" }),
         p("layout", '"dock" | "sidebar" | "inline"', "Floating dock, viewport-edge sidebar, or inline grid surface.", "浮动浮窗、视口侧边栏或内联网格界面。", { defaultValue: '"dock"' }),
-        p("sidebarMode", '"overlay" | "fused"', "Sidebar layers above the page or participates in the application grid. Applies only when layout is sidebar.", "侧栏覆盖页面，或作为应用栅格的一列参与布局。仅对 `layout=\"sidebar\"` 生效。", { defaultValue: '"overlay"' }),
+        p("sidebarMode", '"overlay" | "fused"', "Sidebar layers above the page or participates in the application grid. `fused` is the default; choose `overlay` explicitly. Applies only when layout is sidebar.", "侧栏覆盖页面，或作为应用栅格的一列参与布局。默认 `fused`；需要覆盖页面时显式选择 `overlay`。仅对 `layout=\"sidebar\"` 生效。", { defaultValue: '"fused"' }),
         p("side", '"left" | "right"', "Sidebar edge when layout is sidebar.", "侧边栏模式下的贴边方向。", { defaultValue: '"right"' }),
         p("launcherPlacement", '"bottom" | "center"', "Position of the collapsed sidebar launcher.", "侧边栏收起后启动按钮的位置。", { defaultValue: '"bottom"' }),
         p("launcherLabel", "string", "Custom label for the collapsed launcher.", "收起状态启动按钮的自定义文案。"),
@@ -998,9 +1210,11 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
       vue3: [
         p("title", "string", "Assistant title.", "助手标题。"),
         p("placeholder", "string", "Composer placeholder.", "输入框占位文案。"),
-        p("emptyHint", "string", "Empty-state copy.", "空状态文案。"),
-        p("speakers", "boolean", "Shows a speaker header with name and time above each chat message.", "在每条聊天消息上方显示说话人与时间。", { defaultValue: "false" }),
-        p("quick", "readonly string[]", "Suggested prompts.", "推荐指令。", { defaultValue: "[]" }),
+        p("greeting", "string", "Welcome copy shown while the conversation is empty.", "对话为空时显示的欢迎语。"),
+        p("emptyHint", "string", "Deprecated compatibility alias for greeting.", "`greeting` 的弃用兼容别名。"),
+        p("showActivity", "boolean", "Shows the Activity tab without disabling session events or audit callbacks.", "是否显示“运行”页签，不会停用会话事件或审计回调。", { defaultValue: "true" }),
+        p("speakers", "boolean", "Shows a speaker header with name and time above each chat message.", "在每条聊天消息上方显示说话人与时间。", { defaultValue: "true" }),
+        p("quick", "readonly QuickTaskItem[]", "Suggested actions; structured items separate label, full prompt, and optional description.", "推荐操作；结构化项分别设置短标题、完整提示词和可选说明。", { defaultValue: "[]" }),
         p("config", "AgentConfigOverrides", "Surface-level model overrides.", "当前界面的模型覆盖。"),
         p("llm", "Llm", "Injected model function.", "注入的模型函数。"),
         p("hooks", "HookRegistry", "Surface-level tool hooks.", "当前界面的工具钩子。"),
@@ -1009,8 +1223,8 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
         p("navigate", "(href: string) => void", "Post-task navigation implementation.", "任务完成后的导航实现。"),
         p("visible", "boolean", "Controls visibility without unmounting, so conversation state survives collapse.", "控制是否可见但不卸载，从而保留对话状态。", { defaultValue: "true" }),
         p("variant", '"dock" | "inline"', "Compact dock width or a normal inline layout.", "使用紧凑浮窗宽度或常规内联布局。", { defaultValue: '"inline"' }),
-        p("composer", '"compact" | "multiline"', "Composer density. `multiline` provides a two-line textarea that grows upward for workspace panels; `compact` keeps the single-line input.", "输入区密度。`multiline` 为工作台提供两行起步、自动增高的文本域；`compact` 保持单行输入。", { defaultValue: '"compact"' }),
-        p("taskPlacement", '"inline" | "pinned"', "Places the active guide in the message flow or pinned above the scrolling transcript.", "把当前引导放在消息流中，或固定在滚动消息区的上方。", { defaultValue: '"inline"' }),
+        p("composer", '"compact" | "multiline"', "Composer density. `multiline` is the default two-line textarea that grows upward; `compact` keeps the single-line input for space-constrained hosts.", "输入区密度。默认 `multiline`，即两行起步、自动增高的文本域；空间紧张时可用 `compact` 保持单行输入。", { defaultValue: '"multiline"' }),
+        p("taskPlacement", '"inline" | "pinned" | "none"', "Keeps the active guide above the scrolling transcript, in the message flow, or hidden when the host owns all guidance.", "把当前引导固定在滚动消息区上方、放进消息流，或隐藏起来交给宿主自行呈现。", { defaultValue: '"pinned"' }),
         p("guidePlacement", '"top" | "end"', "Renders the `#guide` slot above the transcript or as the newest message in the conversation. Use `end` for a live next-step prompt.", "把 `#guide` 插槽渲染在对话上方，或作为会话中的最新消息。需要持续更新的下一步提示时用 `end`。", { defaultValue: '"top"' }),
         p("manageSurface", "boolean", "Registers this component with the page task router. Docks set it to false because the shell owns routing.", "把组件注册到页面任务路由器。浮窗外壳自己负责路由，因此传 `false`。", { defaultValue: "true" }),
         p("surfaceId", "string", "Task-routing name when manageSurface is enabled.", "启用 `manageSurface` 时用于任务路由的名称。", { defaultValue: '"inline"' }),
@@ -1030,8 +1244,10 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
         p("className", "string", "Extra class for the grid surface.", "内联网格界面的附加 class。"),
         p("title", "string", "Assistant title.", "助手标题。"),
         p("placeholder", "string", "Composer placeholder.", "输入框占位文案。"),
-        p("emptyHint", "string", "Empty-state copy.", "空状态文案。"),
-        p("quick", "readonly string[]", "Suggested prompts.", "推荐指令。"),
+        p("greeting", "string", "Welcome copy shown while the conversation is empty.", "对话为空时显示的欢迎语。"),
+        p("emptyHint", "string", "Deprecated compatibility alias for greeting.", "`greeting` 的弃用兼容别名。"),
+        p("showActivity", "boolean", "Shows the Activity tab without disabling session events or audit callbacks.", "是否显示“运行”页签，不会停用会话事件或审计回调。", { defaultValue: "true" }),
+        p("quick", "readonly QuickTaskItem[]", "Suggested actions; structured items separate label, full prompt, and optional description.", "推荐操作；结构化项分别设置短标题、完整提示词和可选说明。"),
         p("config", "AgentConfigOverrides", "Surface-level model overrides.", "当前界面的模型覆盖。"),
         p("llm", "Llm", "Injected model function.", "注入的模型函数。"),
         p("hooks", "HookRegistry", "Surface-level tool hooks.", "当前界面的工具钩子。"),
@@ -1059,13 +1275,14 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
         p("pending", "PendingApproval | null", "Current approval request.", "当前确认请求。", { defaultValue: "null" }),
         p("pendingHandoff", "PendingHandoff | null", "Current human-handoff request.", "当前人工接力请求。"),
         p("placeholder", "string", "Composer placeholder.", "输入框占位文案。"),
-        p("emptyHint", "string", "Empty-state copy.", "空状态文案。"),
-        p("speakers", "boolean", "Shows a speaker header with name and time above each chat message.", "在每条聊天消息上方显示说话人与时间。", { defaultValue: "false" }),
+        p("greeting", "string", "Welcome copy shown while the conversation is empty.", "对话为空时显示的欢迎语。"),
+        p("emptyHint", "string", "Deprecated compatibility alias for greeting.", "`greeting` 的弃用兼容别名。"),
+        p("speakers", "boolean", "Shows a speaker header with name and time above each chat message.", "在每条聊天消息上方显示说话人与时间。", { defaultValue: "true" }),
         p("tools", "boolean", "Includes raw tool-call lines in the transcript.", "在对话中显示原始工具调用行。", { defaultValue: "false" }),
         p("reveal", "(text: string) => string", "Render-only text transform, commonly used to reveal sensitive tokens.", "仅用于渲染的文本转换，常用于还原敏感值代号。"),
         p("resume", "{ goal?: string; interrupted?: boolean } | null", "Shows the continue-previous-task banner.", "显示“继续上次任务”提示。", { defaultValue: "null" }),
-        p("multiline", "boolean", "Renders a two-line textarea that grows upward. Enter sends and Shift+Enter inserts a newline.", "渲染两行起步、自动增高的文本域。Enter 发送，Shift+Enter 换行。", { defaultValue: "false" }),
-        p("taskPlacement", '"inline" | "pinned"', "Places the task slot in the message flow or pinned above the scrolling transcript.", "把任务插槽放在消息流中，或固定在滚动消息区的上方。", { defaultValue: '"inline"' }),
+        p("multiline", "boolean", "Renders a two-line textarea that grows upward. Enter sends and Shift+Enter inserts a newline.", "渲染两行起步、自动增高的文本域。Enter 发送，Shift+Enter 换行。", { defaultValue: "true" }),
+        p("taskPlacement", '"inline" | "pinned" | "none"', "Keeps the task slot above the scrolling transcript, in the message flow, or hidden when the host owns all guidance.", "把任务插槽固定在滚动消息区上方、放进消息流，或隐藏起来交给宿主自行呈现。", { defaultValue: '"pinned"' }),
         p("hasTask", "boolean", "Whether the task slot currently has content. Set it to false while no guide is active so a pinned task area does not reserve blank space.", "任务插槽当前是否有内容。没有活动引导时设为 `false`，避免固定任务区留下空白。", { defaultValue: "true" }),
         p("guidePlacement", '"top" | "end"', "Renders the guide slot above the transcript or after the latest message.", "把引导插槽渲染在对话上方，或放在最新消息之后。", { defaultValue: '"top"' }),
         p("@send", "(text: string) => void", "User submitted a message.", "用户提交消息。"),
@@ -1083,10 +1300,16 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
         p("pending", "PendingApproval | null", "Current approval request.", "当前确认请求。", { defaultValue: "null" }),
         p("pendingHandoff", "PendingHandoff | null", "Current human-handoff request.", "当前人工接力请求。"),
         p("placeholder", "string", "Composer placeholder.", "输入框占位文案。"),
-        p("emptyHint", "string", "Empty-state copy.", "空状态文案。"),
+        p("greeting", "string", "Welcome copy shown while the conversation is empty.", "对话为空时显示的欢迎语。"),
+        p("emptyHint", "string", "Deprecated compatibility alias for greeting.", "`greeting` 的弃用兼容别名。"),
+        p("speakers", "boolean", "Shows a speaker header with name and time above each chat message.", "在每条聊天消息上方显示说话人与时间。", { defaultValue: "true" }),
+        p("showHeader", "boolean", "Keeps the standalone title and running header. Workspace shells hide it because the shell owns navigation.", "保留独立对话的标题与运行状态栏。工作台外壳自行管理导航时可隐藏。", { defaultValue: "true" }),
+        p("multiline", "boolean", "Renders a two-line auto-growing textarea. Set it to false only for a space-constrained host.", "渲染两行起步、自动增高的文本域。只有在宿主空间非常紧张时才设为 `false`。", { defaultValue: "true" }),
+        p("taskPlacement", '"inline" | "pinned"', "Keeps task content above the scrolling transcript, or in the message flow when history should read as one sequence.", "把任务内容固定在滚动消息区上方；需要让历史保持单一顺序时可改为消息流内。", { defaultValue: '"pinned"' }),
+        p("quick", "readonly QuickTaskItem[]", "Suggested prompts shown only while the transcript is empty. Strings are accepted and normalized.", "只在对话为空时显示的推荐指令。字符串会被自动规范化。", { defaultValue: "[]" }),
         p("ui", "PlingUiController", "Locale and theme controller. Defaults to an English standalone controller.", "语言与主题控制器。默认使用英文独立控制器。"),
         p("className", "string", "Extra class for the outer chat surface.", "外层对话界面的附加 class。"),
-        p("task", "ReactNode", "Custom task content above the transcript. The empty state is suppressed while it is present.", "渲染在对话上方的自定义任务内容。存在内容时不再显示空状态。"),
+        p("task", "ReactNode", "Custom task content above the transcript by default. With `taskPlacement=\"inline\"`, it replaces the empty state in the message flow.", "默认渲染在对话上方的自定义任务内容。设为 `taskPlacement=\"inline\"` 时会进入消息流，并替代空状态。"),
         p("tools", "boolean", "Includes raw tool-call lines in the transcript.", "在对话中显示原始工具调用行。", { defaultValue: "false" }),
         p("reveal", "(text: string) => string", "Render-only text transform.", "仅用于渲染的文本转换。"),
         p("resume", "{ goal?: string; interrupted?: boolean } | null", "Shows the continue-previous-task banner.", "显示“继续上次任务”提示。", { defaultValue: "null" }),
@@ -1138,8 +1361,10 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
       all: [
         p("title", "string", "Assistant title.", "助手标题。"),
         p("placeholder", "string", "Composer placeholder.", "输入框占位文案。"),
-        p("emptyHint", "string", "Empty-state copy.", "空状态文案。"),
-        p("quick", "readonly string[]", "Suggested prompts.", "推荐指令。"),
+        p("greeting", "string", "Welcome copy shown while the conversation is empty.", "对话为空时显示的欢迎语。"),
+        p("emptyHint", "string", "Deprecated compatibility alias for greeting.", "`greeting` 的弃用兼容别名。"),
+        p("quick", "readonly QuickTaskItem[]", "Suggested actions; structured items separate label, prompt, and description.", "推荐操作；结构化项分别设置标题、提示词和说明。"),
+        p("showActivity", "boolean", "Shows the Activity tab. Hiding it does not disable event or audit callbacks.", "是否显示“运行”页签；隐藏后事件和审计回调仍会运行。", { defaultValue: "true" }),
         p("defaultOpen", "boolean", "Whether the dock starts open.", "浮窗是否默认展开。", { defaultValue: "false" }),
         p("config", "AgentConfigOverrides", "Dock-level model overrides.", "浮窗级模型覆盖。"),
         p("llm", "Llm", "Injected model function.", "注入的模型函数。"),
@@ -1151,7 +1376,7 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
         p("navigate", "(href: string) => void", "Post-task navigation implementation.", "任务完成后的导航实现。", { defaultValue: "window.location.replace" }),
         p("surfaceId", "string", "Surface id registered with the task router so pling.ask({ surface }) can target this dock.", "注册到任务路由的界面 id，使 `pling.ask({ surface })` 能定位这个浮窗。", { defaultValue: '"dock"' }),
         p("layout", '"dock" | "sidebar" | "inline"', "Floating corner, viewport-edge sidebar, or a permanently visible panel mounted in the page.", "浮动角落、贴边侧边栏，或固定在页面中的常驻面板。", { defaultValue: '"dock"' }),
-        p("sidebarMode", '"overlay" | "fused"', "Sidebar layers above the page or participates in the application grid. Applies only when layout is sidebar.", "侧栏覆盖页面，或作为应用栅格的一列参与布局。仅对 `layout=\"sidebar\"` 生效。", { defaultValue: '"overlay"' }),
+        p("sidebarMode", '"overlay" | "fused"', "Sidebar layers above the page or participates in the application grid. `fused` is the default; choose `overlay` explicitly. Applies only when layout is sidebar.", "侧栏覆盖页面，或作为应用栅格的一列参与布局。默认 `fused`；需要覆盖页面时显式选择 `overlay`。仅对 `layout=\"sidebar\"` 生效。", { defaultValue: '"fused"' }),
         p("side", '"left" | "right"', "Sidebar edge when layout is sidebar.", "侧边栏模式下的贴边方向。", { defaultValue: '"right"' }),
         p("launcherPlacement", '"bottom" | "center"', "Position of the collapsed sidebar launcher.", "侧边栏收起后启动按钮的位置。", { defaultValue: '"bottom"' }),
         p("launcherLabel", "string", "Custom label for the closed launcher.", "收起状态启动按钮的自定义文案。"),
@@ -1360,13 +1585,14 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
     parameters: {
       all: [
         p("root", "Element | null", "Application root to scan. Vue uses its mount root; React and DOM callers may pass any root.", "要扫描的应用根。Vue 使用挂载根；React 与原生调用方可传任意根元素。"),
-        p("return.total", "number", "Recognized actionable controls in the root.", "根元素内识别到的可操作控件总数。"),
+        p("return.total", "number", "Recognized native controls and elements with supported interactive ARIA roles. Custom click handlers without semantic markup cannot be detected.", "识别到的原生控件和带有受支持交互 ARIA role 的元素数。没有语义标记的自定义点击处理器无法被扫描发现。"),
         p("return.declared", "number", "Controls with a direct declaration.", "有直接声明的控件数。"),
         p("return.derived", "number", "Controls produced by optional L1 derivation.", "由可选 L1 派生生成的动作数。"),
         p("return.grouped", "number", "Controls covered by a declaration on an ancestor. Review these manually.", "由祖先声明覆盖的控件数。需要人工复核映射关系。"),
+        p("return.locatable", "number", "Controls registered for pointing and highlighting only; the user must operate them.", "只登记了定位和高亮的控件数；仍由用户亲自操作。"),
         p("return.missing", "number", "Actionable controls with no declaration in their ancestry.", "祖先链上没有任何声明的可操作控件数。"),
-        p("return.coveragePercent", "number | null", "Covered controls divided by total; null when there are no controls.", "覆盖控件数除以总数；没有控件时为 `null`。"),
-        p("return.targets", "CoverageTarget[]", "Grouped and missing controls with labels and nearby action ids.", "分组与缺失控件列表，包含标签和附近动作 id。"),
+        p("return.coveragePercent", "number | null", "Controls with an explicit, derived, grouped, or locate-only treatment divided by total; this is declaration coverage, not the percentage of controls the agent can execute. Null when there are no controls.", "有直接声明、派生、祖先分组或只定位声明的控件数除以总数。它表示声明覆盖率，不代表 Agent 可执行控件的比例；没有控件时为 `null`。"),
+        p("return.targets", "CoverageTarget[]", "Grouped, locate-only, and missing controls with labels, target ids, or nearby action ids.", "分组、只定位和未声明的控件列表，包含标签、目标 id 或附近动作 id。"),
       ],
     },
     examples: {
@@ -1434,7 +1660,7 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
         p("handoff", "HandoffGate", "Human-handoff gate. Omit it to fail handoff tools rather than simulate them.", "人工接力通道。省略时人工接力工具会失败，而不是被模拟执行。"),
         p("systemPrompt", "string", "Additional system instructions. Framework rules remain in force.", "附加系统说明。框架规则仍然有效。"),
         p("responseLocale", "string | (() => string)", "Response-language hint; a function is re-read each turn.", "回答语言提示；传函数时每轮重新读取。"),
-        p("context", "ContextOptions", "Bounds for actions, records, state, scopes, feedback, and page identity in model context.", "模型上下文中动作、记录、状态、区域、反馈与页面身份的有界设置。"),
+        p("context", "ContextOptions", "Bounds page context and may configure the live clock used before each model request.", "设置页面上下文范围，也可配置每次模型请求前使用的实时时钟。"),
         p("history", "HistoryOptions", "Context budget, compaction threshold, recent retention, and tool-result cap.", "上下文预算、压缩水位、最近条目保留数与工具结果上限。"),
         p("historyState", "HistorySnapshot", "Restores a summary and message list from a checkpoint. System context is rebuilt for the current page.", "从检查点恢复摘要与消息；系统上下文会按当前页面重建。"),
         p("hooks", "HookRegistry", "Tool lifecycle hooks.", "工具生命周期钩子。"),
@@ -1481,6 +1707,7 @@ return <button ref={addRef}>添加</button>;`, "tsx"),
         p("options.maxFeedback", "number", "Maximum feedback entries listed, default 8.", "最多列出的反馈条目数，默认 8。", { defaultValue: "8" }),
         p("options.maxFeedbackChars", "number", "Character budget for feedback, default 800.", "反馈段的字符预算，默认 800。", { defaultValue: "800" }),
         p("options.maxPageChars", "number", "Character budget for page identity, default 500.", "页面身份段的字符预算，默认 500。", { defaultValue: "500" }),
+        p("options.clock", "AgentClock", "Adds the current instant and viewer/business local times to this page context.", "在页面上下文中加入当前时刻、用户本地时间和业务本地时间。"),
       ],
     },
     examples: {
@@ -1599,8 +1826,8 @@ tasks.register({
   },
 
   createTaskCatalog: {
-    summary: "Create the guided-task catalog for the current page. It selects tasks by route and active scope, activates one guide at a time, and binds the narrow pling_start_task and pling_update_task actions to the current registry.",
-    summaryZh: "创建当前页面的引导任务目录。它按路由与活跃作用域筛选任务，同一时刻激活一个引导，并把窄动作 `pling_start_task` 与 `pling_update_task` 绑定到当前注册表。",
+    summary: "Create the guided-task catalog for the current page. It selects goals or advanced tasks by route and active scope, activates one guide at a time, and binds the narrow start, update, cancel and complete actions to the current registry.",
+    summaryZh: "创建当前页面的引导任务目录。它按路由与活跃作用域筛选目标或进阶任务，同一时刻激活一个引导，并把启动、更新、取消与完成等窄动作绑定到当前注册表。",
     parameters: {
       all: [
         p("options.registry", "Registry", "Registry used for route changes and for binding the narrow pling_start_task and pling_update_task actions.", "用于路由变化并绑定窄动作 `pling_start_task` 与 `pling_update_task` 的注册表。"),
@@ -1612,8 +1839,19 @@ tasks.register({
     examples: {
       all: [
         ex(
-          "Register one task for the current route",
-          "为当前路由登记一个任务",
+          "Register a goal that survives a closed dialog",
+          "登记一个能在弹窗关闭后继续存在的目标",
+          `catalog.goal({
+  id: "course.create",
+  title: "创建课程",
+  goal: "打开真实表单，填写用户给出的信息，保存后回读课程库确认新课程在第一位。",
+  constraints: ["页面动作是唯一入口；封面由用户上传。"],
+  successCriteria: ["新课程出现在课程库第一位"],
+});`,
+        ),
+        ex(
+          "Register one advanced task for the current route",
+          "为当前路由登记一个进阶任务",
           `import { createTaskCatalog, createTaskController } from "@plingjs/agent";
 
 const tasks = createTaskController({
@@ -1645,7 +1883,10 @@ const off = catalog.define({
         p("reviewActionId", "readonly string", "The actual model action id that opens the page's read-only review. It is unavailable unless `guide.agent.review` declares a command.", "打开页面只读核对的实际模型动作 id。只有 `guide.agent.review` 声明命令时才可用。"),
         p("proposeSaveActionId", "readonly string", "The actual model action id that opens the page's confirmation step. It never writes and is unavailable unless `guide.agent.proposeSave` declares a command.", "打开页面确认步骤的实际模型动作 id。它不执行写入；只有 `guide.agent.proposeSave` 声明命令时才可用。"),
         p("cancelActionId", "readonly string", "The actual model action id that ends the active guide. It is unavailable unless `guide.agent.cancel` or `guide.cancel` declares a command.", "结束 active 引导的实际模型动作 id。只有 `guide.agent.cancel` 或 `guide.cancel` 声明命令时才可用。"),
-        p("define(registration)", "() => void", "Adds a task registration and returns an unregister function.", "登记任务并返回注销函数。"),
+        p("completeActionId", "readonly string", "The actual model action id that marks a goal-only task complete. It writes no business data.", "把 goal-only 目标标记为完成的实际模型动作 id。它不写业务数据。"),
+        p("goal(input)", "() => void", "Registers the minimal goal path and returns an unregister function. It accepts no fields, steps, controller, form tools or business callbacks.", "登记最小目标任务路径并返回注销函数。它不接受字段、步骤、控制器、表单工具或业务回调。"),
+        p("complete()", "boolean", "Marks the active goal-only task complete. Returns false for advanced tasks, which use their own completion state.", "把当前 goal-only 目标标记为完成。进阶任务使用自己的完成状态，此时返回 `false`。"),
+        p("define(registration)", "() => void", "Adds an advanced task registration and returns an unregister function.", "登记进阶任务并返回注销函数。"),
         p("get(id)", "GuidedTaskRegistration | undefined", "Returns one registration even when its route or scope is currently unavailable.", "返回一个登记项，即使它当前因路由或作用域不匹配而不可用。"),
         p("list()", "readonly GuidedTaskRegistration[]", "Returns every registration owned by this catalog.", "返回该目录登记的全部任务。"),
         p("available()", "readonly GuidedTaskRegistration[]", "Returns the registrations whose route and scopes match the current page.", "返回当前页面路由与作用域都匹配的登记项。"),
@@ -1673,6 +1914,64 @@ const task = catalog.activate("course.create", {
   values: { name: "瑜伽基础" },
 });
 console.log(task.startedBy); // "page"`,
+        ),
+      ],
+    },
+  },
+
+  TaskGoalInput: {
+    summary: "The minimal task contract accepted by pling.task.goal(). It declares an outcome, boundaries and success criteria; fields and execution stay on the real page.",
+    summaryZh: "`pling.task.goal()` 接受的最小任务契约。它声明结果、边界和成功条件；字段与执行都留在真实页面。",
+    parameters: {
+      all: [
+        p("id", "string", "Stable goal id, unique in the catalog.", "稳定目标 id，在同一目录内唯一。", { required: true }),
+        p("title", "string", "Human-facing goal name.", "面向人的目标名称。", { required: true }),
+        p("goal", "string", "The outcome to reach. Must not be empty.", "要达成的结果。不能为空。", { required: true }),
+        p("description", "string", "Extra description for the card or task list. Defaults to goal.", "目标卡或任务列表里的补充说明。默认取 `goal`。"),
+        p("constraints", "readonly string[]", "Boundaries the model must keep, such as “page actions are the only entry”.", "模型必须守住的边界，例如“页面动作是唯一入口”。"),
+        p("successCriteria", "readonly string[]", "Observable conditions that must hold before completion.", "完成前必须成立的可观察条件。"),
+        p("examples", "readonly string[]", "Sample sentences a person might say.", "用户可能说出的示例句子。"),
+        p("risk", '"read" | "write" | "danger"', "Goal-level risk hint. Actions still apply their own risk rules.", "目标级风险提示。动作仍执行自己的风险规则。", { defaultValue: '"write"' }),
+        p("route", "GuidedTaskRoute", "Exact path, route name, list or predicate that limits where the goal can start.", "限制目标启动位置的精确路径、路由名、列表或判定函数。"),
+        p("scope", "string | readonly string[]", "Every listed region must be active before the goal is available.", "列出的区域必须全部活跃，目标才可用。"),
+        p("keepActive", "boolean", "Keep an explicitly started goal when its route or scope temporarily stops matching.", "显式启动的目标在路由或作用域暂时不匹配时继续保持活动。", { defaultValue: "true" }),
+        p("labels", "TaskGuideLabels", "Overrides for running, completed and related labels.", "覆盖运行中、已完成等标签。"),
+        p("cancelLabel", "string", "Cancel button label.", "取消按钮文案。", { defaultValue: '"Cancel task"' }),
+        p("stepSubtitle", "string", "Subtitle for the compact goal card.", "紧凑目标卡的副标题。"),
+      ],
+    },
+    examples: {
+      all: [
+        ex(
+          "Register a goal without a field schema",
+          "登记一个没有字段 schema 的目标",
+          `const disposeGoal = pling.task.goal({
+  id: "course.create",
+  title: "创建课程",
+  goal: "打开真实表单，填写用户给出的信息，保存后回读课程库确认新课程在第一位。",
+  constraints: [
+    "页面上的动作是唯一操作入口。",
+    "封面必须由用户亲自上传。",
+  ],
+  successCriteria: [
+    "新课程出现在课程库第一位",
+    "保存动作已回读课程库并确认了这条新记录",
+  ],
+  examples: ["创建孕妇瑜伽，陈静，2 星，月卡，介绍自动填写"],
+});
+
+onBeforeUnmount(disposeGoal);`,
+        ),
+        ex(
+          "Keep the goal available only on one route",
+          "只在一条路由上提供目标",
+          `catalog.goal({
+  id: "course.create",
+  title: "创建课程",
+  goal: "在课程管理里新建一门课程。",
+  route: "/courses",
+  scope: "course-catalogue",
+});`,
         ),
       ],
     },
@@ -1749,6 +2048,7 @@ console.log(task.startedBy); // "page"`,
         p("controller", "TaskController", "The controller that owns the snapshot, when supplied.", "持有快照的控制器；未提供时不存在。"),
         p("state", "TaskGuideState", "Live state returned by the registration at read time.", "读取时由登记项返回的实时状态。"),
         p("startedBy", '"page" | "agent"', "Whether page context or the model opened this run.", "本次运行由页面上下文还是模型开启。"),
+        p("goal", "boolean", "True for a compact goal created by goal(). A goal has no controller and no field schema.", "由 `goal()` 创建的紧凑目标为 `true`。目标没有控制器，也没有字段 schema。"),
       ],
     },
     examples: {
@@ -2135,7 +2435,7 @@ if (active?.guide) {
         p("maxLength", "number", "Maximum length for a text value. Counted on the trimmed string.", "文本值的最大长度，按去除首尾空白后的字符数计算。"),
         p("pattern", "string", "Regular expression source without delimiters, tested against a text value. Use anchors when the whole value must match, for example `^[1-9]\\\\d*$`.", "不带分隔符的正则表达式源码，用于校验文本值。需要整值匹配时请写锚点，例如 `^[1-9]\\\\d*$`。"),
         p("validate", "(value, values) => string | null | undefined", "Business-level check run before a model-proposed value is written. Return a short human-readable reason to reject it, or nothing when valid. This validates a value; it must not classify intent or trigger side effects.", "模型建议的值写入之前执行的业务校验。返回简短的、可直接展示给用户的拒绝原因；通过时返回空。它只校验值，不应做意图分类或产生副作用。"),
-        p("searchAction", "string", "Action id exposed to the model for this lookup. Defaults to `search_<name>`; reuse one id when several tasks share a search implementation.", "为该查找暴露给模型的动作 id。默认 `search_<name>`；多个任务共用同一搜索实现时应复用同一个 id。"),
+        p("searchAction", "string", "Action id used when this lookup is registered with `registerTaskLookupActions`. Defaults to `search_<name>`; reuse one id when several tasks share a search implementation.", "通过 `registerTaskLookupActions` 注册该查找时使用的动作 id。默认 `search_<name>`；多个任务共用同一搜索实现时应复用同一个 id。"),
         p("minChars", "number", "Minimum query length before lookup runs. Values below one are clamped to one.", "触发搜索所需的最少字符数。小于 1 的值会按 1 处理。", { defaultValue: "1" }),
         p("agentWritable", "boolean", "Whether the model may write this field through the task update action. Set false for page-owned values such as an upload, signature, or one-time code.", "模型是否可以通过任务更新动作写入该字段。上传、签名、验证码等页面专属值设为 `false`。", { defaultValue: "true" }),
       ],
@@ -2208,7 +2508,7 @@ const teacher: TaskField = {
   TaskLookupContext: {
     parameters: {
       all: [
-        p("signal", "AbortSignal", "Aborted when the user closes the panel or a newer query replaces this one.", "用户关闭面板或新查询替换旧查询时中止。"),
+        p("signal", "AbortSignal", "Aborted when a newer query replaces this one or the task panel is destroyed.", "新查询替换当前查询，或任务面板销毁时中止。"),
       ],
     },
     examples: {
@@ -2523,18 +2823,33 @@ if (run.error?.code === "TASK_FIELDS_REQUIRED") showMissingFields(run);`,
         ex(
           "Expose lookups as search actions",
           "把查找暴露成搜索动作",
-          `const off = registerTaskLookupActions(pling, [
-  {
-    id: "lesson.note",
-    title: "写课程备注",
-    requiresRecord: true,
-    fields: [{ name: "note", label: "备注", type: "textarea" }],
-    steps: [{ label: "保存备注", action: "update_lesson_note" }],
-  },
-]);
+          `const tasks: TaskDefinition[] = [{
+  id: "student.cards",
+  title: "查询学员会员卡",
+  fields: [{
+    name: "studentId",
+    label: "学员",
+    type: "lookup",
+    searchAction: "search_students",
+    lookup: async (query, { signal }) => {
+      const rows = await api.searchStudents(query, { signal });
+      return rows.map((row) => ({
+        value: row.id,
+        label: row.name,
+        description: row.phoneMasked,
+      }));
+    },
+  }],
+  steps: [{
+    label: "读取会员卡",
+    action: "get_student_cards",
+    args: (values) => ({ studentId: values.studentId }),
+  }],
+}];
 
-// The model can now call search_studentRef before a write that needs the id.
-off();`,
+const unregisterLookups = registerTaskLookupActions(pling, tasks);
+// The model can now call search_students and use a selected value in the task.
+// Keep this callback and call it from the page's teardown hook.`,
         ),
       ],
     },

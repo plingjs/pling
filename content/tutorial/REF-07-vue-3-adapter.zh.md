@@ -62,7 +62,7 @@ createApp(App).use(pling.plugin).mount("#app");
 | `v-record` | 行数据或完整记录对象 | 声明一行记录 |
 | `v-task` | 字符串或 `{ prompt, surface?, disabled? }` | 人的任务入口；不是 agent 动作 |
 | `v-feedback` | 字符串、数组或反馈对象 | 让模型看到页面反馈 |
-| `v-guide-target` | `{ id, label?, description? }` | 人工接力时高亮非动作目标 |
+| `v-guide-target` | `{ id, label?, description? }` | 把不可执行目标加入助手的定位清单 |
 
 ```vue
 <template>
@@ -97,13 +97,18 @@ createApp(App).use(pling.plugin).mount("#app");
 | `<AgentChat>` | 只渲染会话，不负责定位 |
 | `<AgentPanel>` | 开发期快照面板；不是生产助手 |
 
-`<AgentDock>` 支持 `layout="dock" | "sidebar"`、`side`、`launcherPlacement`、`launcherLabel`、`quick`、`config`、`debug` 与 `modelSettings`。
+`<AgentDock>` 支持 `layout="dock" | "sidebar"`、`side`、`launcherPlacement`、`launcherLabel`、`quick`、`greeting`、`showActivity`、`config`、`debug` 与 `modelSettings`。`greeting` 控制空会话中的欢迎语；`emptyHint` 仍可用，但已由 `greeting` 取代。设 `showActivity="false"` 可隐藏“运行”页签，不会停止会话事件或审计回调。
+
+`quick` 支持字符串或 `{ label, prompt, description }`。空会话最多直接显示 3 张提示卡；更长的提示会自动换行，说明最多显示两行。完整列表仍可从顶部的页面操作菜单打开。优先给用户看短标题，把完整请求放在 `prompt`：
 
 ```vue
 <AgentDock
   layout="sidebar"
   side="right"
   launcher-placement="bottom"
+  greeting="你好，我可以帮你处理当前订单。"
+  :show-activity="false"
+  :quick="[{ label: '查订单状态', prompt: '查询当前订单的处理状态', description: '只读取当前页面可见的订单' }]"
   :debug="{ maxCalls: 8 }"
   :model-settings="{ mode: 'byok', persist: 'session' }"
 />
@@ -194,7 +199,7 @@ const surface = computed(() => gateway.surface.value);
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/vue` `0.1.0-alpha.3` |
+| 适用版本 | `@plingjs/vue` `0.1.0-alpha.11` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器中的 Vue 3；SSR 与构建需 Node.js 20 或更高版本 |
 | Peer 依赖 | `vue ^3` |

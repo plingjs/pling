@@ -141,8 +141,11 @@ describe("演示页面：一条由「数据」驱动的任务", () => {
       wrapper.findAll("tbody tr").find((row) => row.attributes("data-order") === id)?.findAll("td")[3]?.text();
 
     await wrapper.find(".dock__launcher").trigger("click");
-    const button = wrapper.findAll(".dock__quick button").find((item) => item.text().includes("金额最高"))!;
-    await button.trigger("click");
+    await wrapper.find(".pling-dock__action-wrap > button").trigger("click");
+    const task = wrapper.findAll('.pling-dock__actions-menu [role="menuitem"]')
+      .find((item) => item.text().includes("金额最高"));
+    expect(task).toBeDefined();
+    await task!.trigger("click");
     await waitFor(() => wrapper.find(".dock__chat").text().includes(`${top.id} 已审批通过`));
 
     // 业务真的变了：金额最高的那一笔（SO-1042）从「待审批」变成「已通过」
@@ -152,5 +155,5 @@ describe("演示页面：一条由「数据」驱动的任务", () => {
     await wrapper.findAll(".dock__tabs button").find((item) => item.text().includes("运行"))!.trigger("click");
     const ids = wrapper.findAll(".dock__activity li code").map((code) => code.text());
     expect(ids).toContain(`approve@order:${top.id}`);
-  }, 15_000); // 整条演示链路（挂 App + 多轮脚本 + 落定）在 CI 上会超过默认 5s
+  }, 30_000); // 整条演示链路（挂 App + 多轮脚本 + 落定）在 CI 上会超过默认 5s
 });

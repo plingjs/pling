@@ -1,41 +1,39 @@
 # Cloudflare deployment
 
-This directory is the private Cloudflare deployment for `plingjs.dev`. It is
-kept outside the public repository; the reusable self-hosting template lives in
-`deploy/`.
+This directory is the Cloudflare deployment for `plingjs.dev`, the public
+documentation site. On 2026-11-09 the model-backed demos moved to
+`demo.plingjs.com` on Alibaba Cloud, while the documentation and its Worker
+stay on Cloudflare. The reusable self-hosting template lives in `deploy/`.
 
 ## Scope of this deployment
 
-The first phase publishes one Worker with two responsibilities:
+The Worker publishes the documentation and redirects old demo paths to the
+mainland origin, so cached links cannot keep using the slow edge path:
 
 ```text
 plingjs.dev
   ├── /                 VitePress documentation
-  ├── /demos/*          static live demos
-  └── /api/agent/*      server-side model gateway
+  ├── /demos/*          308 → https://demo.plingjs.com/demos/*
+  └── /api/agent/*      compatibility gateway for old pages only
 ```
 
-The browser uses only the same-origin path `/api/agent/v1`. The upstream model
-URL, provider key, and model name remain in Worker secrets. There is no
-`api.plingjs.dev` in this phase: a second public API host would add CORS and
-abuse-control work without improving the demo.
+Chapter previews and example pages now point at `https://demo.plingjs.com`, so
+mainland readers use the Alibaba Cloud model gateway rather than the Cloudflare
+edge. The Worker secrets remain in place only for compatibility with already
+loaded pages; new documentation traffic does not call this gateway.
 
-Workers Static Assets is used instead of a separate Pages project because the
-documentation, demos, and model endpoint then share one origin and one deploy.
-The mapping for later phases is:
+The runtime split is:
 
-| Need | Cloudflare service | Status |
+| Need | Host | Status |
 | --- | --- | --- |
-| Documentation and demo files | Workers Static Assets | in this phase |
-| Model gateway and public HTTP endpoints | Workers + Secrets | in this phase |
-| Surfacing a live page to an external Agent | Durable Objects + WebSocket hibernation | phase two |
-| Users, todos, approvals, and audit rows | D1 (or an external database) | phase three |
-| Uploaded files | R2 | only when a feature needs it |
+| Documentation | Cloudflare Workers Static Assets | live |
+| Chapter demos and their model gateway | `demo.plingjs.com` on Alibaba Cloud | live |
+| Surface Gateway and MCP | `surface.plingjs.com` on Alibaba Cloud | live |
+| Todo example, sessions, approvals, and audit rows | `todo.plingjs.com` on Alibaba Cloud | live |
+| Commercial console | `console.plingjs.com` | planned |
 
-`surface.plingjs.dev` and `todo.plingjs.dev` are not moved by this Worker. Their
-current Node gateways own WebSockets, sessions, file-backed data, and login
-state. Moving them requires the designs described below, not a static-site
-rewrite.
+`surface.plingjs.dev` and `todo.plingjs.dev` are not routed by this Worker.
+Their Node gateways own WebSockets, sessions, file-backed data, and login state.
 
 ## Prerequisites
 
@@ -82,8 +80,8 @@ curl -I https://www.plingjs.dev/
 
 The health endpoint should return `{"ok":true,...,"configured":true}`. The
 `www` host should return a `308` to the apex host. Test the live demos in a
-browser at `https://plingjs.dev/demos/quickstart/` and
-`https://plingjs.dev/demos/orders/`.
+browser at `https://demo.plingjs.com/demos/quickstart/` and
+`https://demo.plingjs.com/demos/orders/`.
 
 Before restoring public access, set `PLING_PUBLIC_ACCESS` to `"true"` in
 `wrangler.jsonc`, deploy, and repeat the checks above.
@@ -167,7 +165,7 @@ The Todo BFF needs a real data and identity model before it moves:
 - a server-to-server call that creates a narrow Surface page session after login;
 - migration and rollback tests against the current Node BFF.
 
-Keep `todo.plingjs.dev` on the existing service until those checks pass end to
+Keep `todo.plingjs.com` on the existing service until those checks pass end to
 end. A static copy of the page without the BFF would lose login, data isolation,
 and external-Agent approval semantics.
 

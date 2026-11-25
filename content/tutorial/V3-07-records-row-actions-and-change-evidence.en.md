@@ -11,7 +11,7 @@ status: drafted
 
 The previous chapter answered where an action lands. A list introduces two additional questions: how the model knows what each row represents, and how an execution result proves that the intended row changed. Exposing every row checkbox and delete button as a separate action makes the action list grow with the data; an element id alone does not tell the model which business record it is operating on.
 
-This chapter addresses the **data representation of page objects** and **observable evidence for execution**. Actions can operate on a declared record rather than only on a DOM element; repeated row actions are folded into one tool with a `record` argument; and after execution, the framework compares before-and-after snapshots and reports visible changes to fields, records, and actions.
+This chapter addresses the **data representation of page objects** and **observable evidence for execution**. The model can choose a row through its declared record instead of reasoning from an element id alone. Pling maps that choice back to the exact registered action; it does not execute against the data object. Repeated row actions are folded into one model-facing tool with a `record` argument. After execution, the framework compares before-and-after snapshots and reports visible changes to fields, records, and actions.
 
 The two concepts are **record projection** and **change evidence**. They address different questions: records identify the object of an operation, action folding limits context size, and change evidence describes what became visible after execution. None of them replaces authorization, a success expectation, or transactional semantics.
 
@@ -98,7 +98,7 @@ The checkbox and the delete button already exist. They only need action ids that
 </button>
 ```
 
-The ids are `toggle@t1`, `toggle@t2`, `remove@t1`, and so on. The `@` is a convention understood by the framework: everything before the final separator is the action template, and the suffix is the record id.
+The ids are `toggle@t1`, `toggle@t2`, `remove@t1`, and so on. In this example, `@` separates the action template from the record id. The parser also accepts the final `:` as a separator, so ids such as `approve@order:SO-1001` work too. Everything before the final separator is the action template; the suffix is the record id.
 
 Registration still contains every element-level id. That is necessary for exact execution, permissions, and audit. The change happens in the model-facing projection: when at least two actions share a template and those record ids exist, Pling emits one tool instead of one tool per row.
 
@@ -114,7 +114,7 @@ remove(record)
   record: one of t1 / t2 / t3
 ```
 
-The action count becomes proportional to the number of operation types, not the number of rows times operation types. A hundred rows with the same two operations still produce two row-action tools.
+Within the records available in the current snapshot, the action count becomes proportional to the number of operation types, not the number of rows times operation types. With the default `maxRecordIds: 200`, a hundred rows with the same two operations produce two row-action tools. If a list exceeds the configured record-id limit, not every row can be folded into those tools; use search or filtering to bring the target into scope. The separate `maxRecords` limit controls how many rows include fields for the model to read.
 
 Two conditions are intentional. A template is not folded when only one row uses it, because a direct id is shorter. It is also not folded without records, because `record` must refer to data the model has actually seen. The row declaration supplies that identity; the action id alone is not treated as a source of business data.
 
@@ -136,7 +136,7 @@ The protocol layer maps that call back to the exact registered action `toggle@t2
 
 This separation matters for audit. The model chooses among business records; the framework and application still act on a precise element-level action. Logs can retain `toggle@t2`, while the user sees the task text that made the choice meaningful.
 
-The `record` value must come from the current record list. The model should not guess `t7` because the page contains ten rows, and it should not derive a record id from a display position. If a target is not visible because of scrolling, later chapters address discovery and long lists; this chapter only establishes that the reference must already be known.
+The `record` value must match an id available to the current folded action. The model should not guess `t7` because the page contains ten rows, or derive an id from a display position. Record fields and the compact record-id index help it identify a target; those views are separately limited, so a long list may require search or filtering first. For registered offscreen rows within the active region and record-id limit, Pling scrolls the target into view before executing the exact action.
 
 ## Generate change evidence
 

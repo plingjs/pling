@@ -2,7 +2,7 @@
 id: EV-01
 title: "基准方法与可复现性"
 status: draft
-release: 0.1
+release: later
 prereq: "M-04"
 locale: zh
 ---

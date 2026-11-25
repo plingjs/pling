@@ -59,6 +59,72 @@ Explicit values win per field. Nested `limits` and `retry` values are merged ins
 
 An injected `llm` is sufficient for a deterministic test or a custom gateway client. In that case `baseUrl` and `apiKey` are not required for readiness. The runtime still checks limits and retry values.
 
+## User memory and custom skills
+
+The built-in `<AgentDock>`, React `AgentDock`, and the Vanilla / Vue 2 dock include **Personal settings** for browser-local preferences:
+
+- **Memory** is a note the user edits with durable preferences or background. It is off by default and enters model context only when enabled. The “Automatically save explicit remember requests” setting is on by default; an explicit “remember…” request is saved locally. Ordinary chat is never collected as memory.
+- **Custom skills** are named, plain-text instructions with optional keywords. New skills are matched locally against the current request and declared page titles, regions, actions, and tasks; at most three are selected per turn. A user can also choose to apply a skill to every request. Skills do not register actions or add permissions. Older saved skills remain global for compatibility.
+
+Edits save automatically; there is no off-screen Save button. Clearing memory takes effect immediately and briefly offers Undo. Save status stays at the top of the settings view. Editing is available only when the localStorage capability check succeeds.
+
+Pling tests `localStorage` access, write, read, and removal before using it. If the probe fails, the preferences editor is disabled with an explanation. A later quota or permission error is reported as a failed save. Memory is limited to 2,000 characters; a profile can hold up to 8 skills, each with an 80-character name and 2,000-character instruction limit. Data uses the versioned key `pling:assistant-preferences:v1` and stays in this browser and origin; it is not synced across devices. For a site with multiple signed-in users, provide a stable account-scoped key:
+
+```ts
+const pling = createPling({
+  agent: {
+    profileStorageKey: `pling:assistant-preferences:${account.id}`,
+  },
+});
+```
+
+Do not put passwords, API keys, or sensitive personal data in memory or skills. Same-origin page scripts and browser extensions may read `localStorage`. The explicit-memory check skips common credential terms, email-address patterns, and text containing 10–15 digits; this is only a guardrail. A rejected “remember” request is still sent with the current model request, so do not paste secrets into chat. Enabled preferences are rebuilt into the system context before each model request. Saving them does not reset the current conversation. User content cannot override framework permissions, approval gates, or the actions declared by the page.
+
+An application may also provide dynamic per-request context:
+
+```ts
+createPling({
+  agent: {
+    personalization: ({ userMessage, pageText }) =>
+      `Current account preference: ${getCurrentAccountPreference()}\nCurrent request: ${userMessage}\nPage labels: ${pageText}`,
+  },
+});
+```
+
+The lower-level `AgentRuntimeOptions.personalization` callback receives `AgentPersonalizationContext`: `userMessage` is the current request, and `pageText` contains only the page title, path, active regions, action descriptions, and task titles—not records or store state. It is evaluated before every model request. Do not add secrets or business data the page has not authorized.
+
+## Live time and timezone
+
+Every model request receives the current instant, the viewer's local time, and the business-local time. Defaults use the runtime clock and timezone; in a browser this is the visitor's device timezone. A server runtime cannot infer a remote user's timezone, so pass it from a trusted user profile or request context. Set the business timezone from the store, office, or account configuration:
+
+```ts
+const pling = createPling({
+  agent: {
+    clock: {
+      viewerTimeZone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+      businessTimeZone: "Asia/Shanghai",
+    },
+  },
+});
+```
+
+`now`, `viewerTimeZone`, and `businessTimeZone` may be functions. Pling reads them again before every model request, so a long-running session does not keep yesterday's date. `now` defaults to `new Date()`; inject a fixed function in deterministic tests. An invalid clock or configured timezone fails before the model request instead of silently falling back to a different date. This context helps the model interpret phrases such as “next Tuesday”. The business service must still calculate dates and validate writes using its own trusted clock and timezone.
+
+## Built-in locate tool
+
+When the current page has an executable action or a locate-only target, the runtime appends `pling_locate` to the tool list. Its required `targetId` must exactly match an id in the current action list or locate-only target list. Older clients may still pass `actionId`. The tool bypasses the approval gate, does not call an action's `run`, and cannot write business data.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `targetId` | `string` | Yes | Exact id from the current action or locate-only target list |
+| `actionId` | `string` | No | Compatibility alias accepted by the runtime for an action id |
+
+The executor reveals an off-screen target when the adapter supports it, then highlights the element in the `locate` state. The highlight lasts 6 seconds by default. Set `locateDurationMs` when creating the executor to change it; `0` keeps the highlight until the next action or page unmount. An unknown id or a target without a DOM element returns `ACTION_NOT_FOUND` or `ACTION_UNAVAILABLE`.
+
+Use a locate-only target for an element the user must operate, such as a file picker, a verification field, or an unregistered navigation control. It appears in model context but not in the executable action list. For a control the agent may operate, declare an action instead.
+
+The page does not declare a separate location action. If a developer action already uses the name `pling_locate`, the protocol gives that action `pling_locate_2`; the built-in tool keeps the original name.
+
 ## What compaction does
 
 The history budget is not the same as the provider's full context window. Pling reserves space for the next response and compacts early:
@@ -239,7 +305,7 @@ Traces are opt-in and bounded. They are diagnostic data, not an audit log, and t
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/agent` `0.1.0-alpha.3` |
+| Applies to | `@plingjs/agent` `0.1.0-alpha.11` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
 | Peer dependencies | None |

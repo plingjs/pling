@@ -7,7 +7,7 @@ minimal Pling integration, and the local model connection used at runtime.
 `examples/apps/todo-surface-auth/` is the complete authenticated Todo
 application: page assistant, BFF-owned sessions, Surface pairing, external-agent
 access, and page-side approval. It is also the deployment reference for the
-public `todo.plingjs.dev` service.
+public `todo.plingjs.com` service.
 
 Two retrofit labs show the same application before and after Pling:
 
@@ -32,6 +32,11 @@ recipes. Each has its own `README.md` with the page URL, what to try, the source
 location, and any server dependency. Recipes that need a real request boundary
 share `recipe-backends/access-service/`; the remaining recipes keep their state
 inside the page.
+
+The four `demos/assistant-memory-skills-*` folders demonstrate the same
+browser-local memory and custom-skill workflow in Vue 3, React 16.3, Vanilla JS,
+and Vue 2.7. They share one bilingual support-ticket scenario and one stylesheet.
+The profile settings guide the model but do not register new page actions.
 
 ```bash
 pnpm dev:examples

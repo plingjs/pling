@@ -19,6 +19,7 @@ interface Env {
 }
 
 const API_PREFIX = "/api/agent";
+const DEMO_ORIGIN = "https://demo.plingjs.com";
 let gateway: PlingGateway | undefined;
 
 function tutorialIndexRequest(request: Request): Request | undefined {
@@ -210,8 +211,12 @@ export default {
       return handleAgentApi(request, env);
     }
 
-    if (url.pathname === "/demos" || url.pathname === "/demo") {
-      return Response.redirect(new URL("/demos/quickstart/", url).toString(), 308);
+    if (url.pathname === "/demo") {
+      return Response.redirect(new URL("/demos/quickstart/", DEMO_ORIGIN).toString(), 308);
+    }
+
+    if (url.pathname === "/demos" || url.pathname.startsWith("/demos/")) {
+      return Response.redirect(new URL(`${url.pathname}${url.search}`, DEMO_ORIGIN).toString(), 308);
     }
 
     const response = await env.ASSETS.fetch(request);

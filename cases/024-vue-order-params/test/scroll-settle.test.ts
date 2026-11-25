@@ -303,8 +303,11 @@ describe("演示页面：一句话里的「滚下去 + 审批」", () => {
     const target = records[records.length - 1]!.id;
 
     await wrapper.find(".dock__launcher").trigger("click");
-    const task = wrapper.findAll(".dock__quick button").find((button) => button.text().includes("滚到下面"))!;
-    await task.trigger("click");
+    await wrapper.find(".pling-dock__action-wrap > button").trigger("click");
+    const task = wrapper.findAll('.pling-dock__actions-menu [role="menuitem"]')
+      .find((button) => button.text().includes("滚到下面"));
+    expect(task).toBeDefined();
+    await task!.trigger("click");
     await waitFor(() => wrapper.find(".dock__chat").text().includes("已审批通过"));
 
     // 业务真的变了：滚下去才够得着的那一行被审批了

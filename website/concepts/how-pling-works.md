@@ -1,7 +1,7 @@
 ---
 id: C-01
 title: "How Pling works"
-status: reviewed
+status: draft
 release: 0.1
 prereq: "M-02"
 locale: en

@@ -19,7 +19,7 @@ const COPY: Record<DemoLocale, DemoCopy> = {
   en: {
     documentTitle: "Pling tutorial · first render",
     eyebrow: "Pling tutorial · first render",
-    heading: "Connected. Nothing exposed yet.",
+    heading: "Pling is mounted. Nothing exposed yet.",
     actionCount: "0 actions",
     lead: "The assistant is running, but it cannot operate this page. No control has been declared. That is the expected state at the end of this chapter.",
     checks: [
@@ -36,7 +36,7 @@ const COPY: Record<DemoLocale, DemoCopy> = {
   zh: {
     documentTitle: "Pling 教程 · 首次渲染",
     eyebrow: "Pling 教程 · 首次渲染",
-    heading: "已连接，尚未开放任何操作",
+    heading: "Pling 已接入页面，尚未开放操作",
     actionCount: "0 个动作",
     lead: "助手已经运行，但还不能操作这个页面。页面没有声明任何控件，这正是本章结束时应有的状态。",
     checks: ["Vue 应用已挂载", "Pling 插件已安装", "助手入口已挂载", "尚未声明页面动作"],

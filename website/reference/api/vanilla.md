@@ -16,9 +16,9 @@ This page lists only `@plingjs/vanilla` entry points, plus the shared-package ty
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/vanilla` | — | `0.1.0-alpha.8` |
+| `@plingjs/vanilla` | — | `0.1.0-alpha.11` |
 
-The current package version is `0.1.0-alpha.8`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0-alpha.11`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
 ## Minimal example
 
@@ -153,7 +153,7 @@ interface VanillaPling extends VanillaHost {
   state(key: string, source: StateSource, options?: StateOptions | string): () => void;
   declareFeedback(element: Element, value: FeedbackValue | readonly FeedbackValue[]): () => void;
   declareTask(element: HTMLElement, value: TaskValue): () => void;
-  guideTarget(element: Element, id: string): () => void;
+  guideTarget(element: Element, id: string, metadata?: { label?: string; description?: string }): () => void;
   setActiveScopes(scopes: Iterable<string>): void;
   dock(options?: VanillaDockOptions): VanillaDock;
   surfaceGateway(options: VanillaSurfaceGatewayOptions): VanillaSurfaceGateway;
@@ -533,7 +533,7 @@ pling.declareTask(document.querySelector("#ask"), {
 
 ### `Guide target`
 
-Highlights a non-action target while a person completes a handoff step.
+Registers a locate-only visual target that the assistant can point out but cannot execute.
 
 **Imports**
 
@@ -543,20 +543,26 @@ Highlights a non-action target while a person completes a handoff step.
 
 ```ts
 // Vanilla JS
-pling.guideTarget(element: Element, id: string): () => void
+pling.guideTarget(element: Element, id: string, metadata?: { label?: string; description?: string }): () => void
 ```
 
 **Parameters and options**
 
 | Parameter | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `element` | `Element` | Yes | — | Element to highlight during the handoff step. |
-| `id` | `string` | Yes | — | Guide target id referenced by a HandoffStep.highlight value. |
+| `element` | `Element` | Yes | — | Element to point out. It must remain mounted until the target is unregistered. |
+| `metadata` | `{ label?: string; description?: string }` | No | — | Optional human-facing name and description. |
 
-**Example 1 · Highlight a handoff target**
+**Example 1 · Register a locate-only control**
 
 ```ts
-pling.guideTarget(document.querySelector("#captcha"), "captcha");
+const removeTarget = pling.guideTarget(addTeacherButton, "teachers.add", {
+  label: "新增老师",
+  description: "打开老师档案表单",
+});
+
+// When the button is removed:
+removeTarget();
 ```
 
 **Canonical reference**
@@ -842,7 +848,7 @@ interface StateOptions { description?: string }
 
 ### `AgentSetup`
 
-Application-level runtime options: model overrides, hooks, gates, event handling, trace, and continuity.
+Application-level runtime options: model overrides, user profile storage, hooks, gates, events, tracing, and continuity.
 
 **Imports**
 
@@ -854,6 +860,7 @@ Application-level runtime options: model overrides, hooks, gates, event handling
 // Vanilla JS
 type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
   config?: AgentConfigOverrides;
+  profileStorageKey?: string;
   gate?: () => boolean;
 }
 ```
@@ -863,6 +870,9 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | Parameter | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `config` | `AgentConfigOverrides` | No | — | Partial model and runtime configuration. Omitted fields are read from VITE_AGENT_* environment variables or framework defaults. |
+| `context` | `ContextOptions` | No | — | Bounds the page information included in model context, including the live clock. |
+| `personalization` | `(context: AgentPersonalizationContext) => string` | No | — | Adds dynamic, application-supplied context to every model request. The context includes the current user message and safe page labels; re-read values per request and do not add undeclared business data or secrets. |
+| `clock` | `AgentClock` | No | — | Adds the current instant, viewer timezone, and business timezone to every model request. This is context only; business services remain authoritative for writes. |
 | `llm` | `Llm` | No | — | Injects the model call function. Use it for a test model, a server proxy, or a non-OpenAI-compatible transport. |
 | `responseLocale` | `string \| (() => string)` | No | — | Locale used when composing the response-language instruction. A function is re-read before each model request. |
 | `telemetry` | `Telemetry` | No | — | Collects token, duration, cost, and retry metrics for the current runtime. |
@@ -880,6 +890,7 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | `onLeaseLost` | `() => void` | No | — | Called when another tab or host takes over the shared session lease. |
 | `continuity` | `ContinuitySetting` | No | — | Enables bounded conversation continuity across full-page navigation. "tab" uses sessionStorage. Omit to disable it. |
 | `gate` | `() => boolean` | No | `true` | Returns false to disable the built-in confirmation channel for this application. Defaults to enabled. |
+| `profileStorageKey` | `string` | No | `pling:assistant-preferences:v1` | Overrides the localStorage key used by the built-in memory and custom-skills panel. Use a stable user-scoped key when a browser origin serves multiple accounts. |
 
 **Example 1 · Application-level assistant setup**
 
@@ -1290,8 +1301,10 @@ pling.dock(options?: VanillaDockOptions): VanillaDock
 | --- | --- | --- | --- | --- |
 | `title` | `string` | No | — | Assistant title. |
 | `placeholder` | `string` | No | — | Composer placeholder. |
-| `emptyHint` | `string` | No | — | Empty-state copy. |
-| `quick` | `readonly string[]` | No | — | Suggested prompts. |
+| `greeting` | `string` | No | — | Welcome copy shown while the conversation is empty. |
+| `emptyHint` | `string` | No | — | Deprecated compatibility alias for greeting. |
+| `quick` | `readonly QuickTaskItem[]` | No | — | Suggested actions; structured items separate label, prompt, and description. |
+| `showActivity` | `boolean` | No | `true` | Shows the Activity tab. Hiding it does not disable event or audit callbacks. |
 | `defaultOpen` | `boolean` | No | `false` | Whether the dock starts open. |
 | `config` | `AgentConfigOverrides` | No | — | Dock-level model overrides. |
 | `llm` | `Llm` | No | — | Injected model function. |
@@ -1303,7 +1316,7 @@ pling.dock(options?: VanillaDockOptions): VanillaDock
 | `navigate` | `(href: string) => void` | No | `window.location.replace` | Post-task navigation implementation. |
 | `surfaceId` | `string` | No | `"dock"` | Surface id registered with the task router so pling.ask({ surface }) can target this dock. |
 | `layout` | `"dock" \| "sidebar" \| "inline"` | No | `"dock"` | Floating corner, viewport-edge sidebar, or a permanently visible panel mounted in the page. |
-| `sidebarMode` | `"overlay" \| "fused"` | No | `"overlay"` | Sidebar layers above the page or participates in the application grid. Applies only when layout is sidebar. |
+| `sidebarMode` | `"overlay" \| "fused"` | No | `"fused"` | Sidebar layers above the page or participates in the application grid. `fused` is the default; choose `overlay` explicitly. Applies only when layout is sidebar. |
 | `side` | `"left" \| "right"` | No | `"right"` | Sidebar edge when layout is sidebar. |
 | `launcherPlacement` | `"bottom" \| "center"` | No | `"bottom"` | Position of the collapsed sidebar launcher. |
 | `launcherLabel` | `string` | No | — | Custom label for the closed launcher. |
@@ -1764,7 +1777,7 @@ createPling({ shared: page });
 
 ### `inspectCoverage`
 
-Scans the mounted page for interactive controls that have no declaration. It reports; it never registers an action.
+Classifies recognized native and ARIA controls as declared, derived, grouped, locate-only, or missing. It never registers actions and cannot detect arbitrary non-semantic event handlers.
 
 **Imports**
 
@@ -1782,13 +1795,14 @@ pling.inspectCoverage(root?: Element | null): CoverageReport
 | Parameter | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `root` | `Element \| null` | No | — | Application root to scan. Vue uses its mount root; React and DOM callers may pass any root. |
-| `return.total` | `number` | No | — | Recognized actionable controls in the root. |
+| `return.total` | `number` | No | — | Recognized native controls and elements with supported interactive ARIA roles. Custom click handlers without semantic markup cannot be detected. |
 | `return.declared` | `number` | No | — | Controls with a direct declaration. |
 | `return.derived` | `number` | No | — | Controls produced by optional L1 derivation. |
 | `return.grouped` | `number` | No | — | Controls covered by a declaration on an ancestor. Review these manually. |
+| `return.locatable` | `number` | No | — | Controls registered for pointing and highlighting only; the user must operate them. |
 | `return.missing` | `number` | No | — | Actionable controls with no declaration in their ancestry. |
-| `return.coveragePercent` | `number \| null` | No | — | Covered controls divided by total; null when there are no controls. |
-| `return.targets` | `CoverageTarget[]` | No | — | Grouped and missing controls with labels and nearby action ids. |
+| `return.coveragePercent` | `number \| null` | No | — | Controls with an explicit, derived, grouped, or locate-only treatment divided by total; this is declaration coverage, not the percentage of controls the agent can execute. Null when there are no controls. |
+| `return.targets` | `CoverageTarget[]` | No | — | Grouped, locate-only, and missing controls with labels, target ids, or nearby action ids. |
 
 **Example 1 · Inspect Vanilla coverage**
 
@@ -1804,13 +1818,14 @@ console.log(report.coveragePercent, report.targets);
 
 ## Guided tasks
 
-Tasks that collect user decisions, call existing actions in a fixed order, and render one shared run snapshot. The catalog decides which tasks are available in the current context; the guide decides how the active task is explained without duplicating execution or permissions.
+Goals and advanced tasks. A goal declares an outcome, boundaries and success criteria; fields and execution stay on the real page. Advanced tasks add field schemas, lookups and fixed steps only when page actions cannot express the requirement.
 
 | API | Kind | Reference |
 | --- | --- | --- |
 | [createTaskController](#api-createtaskcontroller) | Function | [Reference](/reference/guided-task-api) |
 | [createTaskCatalog](#api-createtaskcatalog) | Function | [Reference](/reference/guided-task-api) |
 | [TaskCatalog](#api-taskcatalog) | Interface | [Reference](/reference/guided-task-api) |
+| [TaskGoalInput](#api-taskgoalinput) | Interface | [Reference](/reference/guided-task-api) |
 | [GuidedTaskRegistration](#api-guidedtaskregistration) | Interface | [Reference](/reference/guided-task-api) |
 | [GuidedTaskActivationOptions](#api-guidedtaskactivationoptions) | Interface | [Reference](/reference/guided-task-api) |
 | [ActiveGuidedTask](#api-activeguidedtask) | Interface | [Reference](/reference/guided-task-api) |
@@ -1928,7 +1943,19 @@ createTaskCatalog(options?: TaskCatalogOptions): TaskCatalog
 | `options.getPage` | `() => PageView \| undefined` | No | — | Page identity override. Defaults to registry.getPage(). |
 | `options.actionId` | `string` | No | `"pling_start_task"` | Preferred model action id. A shared registry keeps the first catalog on this id and assigns later catalogs suffixes such as pling_start_task_2. |
 
-**Example 1 · Register one task for the current route**
+**Example 1 · Register a goal that survives a closed dialog**
+
+```ts
+catalog.goal({
+  id: "course.create",
+  title: "创建课程",
+  goal: "打开真实表单，填写用户给出的信息，保存后回读课程库确认新课程在第一位。",
+  constraints: ["页面动作是唯一入口；封面由用户上传。"],
+  successCriteria: ["新课程出现在课程库第一位"],
+});
+```
+
+**Example 2 · Register one advanced task for the current route**
 
 ```ts
 import { createTaskCatalog, createTaskController } from "@plingjs/agent";
@@ -1959,7 +1986,7 @@ const off = catalog.define({
 
 ### `TaskCatalog`
 
-The current page's task directory: register definitions, query what is available now, activate at most one guide, forward guide commands, and notify renderers.
+The current page's task catalog: register goals or advanced tasks, query what is available now, activate at most one guide, complete a goal, forward guide commands, and notify renderers.
 
 **Imports**
 
@@ -1972,6 +1999,12 @@ The current page's task directory: register definitions, query what is available
 interface TaskCatalog {
   readonly actionId: string;
   readonly updateActionId: string;
+  readonly focusActionId: string;
+  readonly reviewActionId: string;
+  readonly proposeSaveActionId: string;
+  readonly cancelActionId: string;
+  readonly completeActionId: string;
+  goal(input: TaskGoalInput): () => void;
   define(registration: GuidedTaskRegistration): () => void;
   get(id: string): GuidedTaskRegistration | undefined;
   list(): readonly GuidedTaskRegistration[];
@@ -1980,6 +2013,7 @@ interface TaskCatalog {
   activate(id: string, options?: GuidedTaskActivationOptions): ActiveGuidedTask;
   deactivate(): void;
   command(command: TaskGuideCommand): boolean;
+  complete(): boolean;
   views(): readonly GuidedTaskView[];
   refresh(): void;
   subscribe(listener: () => void): () => void;
@@ -1997,7 +2031,10 @@ interface TaskCatalog {
 | `reviewActionId` | `readonly string` | No | — | The actual model action id that opens the page's read-only review. It is unavailable unless `guide.agent.review` declares a command. |
 | `proposeSaveActionId` | `readonly string` | No | — | The actual model action id that opens the page's confirmation step. It never writes and is unavailable unless `guide.agent.proposeSave` declares a command. |
 | `cancelActionId` | `readonly string` | No | — | The actual model action id that ends the active guide. It is unavailable unless `guide.agent.cancel` or `guide.cancel` declares a command. |
-| `define(registration)` | `() => void` | No | — | Adds a task registration and returns an unregister function. |
+| `completeActionId` | `readonly string` | No | — | The actual model action id that marks a goal-only task complete. It writes no business data. |
+| `goal(input)` | `() => void` | No | — | Registers the minimal goal path and returns an unregister function. It accepts no fields, steps, controller, form tools or business callbacks. |
+| `complete()` | `boolean` | No | — | Marks the active goal-only task complete. Returns false for advanced tasks, which use their own completion state. |
+| `define(registration)` | `() => void` | No | — | Adds an advanced task registration and returns an unregister function. |
 | `get(id)` | `GuidedTaskRegistration \| undefined` | No | — | Returns one registration even when its route or scope is currently unavailable. |
 | `list()` | `readonly GuidedTaskRegistration[]` | No | — | Returns every registration owned by this catalog. |
 | `available()` | `readonly GuidedTaskRegistration[]` | No | — | Returns the registrations whose route and scopes match the current page. |
@@ -2022,6 +2059,95 @@ const task = catalog.activate("course.create", {
   values: { name: "瑜伽基础" },
 });
 console.log(task.startedBy); // "page"
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/guided-task-api)
+
+
+<a id="api-taskgoalinput"></a>
+
+### `TaskGoalInput`
+
+The minimal task declaration: id, title, outcome, boundaries, success criteria, examples and optional route/scope continuity. It has no fields, steps, controller or business callbacks.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Vanilla JS
+interface TaskGoalInput {
+  id: string;
+  title: string;
+  goal: string;
+  description?: string;
+  constraints?: readonly string[];
+  successCriteria?: readonly string[];
+  examples?: readonly string[];
+  risk?: Kind;
+  route?: GuidedTaskRoute;
+  scope?: string | readonly string[];
+  keepActive?: boolean;
+  labels?: TaskGuideLabels;
+  cancelLabel?: string;
+  stepSubtitle?: string;
+}
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `string` | Yes | — | Stable goal id, unique in the catalog. |
+| `title` | `string` | Yes | — | Human-facing goal name. |
+| `goal` | `string` | Yes | — | The outcome to reach. Must not be empty. |
+| `description` | `string` | No | — | Extra description for the card or task list. Defaults to goal. |
+| `constraints` | `readonly string[]` | No | — | Boundaries the model must keep, such as “page actions are the only entry”. |
+| `successCriteria` | `readonly string[]` | No | — | Observable conditions that must hold before completion. |
+| `examples` | `readonly string[]` | No | — | Sample sentences a person might say. |
+| `risk` | `"read" \| "write" \| "danger"` | No | `"write"` | Goal-level risk hint. Actions still apply their own risk rules. |
+| `route` | `GuidedTaskRoute` | No | — | Exact path, route name, list or predicate that limits where the goal can start. |
+| `scope` | `string \| readonly string[]` | No | — | Every listed region must be active before the goal is available. |
+| `keepActive` | `boolean` | No | `true` | Keep an explicitly started goal when its route or scope temporarily stops matching. |
+| `labels` | `TaskGuideLabels` | No | — | Overrides for running, completed and related labels. |
+| `cancelLabel` | `string` | No | `"Cancel task"` | Cancel button label. |
+| `stepSubtitle` | `string` | No | — | Subtitle for the compact goal card. |
+
+**Example 1 · Register a goal without a field schema**
+
+```ts
+const disposeGoal = pling.task.goal({
+  id: "course.create",
+  title: "创建课程",
+  goal: "打开真实表单，填写用户给出的信息，保存后回读课程库确认新课程在第一位。",
+  constraints: [
+    "页面上的动作是唯一操作入口。",
+    "封面必须由用户亲自上传。",
+  ],
+  successCriteria: [
+    "新课程出现在课程库第一位",
+    "保存动作已回读课程库并确认了这条新记录",
+  ],
+  examples: ["创建孕妇瑜伽，陈静，2 星，月卡，介绍自动填写"],
+});
+
+onBeforeUnmount(disposeGoal);
+```
+
+**Example 2 · Keep the goal available only on one route**
+
+```ts
+catalog.goal({
+  id: "course.create",
+  title: "创建课程",
+  goal: "在课程管理里新建一门课程。",
+  route: "/courses",
+  scope: "course-catalogue",
+});
 ```
 
 **Canonical reference**
@@ -2164,6 +2290,7 @@ interface ActiveGuidedTask {
   controller?: TaskController;
   state: TaskGuideState;
   startedBy: "page" | "agent";
+  goal?: boolean;
 }
 ```
 
@@ -2177,6 +2304,7 @@ interface ActiveGuidedTask {
 | `controller` | `TaskController` | No | — | The controller that owns the snapshot, when supplied. |
 | `state` | `TaskGuideState` | No | — | Live state returned by the registration at read time. |
 | `startedBy` | `"page" \| "agent"` | No | — | Whether page context or the model opened this run. |
+| `goal` | `boolean` | No | — | True for a compact goal created by goal(). A goal has no controller and no field schema. |
 
 **Example 1 · Render whichever guide is currently active**
 
@@ -2883,7 +3011,7 @@ interface TaskField {
 | `maxLength` | `number` | No | — | Maximum length for a text value. Counted on the trimmed string. |
 | `pattern` | `string` | No | — | Regular expression source without delimiters, tested against a text value. Use anchors when the whole value must match, for example `^[1-9]\\d*$`. |
 | `validate` | `(value, values) => string \| null \| undefined` | No | — | Business-level check run before a model-proposed value is written. Return a short human-readable reason to reject it, or nothing when valid. This validates a value; it must not classify intent or trigger side effects. |
-| `searchAction` | `string` | No | — | Action id exposed to the model for this lookup. Defaults to `search_<name>`; reuse one id when several tasks share a search implementation. |
+| `searchAction` | `string` | No | — | Action id used when this lookup is registered with `registerTaskLookupActions`. Defaults to `search_<name>`; reuse one id when several tasks share a search implementation. |
 | `minChars` | `number` | No | `1` | Minimum query length before lookup runs. Values below one are clamped to one. |
 | `agentWritable` | `boolean` | No | `true` | Whether the model may write this field through the task update action. Set false for page-owned values such as an upload, signature, or one-time code. |
 
@@ -2993,7 +3121,7 @@ interface TaskLookupContext {
 
 | Parameter | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `signal` | `AbortSignal` | No | — | Aborted when the user closes the panel or a newer query replaces this one. |
+| `signal` | `AbortSignal` | No | — | Aborted when a newer query replaces this one or the task panel is destroyed. |
 
 **Example 1 · Respect cancellation in an async lookup**
 
@@ -3571,18 +3699,33 @@ registerTaskLookupActions(host: Pick<VanillaHost, "registry" | "warn">, definiti
 **Example 1 · Expose lookups as search actions**
 
 ```ts
-const off = registerTaskLookupActions(pling, [
-  {
-    id: "lesson.note",
-    title: "写课程备注",
-    requiresRecord: true,
-    fields: [{ name: "note", label: "备注", type: "textarea" }],
-    steps: [{ label: "保存备注", action: "update_lesson_note" }],
-  },
-]);
+const tasks: TaskDefinition[] = [{
+  id: "student.cards",
+  title: "查询学员会员卡",
+  fields: [{
+    name: "studentId",
+    label: "学员",
+    type: "lookup",
+    searchAction: "search_students",
+    lookup: async (query, { signal }) => {
+      const rows = await api.searchStudents(query, { signal });
+      return rows.map((row) => ({
+        value: row.id,
+        label: row.name,
+        description: row.phoneMasked,
+      }));
+    },
+  }],
+  steps: [{
+    label: "读取会员卡",
+    action: "get_student_cards",
+    args: (values) => ({ studentId: values.studentId }),
+  }],
+}];
 
-// The model can now call search_studentRef before a write that needs the id.
-off();
+const unregisterLookups = registerTaskLookupActions(pling, tasks);
+// The model can now call search_students and use a selected value in the task.
+// Keep this callback and call it from the page's teardown hook.
 ```
 
 **Canonical reference**
@@ -4098,10 +4241,10 @@ panel.destroy();
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.8` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.8` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.8` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.8` | — |
+| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
 
 | Item | Value |
 | --- | --- |

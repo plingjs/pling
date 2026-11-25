@@ -1,7 +1,7 @@
 ---
 id: C-05
 title: "Approval and human handoff"
-status: reviewed
+status: draft
 release: 0.1
 prereq: "C-04 / M-03"
 locale: en

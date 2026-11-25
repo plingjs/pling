@@ -120,7 +120,7 @@ VITE_AGENT_API_KEY=replace-with-a-development-key
 VITE_AGENT_PROXY_TARGET=https://api.example.com
 ```
 
-示例的 Vite 配置会在浏览器跨源请求之前，把 `/llm/*` 转发到目标源。
+示例的 Vite 配置会把 `/llm/*` 转发到目标源，避免浏览器直接发起跨源请求。它会原样转发请求，不会注入或隐藏 `VITE_AGENT_API_KEY`。如果模型服务要求认证，浏览器仍会发送这把开发密钥，用户可以检查到它。这里只能使用临时开发密钥；生产网关应在服务端持有并注入模型凭证。
 
 ## 运行示例
 

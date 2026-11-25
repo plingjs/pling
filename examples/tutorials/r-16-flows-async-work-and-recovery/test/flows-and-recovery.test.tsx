@@ -70,14 +70,19 @@ async function click(selector: string): Promise<void> {
 }
 
 describe("R-16 · flows, async work, and recovery", () => {
-  it("registers one flow and four ordinary row actions", async () => {
+  it("exposes the flow while keeping its child actions available only to the executor", async () => {
     const pling = await mountPanel();
     const snapshot = pling.registry.snapshot();
     const flow = snapshot.actions.find((action) => action.id === "update_order_note");
 
     expect(flow).toMatchObject({ primitive: "flow", flowSteps: 4, kind: "write" });
     expect(snapshot.records).toHaveLength(4);
-    expect(snapshot.actions.filter((action) => action.id.startsWith("open_order@"))).toHaveLength(4);
+    expect(snapshot.actions.filter((action) => action.id.startsWith("open_order@"))).toHaveLength(0);
+    expect(pling.registry.get("open_order@SO-1001")).toBeTruthy();
+    expect(snapshot.actions.some((action) => action.id === "filter_all")).toBe(false);
+    expect(pling.registry.get("filter_all")).toBeTruthy();
+    expect(snapshot.actions.some((action) => action.id === "save_note")).toBe(false);
+    expect(pling.registry.get("save_note")).toBeTruthy();
   });
 
   it("runs the fixed sequence as one tool call and waits for the delayed save", async () => {
@@ -153,7 +158,7 @@ describe("R-16 · flows, async work, and recovery", () => {
       .toBe("发送修订报价");
     expect(snapshot.actions.find((action) => action.id === "update_order_note")?.description)
       .toContain("备注");
-    expect(snapshot.actions.find((action) => action.id === "save_note")?.description)
+    expect(pling.registry.get("save_note")?.descriptor.description)
       .toContain("保存");
   });
 });

@@ -58,7 +58,7 @@ describe("demo 页面：业务 + 一个 <AgentDock />", () => {
     ]);
 
     await wrapper.find(".dock__launcher").trigger("click");
-    await wrapper.find(".dock__chat .composer input").setValue("把「给猫买猫粮」标记为完成，然后新增一条「周五团建」");
+    await wrapper.find(".dock__chat .composer textarea, .dock__chat .composer input").setValue("把「给猫买猫粮」标记为完成，然后新增一条「周五团建」");
     await wrapper.find(".dock__chat form").trigger("submit");
 
     await waitFor(() => texts(wrapper).includes("周五团建"));
@@ -108,7 +108,7 @@ describe("demo 页面：业务 + 一个 <AgentDock />", () => {
     // `toggle_all` 是 write（默认不问），但它一次改的是整张列表 —— 声明里写了 confirm: true
     const { wrapper } = setup([{ calls: [{ tool: "toggle_all" }] }, { content: "好了" }]);
     await wrapper.find(".dock__launcher").trigger("click");
-    await wrapper.find(".dock__chat .composer input").setValue("把所有待办标记为完成");
+    await wrapper.find(".dock__chat .composer textarea, .dock__chat .composer input").setValue("把所有待办标记为完成");
     await wrapper.find(".dock__chat form").trigger("submit");
 
     await waitFor(() => wrapper.find(".confirm").exists());
@@ -129,7 +129,7 @@ describe("demo 页面：业务 + 一个 <AgentDock />", () => {
     ]);
 
     await wrapper.find(".dock__launcher").trigger("click");
-    await wrapper.find(".dock__chat .composer input").setValue("勾掉「给猫买猫粮」，再加一条「周五团建」");
+    await wrapper.find(".dock__chat .composer textarea, .dock__chat .composer input").setValue("勾掉「给猫买猫粮」，再加一条「周五团建」");
     await wrapper.find(".dock__chat form").trigger("submit");
 
     await waitFor(() => texts(wrapper).includes("周五团建"));

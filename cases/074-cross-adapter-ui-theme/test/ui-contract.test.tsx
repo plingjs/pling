@@ -46,8 +46,11 @@ function required(host: HTMLElement, selector: string): HTMLElement {
   return found;
 }
 
-function fillInput(input: HTMLInputElement, text: string): void {
-  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+function fillInput(input: HTMLInputElement | HTMLTextAreaElement, text: string): void {
+  const prototype = input instanceof HTMLTextAreaElement
+    ? HTMLTextAreaElement.prototype
+    : HTMLInputElement.prototype;
+  const setter = Object.getOwnPropertyDescriptor(prototype, "value")?.set;
   setter?.call(input, text);
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
@@ -79,7 +82,10 @@ async function mountReact(ui: PlingUiOptions | undefined, open: boolean): Promis
     find: (selector) => required(host, selector),
     async send(text) {
       await act(async () => {
-        const input = required(host, ".pling-chat__composer input") as HTMLInputElement;
+        const input = required(
+          host,
+          ".pling-chat__composer textarea, .pling-chat__composer input",
+        ) as HTMLInputElement | HTMLTextAreaElement;
         fillInput(input, text);
         required(host, ".pling-chat__composer").dispatchEvent(
           new Event("submit", { bubbles: true, cancelable: true }),
@@ -118,7 +124,10 @@ async function mountVue(ui: PlingUiOptions | undefined, open: boolean): Promise<
     ui: pling.ui,
     find: (selector) => required(host, selector),
     async send(text) {
-      const input = required(host, ".composer input") as HTMLInputElement;
+      const input = required(
+        host,
+        ".pling-chat__composer textarea, .pling-chat__composer input",
+      ) as HTMLInputElement | HTMLTextAreaElement;
       fillInput(input, text);
       required(host, ".composer").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
       await nextTick();
@@ -154,7 +163,10 @@ async function mountVanilla(ui: PlingUiOptions | undefined, open: boolean): Prom
     ui: pling.ui,
     find: (selector) => required(host, selector),
     async send(text) {
-      const input = required(host, ".pling-chat__composer input") as HTMLInputElement;
+      const input = required(
+        host,
+        ".pling-chat__composer textarea, .pling-chat__composer input",
+      ) as HTMLInputElement | HTMLTextAreaElement;
       fillInput(input, text);
       required(host, ".pling-chat__composer").dispatchEvent(
         new Event("submit", { bubbles: true, cancelable: true }),
@@ -231,13 +243,17 @@ describe("074 · Vue / React / Vanilla UI contract", () => {
       expect(adapter.find(".contract-launcher"), adapter.name).toBeTruthy();
       expect(adapter.find(".contract-panel"), adapter.name).toBeTruthy();
       expect(adapter.find(".contract-chat"), adapter.name).toBeTruthy();
+      expect(adapter.find(".pling-dock__nav"), adapter.name).toBeTruthy();
+      expect(adapter.find(".pling-chat__composer-box"), adapter.name).toBeTruthy();
+      expect(adapter.find(".pling-chat__send"), adapter.name).toBeTruthy();
+      expect(adapter.find(".pling-chat__transcript"), adapter.name).toBeTruthy();
     }
 
     for (const adapter of adapters) {
       await adapter.setTheme({ mode: "dark", tokens: { colorPrimary: "#abcdef" } });
       const root = adapter.find(".dock, .pling-dock");
       expect(adapter.ui.resolvedTheme, adapter.name).toBe("dark");
-      expect(root.style.getPropertyValue("--pling-color-bg"), adapter.name).toBe("#0f172a");
+      expect(root.style.getPropertyValue("--pling-color-bg"), adapter.name).toBe("#111216");
       expect(root.style.getPropertyValue("--pling-color-primary"), adapter.name).toBe("#abcdef");
       expect(root.classList.contains("contract-dock"), adapter.name).toBe(true);
     }

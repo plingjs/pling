@@ -72,6 +72,8 @@ The example checks eight conditions:
 
 These checks are deliberately narrow. They catch configuration mistakes that are easy to make and easy to review. They do not replace the gateway's own model policy, rate limits, authentication, or audit.
 
+Also distinguish “the preflight checked a value” from “the system enforces the policy.” `allowedOrigins`, `telemetryEndpoint`, and `killSwitchUrl` are inputs to this checklist only; the example does not wire them into the gateway, a telemetry collector, or a kill-switch service. Origin enforcement, telemetry delivery, and remote disablement must be implemented and verified by the deployment. Filling in a URL proves only that it looks like a URL.
+
 `previewConfig` uses `maxTurns: 100` because tutorial demos are allowed to take more turns. `productionConfig` uses `10`. Do not copy the demo budget into production because it makes the example look smoother.
 
 ## Keep release controls outside the action surface

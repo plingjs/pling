@@ -40,7 +40,7 @@ const STATUS_META = {
 const ROUTE_OVERRIDES = {
   "SITE-01": "/", "SITE-02": "/start/", "SITE-03": "/examples/", "SITE-04": "/recipes/",
   "SITE-05": "/security/", "SITE-06": "/releases/", "SITE-07": "/governance/", "SITE-08": "/license/",
-  "SITE-09": "/llms.txt", "V3-01": "/vue/", "V3-03": "/vue/quick-start-add-pling-to-a-vue-app", "R-01": "/react/", "J-01": "/vanilla/", "V2-01": "/vue2/", "S-01": "/surface/",
+  "SITE-09": "/llms.txt", "V3-01": "/vue/", "V3-03": "/vue/quick-start-add-pling-to-a-vue-app", "V3-26": "/vue/user-memory-and-custom-skills", "R-01": "/react/", "R-26": "/react/user-memory-and-custom-skills", "J-01": "/vanilla/", "J-16": "/vanilla/user-memory-and-custom-skills", "V2-01": "/vue2/", "V2-10": "/vue2/user-memory-and-custom-skills", "S-01": "/surface/",
 };
 
 const DRAFT_FILES = {
@@ -94,6 +94,7 @@ const DRAFT_FILES = {
   "V3-10": { en: "content/tutorial/V3-10-long-lists-scrolling-and-offscreen-actions.en.md", zh: "content/tutorial/V3-10-long-lists-scrolling-and-offscreen-actions.zh.md" },
   "V3-11": { en: "content/tutorial/V3-11-state-exposure.en.md", zh: "content/tutorial/V3-11-state-exposure.zh.md" },
   "V3-25": { en: "content/tutorial/V3-25-guided-tasks-for-a-real-workflow.en.md", zh: "content/tutorial/V3-25-guided-tasks-for-a-real-workflow.zh.md" },
+  "V3-26": { en: "content/tutorial/V3-26-user-memory-and-custom-skills.en.md", zh: "content/tutorial/V3-26-user-memory-and-custom-skills.zh.md" },
   "J-01": { en: "content/tutorial/J-01-vanilla-and-jquery-overview.en.md", zh: "content/tutorial/J-01-vanilla-and-jquery-overview.zh.md" },
   "J-02": { en: "content/tutorial/J-02-script-setup-and-first-mount.en.md", zh: "content/tutorial/J-02-script-setup-and-first-mount.zh.md" },
   "J-03": { en: "content/tutorial/J-03-quick-start-add-pling-to-a-vanilla-page.en.md", zh: "content/tutorial/J-03-quick-start-add-pling-to-a-vanilla-page.zh.md" },
@@ -109,6 +110,7 @@ const DRAFT_FILES = {
   "J-13": { en: "content/tutorial/J-13-add-pling-to-an-existing-jquery-app.en.md", zh: "content/tutorial/J-13-add-pling-to-an-existing-jquery-app.zh.md" },
   "J-14": { en: "content/tutorial/J-14-expose-selected-capabilities-to-external-agents.en.md", zh: "content/tutorial/J-14-expose-selected-capabilities-to-external-agents.zh.md" },
   "J-15": { en: "content/tutorial/J-15-guided-tasks-for-a-real-workflow.en.md", zh: "content/tutorial/J-15-guided-tasks-for-a-real-workflow.zh.md" },
+  "J-16": { en: "content/tutorial/J-16-user-memory-and-custom-skills.en.md", zh: "content/tutorial/J-16-user-memory-and-custom-skills.zh.md" },
   "V2-01": { en: "content/tutorial/V2-01-vue-2-support-statement.en.md", zh: "content/tutorial/V2-01-vue-2-support-statement.zh.md" },
   "V2-02": { en: "content/tutorial/V2-02-install-and-first-mount.en.md", zh: "content/tutorial/V2-02-install-and-first-mount.zh.md" },
   "V2-03": { en: "content/tutorial/V2-03-quick-start-a-complete-todo-agent.en.md", zh: "content/tutorial/V2-03-quick-start-a-complete-todo-agent.zh.md" },
@@ -118,6 +120,7 @@ const DRAFT_FILES = {
   "V2-07": { en: "content/tutorial/V2-07-test-and-deploy-a-vue-2-app.en.md", zh: "content/tutorial/V2-07-test-and-deploy-a-vue-2-app.zh.md" },
   "V2-08": { en: "content/tutorial/V2-08-migrating-from-vue-2-to-vue-3.en.md", zh: "content/tutorial/V2-08-migrating-from-vue-2-to-vue-3.zh.md" },
   "V2-09": { en: "content/tutorial/V2-09-guided-tasks-for-a-real-workflow.en.md", zh: "content/tutorial/V2-09-guided-tasks-for-a-real-workflow.zh.md" },
+  "V2-10": { en: "content/tutorial/V2-10-user-memory-and-custom-skills.en.md", zh: "content/tutorial/V2-10-user-memory-and-custom-skills.zh.md" },
   "R-01": { en: "content/tutorial/R-01-react-learning-path.en.md", zh: "content/tutorial/R-01-react-learning-path.zh.md" },
   "R-02": { en: "content/tutorial/R-02-install-provider-and-mount.en.md", zh: "content/tutorial/R-02-install-provider-and-mount.zh.md" },
   "R-03": { en: "content/tutorial/R-03-quick-start-add-pling-to-a-react-app.en.md", zh: "content/tutorial/R-03-quick-start-add-pling-to-a-react-app.zh.md" },
@@ -143,6 +146,7 @@ const DRAFT_FILES = {
   "R-23": { en: "content/tutorial/R-23-exposing-selected-capabilities-to-external-agents.en.md", zh: "content/tutorial/R-23-exposing-selected-capabilities-to-external-agents.zh.md" },
   "R-24": { en: "content/tutorial/R-24-next-js-and-ssr.en.md", zh: "content/tutorial/R-24-next-js-and-ssr.zh.md" },
   "R-25": { en: "content/tutorial/R-25-guided-tasks-for-a-real-workflow.en.md", zh: "content/tutorial/R-25-guided-tasks-for-a-real-workflow.zh.md" },
+  "R-26": { en: "content/tutorial/R-26-user-memory-and-custom-skills.en.md", zh: "content/tutorial/R-26-user-memory-and-custom-skills.zh.md" },
   "EV-01": { en: "content/tutorial/EV-01-benchmark-methodology-and-reproducibility.en.md", zh: "content/tutorial/EV-01-benchmark-methodology-and-reproducibility.zh.md" },
   "EV-02": { en: "content/tutorial/EV-02-surface-vs-dom-playwright-and-vision.en.md", zh: "content/tutorial/EV-02-surface-vs-dom-playwright-and-vision.zh.md" },
   "EV-03": { en: "content/tutorial/EV-03-conformance-and-interoperability-matrix.en.md", zh: "content/tutorial/EV-03-conformance-and-interoperability-matrix.zh.md" },
@@ -206,7 +210,7 @@ const DRAFT_FILES = {
 };
 
 const SECTION_INDEXES = [
-  { route: "/about/", section: "M", en: "About Pling", zh: "关于 Pling", introEn: "Start with the problem Pling is designed to solve, then see how the SDK, agent runtime, and Surface protocol fit together. The remaining pages state the trust model, project policies, and support boundaries you need before adopting the framework.", introZh: "先从 Pling 要解决的问题开始，再看 SDK、Agent 运行时与 Surface 协议各自处在什么位置。其余页面说明采用框架前需要了解的信任模型、项目政策与支持边界。" },
+  { route: "/about/", section: "M", en: "About Pling", zh: "关于 Pling", introEn: "Evaluating Pling? Start with [the product overview](/start/). These pages move from the problem and alternatives to Pling's responsibilities, trust boundaries, and the decision to adopt a shared protocol.", introZh: "正在了解 Pling？先看[产品概览](/zh/start/)。这里从问题与方案取舍讲起，再说明 Pling 的职责、信任边界，以及什么时候需要采用共享协议。" },
   { route: "/concepts/", section: "C", en: "Shared concepts", zh: "共享概念", introEn: "The shared model behind every adapter: declarations, context, execution, approval, failure, continuity, and the boundary between the page and an external agent.", introZh: "所有适配器共享的模型：声明、上下文、执行、确认、失败、连续性，以及页面与外部 Agent 之间的边界。" },
   { route: "/operations/", section: "OPS", en: "Operations", zh: "跨框架运维", introEn: "Cross-framework guides for mounting the assistant, connecting a model gateway, testing capabilities, and operating a production deployment.", introZh: "跨框架的操作指南：挂载助手、连接模型网关、测试能力，并维护生产部署。" },
   { route: "/spec/", section: "SPEC", en: "Specification", zh: "协议规范", introEn: "The Surface protocol is versioned independently of the packages. Version 0.1 is the current public draft and defines two wire methods: describe and invoke.", introZh: "Surface 协议与软件包分开版本化。0.1 是当前公开草案，定义两个线上方法：describe 与 invoke。" },
@@ -488,12 +492,18 @@ function sectionIndex(config, entries, locale) {
     const pageTitle = isZh ? entry.titleZh : entry.title;
     return `- [${pageTitle}](${link})`;
   });
+  const aboutQuestions = config.route !== "/about/" ? "" : isZh
+    ? `\n\n## 按问题阅读\n\n| 你想了解…… | 阅读…… |\n| --- | --- |\n| 应用为什么可能需要能力层 | [为什么需要能力层](/zh/about/mission/why-a-capability-layer) |\n| Pling 提供什么，哪些仍由应用负责 | [Pling 是什么，不是什么](/zh/about/mission/what-pling-is-and-is-not) |\n| 身份、同意、确认、授权与审计有什么区别 | [信任、授权与审计](/zh/about/mission/trust-authority-and-audit) |\n| 私有桥接层什么时候需要升级为有版本的协议 | [从单一应用的私有桥接走向开放协议](/zh/about/mission/from-single-site-bridge-to-open-protocol) |\n\n[Surface 指南](/zh/surface/)介绍如何向外部 Agent 开放选定的页面能力；[规范](/zh/spec/0.1/)定义协议要求；[API 参考](/zh/reference/)用于查询具体参数。`
+    : `\n\n## Choose by question\n\n| If you want to know… | Read… |\n| --- | --- |\n| Why an application may need a capability layer | [Why a capability layer](/about/mission/why-a-capability-layer) |\n| What Pling provides and what remains the application's responsibility | [What Pling is, and is not](/about/mission/what-pling-is-and-is-not) |\n| How identity, consent, confirmation, authorization, and audit differ | [Trust, authority, and audit](/about/mission/trust-authority-and-audit) |\n| When a private bridge should become a versioned protocol | [From single-site bridge to open protocol](/about/mission/from-single-site-bridge-to-open-protocol) |\n\nThe [Surface guide](/surface/) explains how to expose selected page capabilities to external agents. The [Spec](/spec/0.1/) defines protocol requirements; the [Reference](/reference/) is for exact API details.`;
+  const chapterSection = config.route === "/about/"
+    ? aboutQuestions
+    : `\n\n${isZh ? "## 章节" : "## Chapters"}\n\n${items.join("\n")}`;
   const specLink = config.route === "/spec/" && !isZh ? "\n\nStart with the [0.1 specification](/spec/0.1/)." : config.route === "/spec/" && isZh ? "\n\n从 [0.1 规范](/zh/spec/0.1/) 开始阅读。" : "";
   const apiSection = config.route === "/reference/" ? `\n\n${apiReferenceMarkdown(locale, "##")}` : "";
   const projectLinks = config.route !== "/about/" ? "" : isZh
     ? "\n\n## 项目与信任\n\n- [安全与信任中心](/zh/security/)\n- [发布、支持矩阵与升级](/zh/releases/)\n- [治理与社区](/zh/governance/)\n- [许可证与商标](/zh/license/)\n- [文档索引](/zh/roadmap)"
     : "\n\n## Project and trust\n\n- [Security and trust center](/security/)\n- [Releases, support matrix, and upgrades](/releases/)\n- [Governance and community](/governance/)\n- [License and trademark](/license/)\n- [Documentation map](/roadmap)";
-  const body = `---\ntitle: ${yaml(title)}\nstatus: navigation\nrelease: 0.1\nlocale: ${locale}\n---\n\n# ${title}\n\n${intro}${specLink}\n\n${isZh ? "## 章节" : "## Chapters"}\n\n${items.join("\n")}${projectLinks}${apiSection}\n`;
+  const body = `---\ntitle: ${yaml(title)}\nstatus: navigation\nrelease: 0.1\nlocale: ${locale}\n---\n\n# ${title}\n\n${intro}${specLink}${chapterSection}${projectLinks}${apiSection}\n`;
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, placeMarker(body, "<!-- generated:section-index -->"), "utf8");
   return true;

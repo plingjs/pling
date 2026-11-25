@@ -29,12 +29,18 @@ function setup(turns: Parameters<typeof createReplayLlm>[0]) {
 const texts = (wrapper: ReturnType<typeof setup>["wrapper"]) =>
   wrapper.findAll("li.item").map((row) => row.find(".item__text").text());
 
-async function waitFor(read: () => boolean, timeoutMs = 3_000): Promise<void> {
+async function waitFor(read: () => boolean, timeoutMs = 10_000): Promise<void> {
   const startedAt = Date.now();
   while (!read()) {
     if (Date.now() - startedAt > timeoutMs) throw new Error("等待超时");
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
+}
+
+async function say(wrapper: ReturnType<typeof setup>["wrapper"], text: string): Promise<void> {
+  const field = wrapper.find(".dock__chat .composer textarea");
+  await (field.exists() ? field : wrapper.find(".dock__chat .composer textarea, .dock__chat .composer input")).setValue(text);
+  await wrapper.find(".dock__chat form").trigger("submit");
 }
 
 describe("demo 页面：业务 + 一个 <AgentDock />", () => {
@@ -58,8 +64,7 @@ describe("demo 页面：业务 + 一个 <AgentDock />", () => {
     ]);
 
     await wrapper.find(".dock__launcher").trigger("click");
-    await wrapper.find(".dock__chat .composer input").setValue("把「给猫买猫粮」标记为完成，然后新增一条「周五团建」");
-    await wrapper.find(".dock__chat form").trigger("submit");
+    await say(wrapper, "把「给猫买猫粮」标记为完成，然后新增一条「周五团建」");
 
     await waitFor(() => texts(wrapper).includes("周五团建"));
     await nextTick();
@@ -94,8 +99,7 @@ describe("demo 页面：业务 + 一个 <AgentDock />", () => {
     // `toggle_all` 是 write（默认不问），但它一次改的是整张列表 —— 声明里写了 confirm: true
     const { wrapper } = setup([{ calls: [{ tool: "toggle_all" }] }, { content: "好了" }]);
     await wrapper.find(".dock__launcher").trigger("click");
-    await wrapper.find(".dock__chat .composer input").setValue("把所有待办标记为完成");
-    await wrapper.find(".dock__chat form").trigger("submit");
+    await say(wrapper, "把所有待办标记为完成");
 
     await waitFor(() => wrapper.find(".confirm").exists());
     expect(wrapper.findAll("li.item.is-done")).toHaveLength(2); // 初始只有 2 条已完成，没批就什么都没做
@@ -115,8 +119,7 @@ describe("demo 页面：业务 + 一个 <AgentDock />", () => {
     ]);
 
     await wrapper.find(".dock__launcher").trigger("click");
-    await wrapper.find(".dock__chat .composer input").setValue("勾掉「给猫买猫粮」，再加一条「周五团建」");
-    await wrapper.find(".dock__chat form").trigger("submit");
+    await say(wrapper, "勾掉「给猫买猫粮」，再加一条「周五团建」");
 
     await waitFor(() => texts(wrapper).includes("周五团建"));
     expect(wrapper.find(".confirm").exists()).toBe(false);

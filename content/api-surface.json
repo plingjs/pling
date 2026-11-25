@@ -1,5 +1,5 @@
 {
-  "version": "0.1.0-alpha.8",
+  "version": "0.1.0-alpha.11",
   "since": "0.1.0-alpha.2",
   "stability": "preview",
   "categories": [
@@ -228,7 +228,7 @@
             "@plingjs/vue2"
           ],
           "signatures": {
-            "vanilla": "interface VanillaPling extends VanillaHost {\n  feedback: FeedbackCollector;\n  page: PageTracker;\n  task: PlingTaskController;\n  ask(prompt: string, options?: PlingAskOptions): Promise<void>;\n  tool(element: Element, options: ToolOptions): () => void;\n  action(options: ActionOptions): () => void;\n  record(element: Element, value: RecordValue | null | undefined): () => void;\n  scope(element: Element, options: ScopeOptions): () => void;\n  state(key: string, source: StateSource, options?: StateOptions | string): () => void;\n  declareFeedback(element: Element, value: FeedbackValue | readonly FeedbackValue[]): () => void;\n  declareTask(element: HTMLElement, value: TaskValue): () => void;\n  guideTarget(element: Element, id: string): () => void;\n  setActiveScopes(scopes: Iterable<string>): void;\n  dock(options?: VanillaDockOptions): VanillaDock;\n  surfaceGateway(options: VanillaSurfaceGatewayOptions): VanillaSurfaceGateway;\n  inspectCoverage(root?: Element | null): CoverageReport;\n  derived(): DeriveController | null;\n  destroy(): void;\n}",
+            "vanilla": "interface VanillaPling extends VanillaHost {\n  feedback: FeedbackCollector;\n  page: PageTracker;\n  task: PlingTaskController;\n  ask(prompt: string, options?: PlingAskOptions): Promise<void>;\n  tool(element: Element, options: ToolOptions): () => void;\n  action(options: ActionOptions): () => void;\n  record(element: Element, value: RecordValue | null | undefined): () => void;\n  scope(element: Element, options: ScopeOptions): () => void;\n  state(key: string, source: StateSource, options?: StateOptions | string): () => void;\n  declareFeedback(element: Element, value: FeedbackValue | readonly FeedbackValue[]): () => void;\n  declareTask(element: HTMLElement, value: TaskValue): () => void;\n  guideTarget(element: Element, id: string, metadata?: { label?: string; description?: string }): () => void;\n  setActiveScopes(scopes: Iterable<string>): void;\n  dock(options?: VanillaDockOptions): VanillaDock;\n  surfaceGateway(options: VanillaSurfaceGatewayOptions): VanillaSurfaceGateway;\n  inspectCoverage(root?: Element | null): CoverageReport;\n  derived(): DeriveController | null;\n  destroy(): void;\n}",
             "vue2": "interface Vue2Pling extends VanillaPling {\n  plugin: { install(Vue: VueConstructor): void };\n}"
           },
           "support": {
@@ -592,22 +592,24 @@
           "name": "Guide target",
           "nameZh": "引导目标",
           "kind": "declaration",
-          "summary": "Highlights a non-action target while a person completes a handoff step.",
-          "summaryZh": "人工接力时高亮一个并非动作的目标元素。",
+          "summary": "Registers a locate-only visual target that the assistant can point out but cannot execute.",
+          "summaryZh": "登记只定位目标，助手可以指出位置，但不能通过该目标执行操作。",
           "imports": [
             "@plingjs/vue",
             "@plingjs/react",
-            "@plingjs/vanilla"
+            "@plingjs/vanilla",
+            "@plingjs/vue2"
           ],
           "signatures": {
-            "vue3": "v-guide-target=\"string\"",
-            "react": "usePlingGuideTarget<T extends Element = HTMLElement>(id: string): RefCallback<T>",
-            "vanilla": "pling.guideTarget(element: Element, id: string): () => void"
+            "vue3": "v-guide-target=\"string | { id: string; label?: string; description?: string }\"",
+            "react": "usePlingGuideTarget<T extends Element = HTMLElement>(id: string, metadata?: { label?: string; description?: string }): RefCallback<T>",
+            "vue2": "v-guide-target=\"string | { id: string; label?: string; description?: string }\"",
+            "vanilla": "pling.guideTarget(element: Element, id: string, metadata?: { label?: string; description?: string }): () => void"
           },
           "support": {
             "vue3": "native",
             "react": "native",
-            "vue2": "none",
+            "vue2": "native",
             "vanilla": "native"
           },
           "symbols": [
@@ -844,8 +846,8 @@
           "anchor": "agentsetup",
           "name": "AgentSetup",
           "kind": "type",
-          "summary": "Application-level runtime options: model overrides, hooks, gates, event handling, trace, and continuity.",
-          "summaryZh": "应用级运行时选项：模型覆盖、钩子、闸门、事件、跟踪与连续性。",
+          "summary": "Application-level runtime options: model overrides, user profile storage, hooks, gates, events, tracing, and continuity.",
+          "summaryZh": "应用级运行时选项：模型覆盖、个人设置存储键、钩子、闸门、事件、跟踪与连续性。",
           "imports": [
             "@plingjs/vue",
             "@plingjs/react",
@@ -853,10 +855,10 @@
             "@plingjs/vue2"
           ],
           "signatures": {
-            "vue3": "type AgentSetup = Omit<AgentRuntimeOptions, \"config\" | \"registry\" | \"gate\"> & {\n  config?: AgentConfigOverrides;\n  modelSettings?: ModelSettingsSetting;\n  gate?: () => boolean;\n}",
-            "react": "type AgentSetup = Omit<AgentRuntimeOptions, \"config\" | \"registry\" | \"gate\"> & {\n  config?: AgentConfigOverrides;\n  gate?: () => boolean;\n}",
-            "vue2": "type AgentSetup = Omit<AgentRuntimeOptions, \"config\" | \"registry\" | \"gate\"> & {\n  config?: AgentConfigOverrides;\n  gate?: () => boolean;\n}",
-            "vanilla": "type AgentSetup = Omit<AgentRuntimeOptions, \"config\" | \"registry\" | \"gate\"> & {\n  config?: AgentConfigOverrides;\n  gate?: () => boolean;\n}"
+            "vue3": "type AgentSetup = Omit<AgentRuntimeOptions, \"config\" | \"registry\" | \"gate\"> & {\n  config?: AgentConfigOverrides;\n  modelSettings?: ModelSettingsSetting;\n  profileStorageKey?: string;\n  gate?: () => boolean;\n}",
+            "react": "type AgentSetup = Omit<AgentRuntimeOptions, \"config\" | \"registry\" | \"gate\"> & {\n  config?: AgentConfigOverrides;\n  profileStorageKey?: string;\n  gate?: () => boolean;\n}",
+            "vue2": "type AgentSetup = Omit<AgentRuntimeOptions, \"config\" | \"registry\" | \"gate\"> & {\n  config?: AgentConfigOverrides;\n  profileStorageKey?: string;\n  gate?: () => boolean;\n}",
+            "vanilla": "type AgentSetup = Omit<AgentRuntimeOptions, \"config\" | \"registry\" | \"gate\"> & {\n  config?: AgentConfigOverrides;\n  profileStorageKey?: string;\n  gate?: () => boolean;\n}"
           },
           "support": {
             "vue3": "native",
@@ -1182,13 +1184,13 @@
           "anchor": "agentruntimeoptions",
           "name": "AgentRuntimeOptions",
           "kind": "type",
-          "summary": "The runtime contract behind AgentSetup: config, registry, model, events, hooks, gates, trace, and continuity.",
-          "summaryZh": "AgentSetup 背后的运行时契约：配置、注册表、模型、事件、钩子、闸门、跟踪与连续性。",
+          "summary": "The runtime contract behind AgentSetup: config, registry, model, dynamic personalization, events, hooks, gates, trace, and continuity.",
+          "summaryZh": "AgentSetup 背后的运行时契约：配置、注册表、模型、动态个性化上下文、事件、钩子、闸门、跟踪与连续性。",
           "imports": [
             "@plingjs/agent"
           ],
           "signatures": {
-            "core": "interface AgentRuntimeOptions {\n  config: AgentConfig;\n  registry?: Registry;\n  llm?: Llm;\n  responseLocale?: string | (() => string);\n  telemetry?: Telemetry;\n  trace?: boolean | AgentTraceOptions;\n  settle?: () => Promise<void>;\n  hooks?: HookRegistry;\n  onEvent?: SessionEventListener;\n  onApproval?: (pending: PendingApproval | null) => void;\n  onHandoff?: (pending: PendingHandoff | null) => void;\n  gate?: () => boolean;\n  policy?: ConfirmGate;\n  approvalTimeoutMs?: number;\n  handoffTimeoutMs?: number;\n  handoff?: HandoffGate;\n  id?: string;\n  onLeaseLost?: () => void;\n  continuity?: ContinuitySetting;\n}"
+            "core": "interface AgentRuntimeOptions {\n  config: AgentConfig;\n  registry?: Registry;\n  taskCatalog?: TaskCatalog;\n  context?: ContextOptions;\n  personalization?: (context: AgentPersonalizationContext) => string;\n  clock?: AgentClock;\n  llm?: Llm;\n  responseLocale?: string | (() => string);\n  telemetry?: Telemetry;\n  trace?: boolean | AgentTraceOptions;\n  settle?: () => Promise<void>;\n  hooks?: HookRegistry;\n  onEvent?: SessionEventListener;\n  onApproval?: (pending: PendingApproval | null) => void;\n  onHandoff?: (pending: PendingHandoff | null) => void;\n  gate?: () => boolean;\n  policy?: ConfirmGate;\n  approvalTimeoutMs?: number;\n  handoffTimeoutMs?: number;\n  handoff?: HandoffGate;\n  id?: string;\n  onLeaseLost?: () => void;\n  continuity?: ContinuitySetting;\n}"
           },
           "support": {
             "vue3": "core",
@@ -1200,6 +1202,241 @@
             {
               "package": "@plingjs/agent",
               "name": "AgentRuntimeOptions"
+            }
+          ],
+          "ref": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "AgentPersonalizationContext",
+          "anchor": "agentpersonalizationcontext",
+          "name": "AgentPersonalizationContext",
+          "kind": "interface",
+          "summary": "Safe per-request context passed to application personalization callbacks.",
+          "summaryZh": "传给应用个性化上下文回调的安全请求级信息。",
+          "imports": ["@plingjs/agent"],
+          "signatures": {
+            "core": "interface AgentPersonalizationContext {\n  userMessage: string;\n  pageText: string;\n}"
+          },
+          "support": { "vue3": "core", "react": "core", "vue2": "core", "vanilla": "core" },
+          "symbols": [{ "package": "@plingjs/agent", "name": "AgentPersonalizationContext" }],
+          "ref": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "AgentPreferences",
+          "anchor": "agentpreferences",
+          "name": "AgentPreferences",
+          "kind": "interface",
+          "summary": "Versioned browser-local memory and custom-skill settings used by the built-in profile panel.",
+          "summaryZh": "内置个人设置面板使用的版本化浏览器本地记忆与自定义 Skill 配置。",
+          "imports": ["@plingjs/agent"],
+          "signatures": {
+            "core": "interface AgentPreferences {\n  version: 1;\n  memory: { enabled: boolean; content: string; autoCapture?: boolean };\n  skills: AgentPreferenceSkill[];\n}"
+          },
+          "support": { "vue3": "core", "react": "core", "vue2": "core", "vanilla": "core" },
+          "symbols": [{ "package": "@plingjs/agent", "name": "AgentPreferences" }],
+          "ref": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "AgentPreferenceSkill",
+          "anchor": "agentpreferenceskill",
+          "name": "AgentPreferenceSkill",
+          "kind": "interface",
+          "summary": "A user-authored plain-text instruction that does not add tools or permissions.",
+          "summaryZh": "用户编写的纯文本指导，不会增加工具或权限。",
+          "imports": ["@plingjs/agent"],
+          "signatures": {
+            "core": "interface AgentPreferenceSkill {\n  id: string;\n  name: string;\n  instructions: string;\n  enabled: boolean;\n  always?: boolean;\n  keywords?: string[];\n}"
+          },
+          "support": { "vue3": "core", "react": "core", "vue2": "core", "vanilla": "core" },
+          "symbols": [{ "package": "@plingjs/agent", "name": "AgentPreferenceSkill" }],
+          "ref": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "AgentPreferencesMatchContext",
+          "anchor": "agentpreferencesmatchcontext",
+          "name": "AgentPreferencesMatchContext",
+          "kind": "interface",
+          "summary": "Current request and safe page labels used for local custom-skill matching.",
+          "summaryZh": "用于本地匹配自定义 Skill 的当前请求与安全页面标签。",
+          "imports": ["@plingjs/agent"],
+          "signatures": {
+            "core": "interface AgentPreferencesMatchContext {\n  userMessage?: string;\n  pageText?: string;\n}"
+          },
+          "support": { "vue3": "core", "react": "core", "vue2": "core", "vanilla": "core" },
+          "symbols": [{ "package": "@plingjs/agent", "name": "AgentPreferencesMatchContext" }],
+          "ref": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "ExplicitMemoryRequest",
+          "anchor": "explicitmemoryrequest",
+          "name": "ExplicitMemoryRequest",
+          "kind": "interface",
+          "summary": "A user-explicit memory request with a sensitive-data classification result.",
+          "summaryZh": "用户明确提出的记忆请求，以及它是否包含敏感信息的判断结果。",
+          "imports": ["@plingjs/agent"],
+          "signatures": {
+            "core": "interface ExplicitMemoryRequest {\n  text: string;\n  unsafe: boolean;\n}"
+          },
+          "support": { "vue3": "core", "react": "core", "vue2": "core", "vanilla": "core" },
+          "symbols": [{ "package": "@plingjs/agent", "name": "ExplicitMemoryRequest" }],
+          "ref": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "LocalStorageCheck",
+          "anchor": "localstoragecheck",
+          "name": "LocalStorageCheck",
+          "kind": "interface",
+          "summary": "The result of probing browser localStorage access before use.",
+          "summaryZh": "开始使用前探测浏览器 localStorage 后返回的结果。",
+          "imports": ["@plingjs/agent"],
+          "signatures": {
+            "core": "interface LocalStorageCheck {\n  supported: boolean;\n  storage: Storage | null;\n}"
+          },
+          "support": { "vue3": "core", "react": "core", "vue2": "core", "vanilla": "core" },
+          "symbols": [{ "package": "@plingjs/agent", "name": "LocalStorageCheck" }],
+          "ref": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "agentPreferencesStorageKey",
+          "anchor": "agent-preferences-storage-key",
+          "name": "AGENT_PREFERENCES_STORAGE_KEY",
+          "kind": "type",
+          "summary": "Default versioned key used for browser-local assistant preferences.",
+          "summaryZh": "浏览器本地助手偏好设置使用的默认版本化键。",
+          "imports": ["@plingjs/agent"],
+          "signatures": { "core": "const AGENT_PREFERENCES_STORAGE_KEY = \"pling:assistant-preferences:v1\"" },
+          "support": { "vue3": "core", "react": "core", "vue2": "core", "vanilla": "core" },
+          "symbols": [{ "package": "@plingjs/agent", "name": "AGENT_PREFERENCES_STORAGE_KEY" }],
+          "ref": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "detectLocalStorage",
+          "anchor": "detectlocalstorage",
+          "name": "detectLocalStorage",
+          "kind": "function",
+          "summary": "Probes localStorage read, write, and removal access without allowing browser privacy errors to escape.",
+          "summaryZh": "探测 localStorage 的读、写、删除能力，并捕获浏览器隐私模式等访问错误。",
+          "imports": ["@plingjs/agent"],
+          "signatures": { "core": "detectLocalStorage(): LocalStorageCheck" },
+          "support": { "vue3": "core", "react": "core", "vue2": "core", "vanilla": "core" },
+          "symbols": [{ "package": "@plingjs/agent", "name": "detectLocalStorage" }],
+          "ref": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "readAgentPreferences",
+          "anchor": "readagentpreferences",
+          "name": "readAgentPreferences",
+          "kind": "function",
+          "summary": "Reads and normalizes saved preferences; malformed or inaccessible data returns safe defaults.",
+          "summaryZh": "读取并规范化已保存的偏好；数据损坏或无法访问时返回安全默认值。",
+          "imports": ["@plingjs/agent"],
+          "signatures": { "core": "readAgentPreferences(storage: Storage | null, key?: string): AgentPreferences" },
+          "support": { "vue3": "core", "react": "core", "vue2": "core", "vanilla": "core" },
+          "symbols": [{ "package": "@plingjs/agent", "name": "readAgentPreferences" }],
+          "ref": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "writeAgentPreferences",
+          "anchor": "writeagentpreferences",
+          "name": "writeAgentPreferences",
+          "kind": "function",
+          "summary": "Writes normalized preferences and returns false when storage is unavailable or the write fails.",
+          "summaryZh": "写入规范化后的偏好；存储不可用或写入失败时返回 false。",
+          "imports": ["@plingjs/agent"],
+          "signatures": { "core": "writeAgentPreferences(preferences: AgentPreferences, storage: Storage | null, key?: string): boolean" },
+          "support": { "vue3": "core", "react": "core", "vue2": "core", "vanilla": "core" },
+          "symbols": [{ "package": "@plingjs/agent", "name": "writeAgentPreferences" }],
+          "ref": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "renderAgentPreferencesContext",
+          "anchor": "renderagentpreferencescontext",
+          "name": "renderAgentPreferencesContext",
+          "kind": "function",
+          "summary": "Renders enabled user memory and plain-text skills as bounded model context with an explicit policy boundary.",
+          "summaryZh": "将启用的用户记忆与纯文本 Skill 整理为模型上下文，并明确权限边界。",
+          "imports": ["@plingjs/agent"],
+          "signatures": { "core": "renderAgentPreferencesContext(preferences: AgentPreferences, context?: AgentPreferencesMatchContext): string" },
+          "support": { "vue3": "core", "react": "core", "vue2": "core", "vanilla": "core" },
+          "symbols": [{ "package": "@plingjs/agent", "name": "renderAgentPreferencesContext" }],
+          "ref": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "explicitMemoryRequest",
+          "anchor": "explicitmemoryrequest-function",
+          "name": "explicitMemoryRequest",
+          "kind": "function",
+          "summary": "Recognizes only an explicit remember request and flags likely credentials or contact data.",
+          "summaryZh": "只识别明确的记忆请求，并标记可能的凭据或联系方式。",
+          "imports": ["@plingjs/agent"],
+          "signatures": { "core": "explicitMemoryRequest(text: string): ExplicitMemoryRequest | null" },
+          "support": { "vue3": "core", "react": "core", "vue2": "core", "vanilla": "core" },
+          "symbols": [{ "package": "@plingjs/agent", "name": "explicitMemoryRequest" }],
+          "ref": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "rememberExplicitRequest",
+          "anchor": "rememberexplicitrequest",
+          "name": "rememberExplicitRequest",
+          "kind": "function",
+          "summary": "Adds a safe explicit memory request only when local memory and auto-capture are enabled.",
+          "summaryZh": "仅在本机记忆与自动保存均开启时，加入安全的明确记忆请求。",
+          "imports": ["@plingjs/agent"],
+          "signatures": { "core": "rememberExplicitRequest(preferences: AgentPreferences, request: ExplicitMemoryRequest): AgentPreferences" },
+          "support": { "vue3": "core", "react": "core", "vue2": "core", "vanilla": "core" },
+          "symbols": [{ "package": "@plingjs/agent", "name": "rememberExplicitRequest" }],
+          "ref": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "AgentClock",
+          "anchor": "agentclock",
+          "name": "AgentClock",
+          "kind": "type",
+          "summary": "Live time and timezone context included with every model request. It does not replace business-service validation.",
+          "summaryZh": "每次模型请求附带的实时时间及时区上下文，不替代业务服务校验。",
+          "imports": [
+            "@plingjs/agent"
+          ],
+          "signatures": {
+            "core": "interface AgentClock {\n  now?: () => Date;\n  viewerTimeZone?: string | (() => string);\n  businessTimeZone?: string | (() => string);\n}"
+          },
+          "support": {
+            "vue3": "core",
+            "react": "core",
+            "vue2": "core",
+            "vanilla": "core"
+          },
+          "symbols": [
+            {
+              "package": "@plingjs/agent",
+              "name": "AgentClock"
+            }
+          ],
+          "ref": "/reference/agent-runtime-sessions-context-limits"
+        },
+        {
+          "id": "ContextOptions",
+          "anchor": "contextoptions",
+          "name": "ContextOptions",
+          "kind": "type",
+          "summary": "Bounds the page context sent to the model and optionally provides a per-request clock.",
+          "summaryZh": "设置发给模型的页面上下文范围，也可配置每轮请求使用的时钟。",
+          "imports": [
+            "@plingjs/agent"
+          ],
+          "signatures": {
+            "core": "interface ContextOptions {\n  maxActions?: number;\n  maxRecords?: number;\n  includeState?: boolean;\n  maxIdsInHint?: number;\n  maxUnavailable?: number;\n  maxStateChars?: number;\n  maxRecordChars?: number;\n  maxScopes?: number;\n  maxFeedback?: number;\n  maxFeedbackChars?: number;\n  maxPageChars?: number;\n  clock?: AgentClock;\n}"
+          },
+          "support": {
+            "vue3": "core",
+            "react": "core",
+            "vue2": "core",
+            "vanilla": "core"
+          },
+          "symbols": [
+            {
+              "package": "@plingjs/agent",
+              "name": "ContextOptions"
             }
           ],
           "ref": "/reference/agent-runtime-sessions-context-limits"
@@ -2077,24 +2314,26 @@
           "anchor": "inspectcoverage",
           "name": "inspectCoverage",
           "kind": "method",
-          "summary": "Scans the mounted page for interactive controls that have no declaration. It reports; it never registers an action.",
-          "summaryZh": "扫描已挂载页面中尚未声明的交互控件。它只报告，不注册动作。",
+          "summary": "Classifies recognized native and ARIA controls as declared, derived, grouped, locate-only, or missing. It never registers actions and cannot detect arbitrary non-semantic event handlers.",
+          "summaryZh": "把识别到的原生控件和 ARIA 控件分为直接声明、派生、祖先分组、只定位或缺失。它只报告、不注册动作，也无法发现任意非语义事件处理器。",
           "imports": [
             "@plingjs/vue",
             "@plingjs/react",
             "@plingjs/vanilla",
-            "@plingjs/dom"
+            "@plingjs/dom",
+            "@plingjs/vue2"
           ],
           "signatures": {
             "vue3": "pling.inspectCoverage(): CoverageReport",
             "react": "pling.inspectCoverage(root?: Element | null): CoverageReport",
             "vanilla": "pling.inspectCoverage(root?: Element | null): CoverageReport",
+            "vue2": "pling.inspectCoverage(root?: Element | null): CoverageReport",
             "core": "inspectCoverage(root: Element | null): CoverageReport"
           },
           "support": {
             "vue3": "native",
             "react": "native",
-            "vue2": "none",
+            "vue2": "native",
             "vanilla": "native"
           },
           "symbols": [
@@ -2115,8 +2354,8 @@
       "id": "tasks",
       "title": "Guided tasks",
       "titleZh": "引导任务",
-      "summary": "Tasks that collect user decisions, call existing actions in a fixed order, and render one shared run snapshot. The catalog decides which tasks are available in the current context; the guide decides how the active task is explained without duplicating execution or permissions.",
-      "summaryZh": "收集用户决策、按固定顺序调用已有动作，并用同一份运行快照渲染的任务层。任务目录判断当前上下文可用的任务，引导定义决定如何向用户解释当前任务；两者都不复制执行或权限逻辑。",
+      "summary": "Goals and advanced tasks. A goal declares an outcome, boundaries and success criteria; fields and execution stay on the real page. Advanced tasks add field schemas, lookups and fixed steps only when page actions cannot express the requirement.",
+      "summaryZh": "目标与进阶任务。目标只声明结果、边界和成功条件，字段与执行都留在真实页面。只有页面动作无法表达需求时，进阶任务才增加字段 schema、查找和固定步骤。",
       "entries": [
         {
           "id": "createTaskController",
@@ -2177,13 +2416,13 @@
           "anchor": "taskcatalog",
           "name": "TaskCatalog",
           "kind": "interface",
-          "summary": "The current page's task directory: register definitions, query what is available now, activate at most one guide, forward guide commands, and notify renderers.",
-          "summaryZh": "当前页面的任务目录：登记定义、查询此刻可用的任务、至多激活一个引导、转发引导命令，并通知渲染方。",
+          "summary": "The current page's task catalog: register goals or advanced tasks, query what is available now, activate at most one guide, complete a goal, forward guide commands, and notify renderers.",
+          "summaryZh": "当前页面的任务目录：登记目标或进阶任务、查询此刻可用的任务、至多激活一个引导、完成目标、转发引导命令，并通知渲染方。",
           "imports": [
             "@plingjs/agent"
           ],
           "signatures": {
-            "core": "interface TaskCatalog {\n  readonly actionId: string;\n  readonly updateActionId: string;\n  define(registration: GuidedTaskRegistration): () => void;\n  get(id: string): GuidedTaskRegistration | undefined;\n  list(): readonly GuidedTaskRegistration[];\n  available(): readonly GuidedTaskRegistration[];\n  active(): ActiveGuidedTask | null;\n  activate(id: string, options?: GuidedTaskActivationOptions): ActiveGuidedTask;\n  deactivate(): void;\n  command(command: TaskGuideCommand): boolean;\n  views(): readonly GuidedTaskView[];\n  refresh(): void;\n  subscribe(listener: () => void): () => void;\n  destroy(): void;\n}"
+            "core": "interface TaskCatalog {\n  readonly actionId: string;\n  readonly updateActionId: string;\n  readonly focusActionId: string;\n  readonly reviewActionId: string;\n  readonly proposeSaveActionId: string;\n  readonly cancelActionId: string;\n  readonly completeActionId: string;\n  goal(input: TaskGoalInput): () => void;\n  define(registration: GuidedTaskRegistration): () => void;\n  get(id: string): GuidedTaskRegistration | undefined;\n  list(): readonly GuidedTaskRegistration[];\n  available(): readonly GuidedTaskRegistration[];\n  active(): ActiveGuidedTask | null;\n  activate(id: string, options?: GuidedTaskActivationOptions): ActiveGuidedTask;\n  deactivate(): void;\n  command(command: TaskGuideCommand): boolean;\n  complete(): boolean;\n  views(): readonly GuidedTaskView[];\n  refresh(): void;\n  subscribe(listener: () => void): () => void;\n  destroy(): void;\n}"
           },
           "support": {
             "vue3": "core",
@@ -2195,6 +2434,33 @@
             {
               "package": "@plingjs/agent",
               "name": "TaskCatalog"
+            }
+          ],
+          "ref": "/reference/guided-task-api"
+        },
+        {
+          "id": "TaskGoalInput",
+          "anchor": "taskgoalinput",
+          "name": "TaskGoalInput",
+          "kind": "interface",
+          "summary": "The minimal task declaration: id, title, outcome, boundaries, success criteria, examples and optional route/scope continuity. It has no fields, steps, controller or business callbacks.",
+          "summaryZh": "最小任务声明：id、标题、结果、边界、成功条件、示例，以及可选的路由/作用域连续性。它没有字段、步骤、控制器或业务回调。",
+          "imports": [
+            "@plingjs/agent"
+          ],
+          "signatures": {
+            "core": "interface TaskGoalInput {\n  id: string;\n  title: string;\n  goal: string;\n  description?: string;\n  constraints?: readonly string[];\n  successCriteria?: readonly string[];\n  examples?: readonly string[];\n  risk?: Kind;\n  route?: GuidedTaskRoute;\n  scope?: string | readonly string[];\n  keepActive?: boolean;\n  labels?: TaskGuideLabels;\n  cancelLabel?: string;\n  stepSubtitle?: string;\n}"
+          },
+          "support": {
+            "vue3": "core",
+            "react": "core",
+            "vue2": "core",
+            "vanilla": "core"
+          },
+          "symbols": [
+            {
+              "package": "@plingjs/agent",
+              "name": "TaskGoalInput"
             }
           ],
           "ref": "/reference/guided-task-api"
@@ -2264,7 +2530,7 @@
             "@plingjs/agent"
           ],
           "signatures": {
-            "core": "interface ActiveGuidedTask {\n  id: string;\n  definition: TaskDefinition;\n  guide?: TaskGuideDefinition;\n  controller?: TaskController;\n  state: TaskGuideState;\n  startedBy: \"page\" | \"agent\";\n}"
+            "core": "interface ActiveGuidedTask {\n  id: string;\n  definition: TaskDefinition;\n  guide?: TaskGuideDefinition;\n  controller?: TaskController;\n  state: TaskGuideState;\n  startedBy: \"page\" | \"agent\";\n  goal?: boolean;\n}"
           },
           "support": {
             "vue3": "core",

@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { useData } from "vitepress";
 import { DEMO_EXAMPLES } from "virtual:pling-demo-data";
+import { useDemoOrigin } from "../demo-origin";
 
 interface DemoCopy {
   eyebrow: string;
@@ -17,10 +18,17 @@ interface FlagshipCard extends DemoCopy {
 }
 
 const { lang } = useData();
+const demoOrigin = useDemoOrigin();
 const isZh = computed(() => lang.value.startsWith("zh"));
 const localePrefix = computed(() => (isZh.value ? "/zh" : ""));
-const props = withDefaults(defineProps<{ group?: "flagship" | "tasks" | "recipes" | "compatibility" }>(), { group: "flagship" });
+const props = withDefaults(defineProps<{ group?: "flagship" | "tasks" | "recipes" | "compatibility" | "preferences" }>(), { group: "flagship" });
 const COMPATIBILITY_IDS = new Set(["react16-legacy-todo"]);
+const PREFERENCE_IDS = new Set([
+  "assistant-memory-skills-vue3",
+  "assistant-memory-skills-react16",
+  "assistant-memory-skills-vanilla",
+  "assistant-memory-skills-vue2",
+]);
 const GUIDED_TASK_IDS = new Set(["course-workspace", "course-workspace-vue3", "course-workspace-react", "course-workspace-react16", "course-workspace-vue2"]);
 const TASK_ORDER = ["course-workspace", "course-workspace-vue3", "course-workspace-react", "course-workspace-react16", "course-workspace-vue2"];
 
@@ -71,6 +79,18 @@ const COPY: Record<string, { en: DemoCopy; zh: DemoCopy }> = {
       eyebrow: "案例06 · 引导式任务",
       title: "案例06：引导任务创建课程",
       summary: "一个真实页面只做一件事：一句话填写可推断的字段，助手只追问真正的缺口；长推荐保持单行预览，保存后回读课程列表。",
+    },
+  },
+  "bingcao-merchant-workflows-vue3": {
+    en: {
+      eyebrow: "Merchant workflows",
+      title: "Example 08: A merchant workspace with visible outcomes",
+      summary: "Compare a simulated studio admin with and without Pling: student lookup, course changes, schedule previews, and visible control highlighting.",
+    },
+    zh: {
+      eyebrow: "商家业务流程",
+      title: "案例08：冰草商家工作台",
+      summary: "对比接入前后的模拟商家后台：查询学员、创建课程、预览排课，并定位页面控件。",
     },
   },
   "course-workspace-react": {
@@ -126,13 +146,12 @@ function hrefFor(example: (typeof DEMO_EXAMPLES)[number]): string {
 }
 
 function liveHrefFor(example: (typeof DEMO_EXAMPLES)[number]): string {
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://plingjs.dev";
-  const url = new URL(example.url, origin);
+  const url = new URL(example.url, demoOrigin.value);
   if (example.liveQuery) {
     for (const [key, value] of new URLSearchParams(example.liveQuery)) url.searchParams.set(key, value);
   }
   if (isZh.value) url.searchParams.set("lang", "zh");
-  return url.pathname + url.search;
+  return url.toString();
 }
 
 const cards = computed<FlagshipCard[]>(() => {
@@ -148,7 +167,7 @@ const cards = computed<FlagshipCard[]>(() => {
       detailHref: hrefFor(example),
     };
   });
-  const ordered = ["quickstart", "orders", "vue3-spa-routing", "multi-page-continuity", "external-agent-surface", "course-workspace-vue3"];
+  const ordered = ["quickstart", "orders", "vue3-spa-routing", "multi-page-continuity", "external-agent-surface", "course-workspace-vue3", "course-create-directives-vue3", "bingcao-merchant-workflows-vue3"];
   if (props.group === "recipes") {
     return all
       .filter((card) => card.id.startsWith("recipe-"))
@@ -161,6 +180,9 @@ const cards = computed<FlagshipCard[]>(() => {
   if (props.group === "compatibility") {
     return all.filter((card) => COMPATIBILITY_IDS.has(card.id));
   }
+  if (props.group === "preferences") {
+    return all.filter((card) => PREFERENCE_IDS.has(card.id));
+  }
   if (props.group === "tasks") {
     return TASK_ORDER
       .map((id) => all.find((card) => card.id === id))
@@ -169,7 +191,7 @@ const cards = computed<FlagshipCard[]>(() => {
   return ordered
     .map((id) => all.find((card) => card.id === id))
     .filter((card): card is FlagshipCard => Boolean(card))
-    .concat(all.filter((card) => !ordered.includes(card.id) && !card.id.startsWith("recipe-") && !COMPATIBILITY_IDS.has(card.id) && !GUIDED_TASK_IDS.has(card.id)));
+    .concat(all.filter((card) => !ordered.includes(card.id) && !card.id.startsWith("recipe-") && !COMPATIBILITY_IDS.has(card.id) && !PREFERENCE_IDS.has(card.id) && !GUIDED_TASK_IDS.has(card.id)));
 });
 </script>
 

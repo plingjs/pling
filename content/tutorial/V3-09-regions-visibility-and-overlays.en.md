@@ -103,11 +103,11 @@ The tree is not inferred from visual styling. It is the structure the applicatio
   - toolbar "View controls" (view_controls): ...
 ```
 
-Actions inherit the path of the region in which they are declared. The add action is therefore labelled with `region:Tasks / Task composer`; an edit or delete action is labelled with `region:Tasks / Task list`; a filter action is labelled with `region:Tasks / View controls`.
+Actions inherit the path of the region in which they are declared. The add action is therefore labelled with `region:Tasks / Task composer`; an edit or delete action is labelled with `region:Tasks / Task list`; a filter action is labelled with `region:Tasks / View controls`. In the fixture, the search box is a sibling of the list and has no separate region, so its action inherits `Tasks`. Wrap it in a declared toolbar region if it should be grouped with the filters.
 
 This path is useful even when descriptions are similar. It gives the model a stable way to choose between operations without inspecting CSS or guessing from element order.
 
-`role` is a structural hint. The supported values are `page`, `header`, `nav`, `main`, `aside`, `section`, `form`, `dialog`, `toolbar`, `list`, and `footer`. A role affects the page description and reading order; it does not expose controls, grant access, or validate an operation. A button inside a `form` region is not authorized merely because its region says `form`.
+`role` is a structural hint. The supported values are `page`, `header`, `nav`, `main`, `aside`, `section`, `form`, `dialog`, `toolbar`, `list`, and `footer`. It labels the kind of region in the page tree. The adapter-reported DOM position determines reading order (declaration order is the fallback); parent relationships determine nesting. A role does not expose controls, grant access, or validate an operation. A button inside a `form` region is not authorized merely because its region says `form`.
 
 Child regions normally inherit their parent from the DOM. The snapshot resolves that relationship after mount, so a child may be registered before its parent without producing a broken tree. When a component is rendered through a portal, a teleport, or a fixed overlay outside its logical ancestor, the DOM relationship is no longer enough. The next section handles that case explicitly.
 
@@ -201,7 +201,7 @@ An overlay may cover the page visually while leaving its controls reachable by k
 
 `inert` is the primary interaction boundary. In a supporting browser, content inside an inert subtree cannot be focused, clicked, or reached through sequential keyboard navigation. `aria-hidden="true"` keeps the same background out of the accessibility tree. The two attributes are complementary here; neither is a substitute for the other.
 
-The framework reads these states before reporting an element-bound action as usable. It also recognises native `disabled`, `hidden`, `display: none`, and `visibility: hidden` states, and performs geometry checks for clipping and actual obstruction in a browser. The exact combination depends on the page. The important rule is that hiding a control is not implemented by deleting its declaration.
+The framework reads these states before reporting an element-bound action as usable. It also recognises native `disabled`, `hidden`, `display: none`, and `visibility: hidden` states. Visibility checks use the element's intersection with its region and the viewport; when browser geometry is available, the cover check tests what receives a hit at the target's center point. This is a practical guard for common overlays, not a guarantee about every pixel of a partially covered or unusually layered control. The important rule is that hiding a control is not implemented by deleting its declaration.
 
 With the editor open, the model sees the dialog actions in the available list. The background actions move to a separate section:
 

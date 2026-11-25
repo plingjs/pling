@@ -29,9 +29,28 @@ Vue 2.7 也能提供与 Vue 3、React 和原生 JS 相同的引导任务，而�
 
 ## 任务定义：目标、约束与工作记忆
 
-`TaskDefinition` 描述“要完成什么”，而不是“下一句该问什么”。课程任务的字段表既给模型看，也给页面推导当前缺口：
+`TaskDefinition` 描述“要完成什么”，而不是“下一句该问什么”。课程任务的字段表既给模型看，也给页面推导当前缺口。`lookup` 提供搜索函数，`searchAction` 指定动作名；字段本身不会注册动作，共享运行时会调用 `registerTaskLookupActions`：
 
 ```ts
+const cardChoices = [
+  { value: "月卡", label: "月卡" },
+  { value: "私教 10 次卡", label: "私教 10 次卡" },
+  { value: "单次体验卡", label: "单次体验卡" },
+];
+
+const teacherField: TaskField = {
+  name: "teacherId",
+  label: "授课老师",
+  type: "lookup",
+  searchAction: "search_teachers",
+  lookup: (query) => service.teachers
+    .filter((teacher) => teacher.name.toLowerCase().includes(query.trim().toLowerCase()))
+    .map((teacher) => ({ value: teacher.id, label: teacher.name, description: teacher.subject })),
+  validate: (value) => service.teachers.some((teacher) => teacher.id === value)
+    ? null
+    : "请从搜索结果中选择老师。",
+};
+
 const courseTask: TaskDefinition = {
   id: "course.create",
   title: "创建课程",
@@ -44,13 +63,34 @@ const courseTask: TaskDefinition = {
   successCriteria: ["新课程出现在课程库第一位", "写入后重新读取课程列表验证成功"],
   fields: [
     { name: "name", label: "课程名称", minLength: 1, maxLength: 40 },
-    { name: "teacherId", label: "授课老师", type: "lookup", searchAction: "search_teachers" },
+    teacherField,
     { name: "cards", label: "可用卡片", type: "select", values: cardChoices },
     { name: "cover", label: "课程封面", type: "boolean", agentWritable: false },
+    { name: "difficulty", label: "难度", type: "number", optional: true, min: 1, max: 5 },
+    { name: "price", label: "价格", type: "text", optional: true, pattern: "^\\d+(?:\\.\\d+)?$" },
+    { name: "deduct", label: "扣卡次数", type: "text", optional: true, pattern: "^[1-9]\\d*$" },
+    { name: "intro", label: "课程介绍", type: "textarea", optional: true, maxLength: 200 },
+    { name: "note", label: "约课须知", type: "textarea", optional: true, maxLength: 200 },
   ],
-  steps: [{ id: "course.save", label: "写入课程库并回读", action: "create_course", args: (values) => values }],
+  steps: [{
+    id: "course.save",
+    label: "写入课程库并回读",
+    action: "create_course",
+    args: (values) => ({
+      name: values.name,
+      teacherId: values.teacherId,
+      cards: values.cards,
+      difficulty: values.difficulty ?? 3,
+      price: values.price || "200",
+      deduct: values.deduct || "1",
+      intro: values.intro,
+      note: values.note,
+    }),
+  }],
 };
 ```
+
+课程封面仍由页面上传，模型不能写入。保存动作只接收业务字段；示例在难度、价格和扣卡次数为空时分别使用 `3`、`200` 和 `1`。实际项目应替换成自己的默认值。
 
 `steps` 只描述一次确定性业务写入，不代表对话脚本。先收集哪个字段、什么时候追问、什么时候回答用户，由模型根据任务工作记忆决定。
 

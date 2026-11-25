@@ -1,9 +1,8 @@
-# Pling 框架教程 · 以 Todo 为例
+# Pling 综合教程（迁移期）· 以 Todo 为例
 
-> **这份文档是仓库内的完整教程**：讲**怎么用**（重点），以及用得对所需要知道的**原理**（够用就好）。
-> 对外发布以 `website/` 为唯一真相；本文与公开站同步维护，章节结构可按仓库内的完整能力面展开。
+> 这是一份按 Vue 3 + Todo 组织的迁移期综合指南。新的公开教程正文以 `content/tutorial/` 为源、由 `website/` 发布；这里暂时保留较完整的交叉主题说明，不再作为公开文档的唯一真相。
 > 所有例子都来自同一个可运行的业务：**完整版 Todo**（`cases/017-vue-todo-records`，纯 Vue + 本地 state）。
-> 框架每加一个能力，就在第 3–10 章补一节、并在第 13 章的能力对照表里记一笔 —— 见文末「更新规则」。
+> 框架 API 发生变化时，在迁移完成前仍需核对本文的相关说明；迁移完成后应退役本文，避免维护两份公开教程。
 
 **怎么读**：
 - 第一次接触：按顺序读 1 → 2 → 3，然后跑起来（第 2.1 节有命令）。
@@ -75,13 +74,13 @@ createApp(App).use(pling.plugin).mount("#app");   // 装到应用上
 
 ```bash
 # 任何 OpenAI 兼容的 /chat/completions 服务都能用
-VITE_AGENT_BASE_URL=https://api.deepseek.com/v1
-VITE_AGENT_MODEL=deepseek-chat
-VITE_AGENT_API_KEY=sk-…          # 只放这里，不要写进 .ts
+VITE_AGENT_BASE_URL=https://api.example.com/v1
+VITE_AGENT_MODEL=chat-model
+VITE_AGENT_API_KEY=replace-with-a-development-key
 ```
 
 不填也能起来，但面板会**直接告诉你缺什么**（`runtime.readiness.hint`），而不是丢一个看不懂的 401。
-开发期被 CORS 拦下就加一层 dev server 代理（`VITE_AGENT_PROXY_TARGET`，见 `.env.example`）。
+`VITE_` 前缀表示这些值会进入浏览器构建产物，密钥仅可用于本地开发；不要把生产凭证写进 `.env.local` 后打包发布。Vite 开发代理（`VITE_AGENT_PROXY_TARGET`）只能解决 CORS，不会隐藏或注入上游密钥。生产环境应通过服务端网关持有模型凭证。
 
 ### 2.3 给第一个按钮写声明
 
@@ -100,6 +99,7 @@ VITE_AGENT_API_KEY=sk-…          # 只放这里，不要写进 .ts
 | --- | --- | --- |
 | 右下角浮窗 | **对话** 页签 | 问答入口（`<AgentDock>` 的默认页签） |
 | 浮窗 → **运行** 顶部 | 模型名 / 上下文水位（`上下文 320 / 8192（5734 起压缩）`） | 诊断读数；悬停能看到完整的限额说明。对话页不占空间 |
+| 浮窗 → **个人设置** | 记忆开关、用户自写的长期信息与自定义 Skill | 本机 `localStorage`；只有启用项会进入模型上下文 |
 | 浮窗 | **运行** 页签 | 框架从**会话事件流**读出来的每步结果（成功 / 失败 / 被拦截） |
 | 业务侧 | `@event` 回调 | 你自己的审计 / 上报（要落库就接这里） |
 | 调试用 | `<AgentPanel />` 或 `<DemoConsole />` | 把「模型此刻看到的快照」渲染成人能看的东西（**上线时删掉**） |
@@ -858,7 +858,7 @@ agent 根本做不了；人点「批准」也不代表验证码已经输入。�
 - 聊天窗显示「第 N / M 步」，当前步骤高亮、前序步骤划线；
 - 「上一步 / 下一步」只切换讲解位置，不会执行业务动作；最后一步才出现「我已完成」；
 - `highlight` 先找 `v-guide-target`，再找同名动作；省略时圈发起接力的元素；
-- `v-guide-target` **只负责被高亮**：不产生动作、不进快照、不扩大模型权限；
+- `v-guide-target` 把控件加入只定位目标清单：模型可用 `pling_locate` 指出位置，但不能执行控件；
 - 每步仍不做局部验收，完成时统一用 `handoff.expect` 判断，失败一律 fail-closed。
 
 注意：这里的 `handoff.steps` 是**给人看的步骤**；§3.10 的 `v-tool.steps` 是**给 agent
@@ -1095,10 +1095,10 @@ createPling({ presence: { effect: "spotlight" } }); // 压暗其余部分
 <input v-model="captcha" v-guide-target="'export_captcha'" />
 ```
 
-`v-guide-target` 只负责被圈出来：不产生动作、不进快照、不暴露输入值，也不扩大 agent 权限。
+`v-guide-target` 会把目标的 id、名称和用途放进只定位清单，供模型选择 `pling_locate`。它不会创建可执行动作，也不会暴露输入值。
 它解决的正是「人必须看见，但 agent 不该操作」的元素 —— 验证码框、上传区提示、只读核对项。
 
-它不挡操作、不进快照、不参与层叠判定（`data-pling-ui` + `pointer-events: none`），
+高亮层不挡操作，也不会进入页面快照（`data-pling-ui` + `pointer-events: none`），
 `prefers-reduced-motion` 下只留静态轮廓。
 
 要更花的画法（箭头 / 星星 / 文字气泡），用 `render(el, state)` 返回自己的节点：
@@ -2431,8 +2431,9 @@ useAgentStoreState("orders", orderStore, (s) => ({
 
 | prop | 作用 |
 | --- | --- |
-| `title` / `placeholder` / `emptyHint` | 文案 |
-| `quick` | 推荐指令，面板上变成按钮（点一下 = 把这句发出去；发送后仍常驻，执行期间禁用） |
+| `title` / `placeholder` / `greeting` | 文案；`greeting` 是空会话欢迎语，旧属性 `emptyHint` 仍兼容但已弃用 |
+| `quick` | 推荐操作；支持短标题、完整提示词和说明，空会话最多展示 3 项，完整列表可从页面操作菜单打开 |
+| `showActivity` | 是否显示「运行」页签；设为 `false` 只隐藏入口，不停用事件与审计回调 |
 | `defaultOpen` | 初始是否展开 |
 | `config` | 覆盖模型配置（只写想改的字段） |
 | `llm` | 注入模型实现（测试的脚本模型 / 走自己薄 Node 层的实现） |
@@ -2448,18 +2449,33 @@ useAgentStoreState("orders", orderStore, (s) => ({
 事件：`@event`（每条会话事件：`user` / `assistant` / `tool_call` / `tool_result` / `blocked` / `handoff` / `notice` / `final` / `cancelled` / `error`）、
 `@open`（展开收起）。组件还 `defineExpose({ runtime, send })`，业务要主动发一句话时用得上。
 
-**浮窗里有两个页签，分工要先说清**：
+**浮窗里有三个页签，分工要先说清**：
 
 | 页签 | 给谁看 | 放什么 |
 | --- | --- | --- |
 | 对话（默认） | 用户 | 人话；执行期间只有一个「正在执行…」的指示，**不出现** `composer_text{"text":…}` / `ok` 这种动作流水 |
 | 运行 | 排查 / 验收 | **一步一条**：动作 id、开发者写的 `desc`、模型填的**参数**、结果（成功 / 失败 / 已拦截）、保真度与告警 |
+| 个人设置 | 用户 | 浏览器本机记忆与自定义 Skill；用户可以查看、编辑、启停和删除 |
 
 为什么这么分：流水对用户是噪音（他要知道的是「在动 / 做完了 / 失败了」），
 但对排查是**唯一可信的来源**（「它到底填了什么、为什么没生效」）。
 所以流水不删，只是换了地方 —— 两个页签看的是同一份事件流。
 
 「运行」是一个连续容器，不再拆成互相替换的子页面。模型连接由顶部的模型名徽标展开，诊断信息由执行记录标题旁的文字入口展开；打开设置或诊断只改变各区域的展开状态，执行记录始终留在原处。
+
+「个人设置」里的**记忆默认关闭**。开启后，用户可以手动维护长期偏好；默认开启的「自动保存明确提出的记忆请求」只处理“记住……”这类明确指令，普通聊天不会被推断、归档或保存。输入修改会自动保存，清空立即生效并提供短暂撤销。自定义 Skill 是用户编写的纯文本指导：新建项默认按当前请求和安全页面标签匹配，每轮最多选 3 条，也可设置为始终使用。旧版保存的 Skill 为兼容起见仍按全局规则生效。启用的记忆与匹配到的 Skill 会在每轮模型请求前加入上下文，但不会改变页面动作、权限和确认闸门。首次使用前会探测 `localStorage` 读写能力；不支持时设置页会说明并停用编辑。内容只在当前浏览器、当前站点，不会跨设备同步；页面脚本和浏览器扩展可能读取它，不应存密码、API key 或敏感信息。
+
+多账号共用同一站点时，用账户标识隔离存储键：
+
+```ts
+createPling({
+  agent: {
+    profileStorageKey: `pling:assistant-preferences:${account.id}`,
+  },
+});
+```
+
+默认键为 `pling:assistant-preferences:v1`。记忆上限 2000 字符；最多 8 个 Skill，每个名称上限 80 字符、说明上限 2000 字符。Skill 匹配只读取用户当前请求、页面标题与路径、活动区域、动作说明和任务标题，不读取整份 store 或业务记录。编辑保存不会重置当前会话。
 
 面板高度是**写死的**（`height: min(600px, calc(100vh - 120px))`）：两个页签共用同一块地方，
 切页签时不会缩一下（那看着像页面高度突然变了）。浮窗整体 `position: fixed` 也是这个原因，
@@ -2717,6 +2733,21 @@ const pling = createPling({
 
 ## 9. 节奏、观测、限额
 
+相对日期需要一份实时的时区上下文。每次模型请求都会收到当前时刻、用户本地时间和业务本地时间；默认使用运行环境的时钟与时区，在浏览器中通常就是访问者设备的时区。服务端应从可信用户资料传入用户时区，业务日期则使用门店或账户配置的时区：
+
+```ts
+createPling({
+  agent: {
+    clock: {
+      viewerTimeZone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+      businessTimeZone: "Asia/Shanghai",
+    },
+  },
+});
+```
+
+`now`、`viewerTimeZone` 和 `businessTimeZone` 可传函数，Pling 会在每次模型请求前重新读取。无效时钟或时区会阻止模型请求，避免悄悄按错误日期继续。时间只帮助模型理解“下周二”等说法；写入时仍由业务服务用可信时钟和时区计算并校验。完整字段见 API 参考中的 `AgentClock`。
+
 ### 9.1 让动作看起来像人做的：`minActionIntervalMs`
 
 **同一批**动作（一次模型响应里的多个调用，例如「填内容 → 点提交」）之间的最小间隔（毫秒）。
@@ -2868,7 +2899,7 @@ const gateway = createPlingGateway({
     baseUrl: process.env.PLING_UPSTREAM_BASE_URL!,
     apiKey: process.env.PLING_UPSTREAM_API_KEY!,
   },
-  model: "deepseek-chat",
+  model: "chat-model",
   authorize: async ({ headers }) => {
     const user = await verifySession(headers.get("cookie"));
     return user ? { ok: true, user } : false;
@@ -2884,7 +2915,7 @@ createServer(toNodeHandler(gateway)).listen(5192);
 
 ```ts
 createPling({
-  agent: { config: { baseUrl: "/api/llm/v1", model: "deepseek-chat", apiKey: "" } },
+  agent: { config: { baseUrl: "/api/llm/v1", model: "chat-model", apiKey: "" } },
 });
 ```
 
@@ -3135,6 +3166,7 @@ v-scope / useAgentState      （裁剪 + 有界序列化）        （动作 →
    `low` 的动作执行后会带一句「仅 DOM 模拟，效果未验证」，并且快照里就标着 `fidelity:low` ——
    模型会谨慎对待，人类也知道哪里该补 `run`。
 5. **聊天格式化只影响展示**。助手说明与最终回复通过 Markdown 渲染，用户输入与错误仍是纯文本；原始 HTML 关闭，避免把模型文本当作可执行页面代码。Markdown 不会改写会话事件或模型上下文。
+6. **个人偏好不是页面能力**。用户记忆与 Skill 在每次请求前动态追加到系统上下文；它们不能创建动作、绕过确认或覆盖框架规则。用户只需编辑想长期保留的内容，聊天记录本身不会被悄悄写入 `localStorage`。
 
 错误码（写钩子 / 看审计 / 排查失败时用得上）：
 
@@ -3219,6 +3251,7 @@ v-scope / useAgentState      （裁剪 + 有界序列化）        （动作 →
 | 状态暴露 `useAgentState` / `useAgentStoreState` | §6 | `cases/010-vue-order-admin-state` / `cases/039-vue-store-state` | `docs/STATE-01.md` |
 | **Pinia / Vuex 状态视图**（字段白名单；Pinia 读 store、Vuex 读 state → getters；selector 逃生口；字段错误接入期即报；返回注销函数） | §6.1 | `cases/039-vue-store-state` | `website/vue/state-exposure.md`、`website/reference/core-declarations-actions-records-regions-state.md` |
 | 一个标签接完 `<AgentDock>` + 配置分层 | §7.1、§9.4 | `cases/014-vue-todo-dock` | `docs/AGENT-01.md` |
+| **用户记忆与自定义 Skill**（个人设置页签；检查 `localStorage` 可读写；记忆默认关闭，明确“记住”请求可自动保存；输入自动保存、清空可撤销；Skill 按请求与安全页面标签匹配，每轮最多 3 条，也可全局启用；不改变权限；`profileStorageKey` 可按账户隔离） | §7.1 | Vue / React / Vanilla / Vue 2 共享面板实现 | `content/tutorial/REF-02-agent-runtime-sessions-context-limits.zh.md` |
 | **界面语言与主题 `@plingjs/ui`**（默认英文；Vue / React / Vanilla 共用；运行时 `setLocale` / `setTheme`；`auto` 跟随系统；`--pling-*` token；`classNames` 样式挂钩；业务文案不被翻译；模型侧脚手架固定英文；中文界面在系统提示末尾追加中文回答约束，下一条消息生效） | §7.4 | `cases/071-vue-english-ui`、`cases/074-cross-adapter-ui-theme` | `website/operations/theme-locale-and-accessibility.md`、`website/reference/ui-messages-theme-locale.md` |
 | **内联会话与智能动作入口**（`<AgentInline>` 参与页面布局；`v-task` / `pling.ask()` 只做人→agent 的任务入口、不进工具清单；多个入口共享一段历史；无 surface 显式失败） | §7.1.1 | `cases/072-vue-inline-smart-actions` | `website/operations/add-the-assistant-ui.md`、`website/reference/vue-3-adapter.md` |
 | **侧边栏外壳**（`<AgentDock layout="sidebar" side="left \| right">`；右下水平入口 / 可切换旧版中线标签；`launcherLabel` 自定义文案；复用同一个 `AgentInline` runtime；收起保留历史；不自动 push 页面；≤720px 退化浮层；CSS 变量调宽） | §7.1、§7.1.1 | `cases/073-vue-agent-sidebar` | `website/operations/add-the-assistant-ui.md`、`website/reference/vue-3-adapter.md` |
@@ -3247,11 +3280,11 @@ v-scope / useAgentState      （裁剪 + 有界序列化）        （动作 →
 | **页面身份 `page`**（自动读路径 / 标题 / 路由名 / 参数；Vue Router 零配置自动探测；query 白名单；路由变化进 `changed`；跨页先确认导航结果） | §3.16、§11 | `cases/029-vue-route-identity` / `cases/030-vue-router-zero-config` | `docs/PERCEPTION-01.md` §28 |
 | **薄 Node 网关 `@plingjs/server`**（服务端密钥 / 鉴权钩子 / 上游固定 / 审计 / 限额 / SSE 透传；不搬循环） | §10.1 | `cases/031-vue-node-gateway` | `website/operations/connect-a-model-gateway.md` |
 | **两层有界重试 + 观测**（网关与浏览器同名预算；429 / 5xx / 网络与响应头超时可重试；`retryExhausted` 阻止预算相乘；telemetry 记录重试次数、耗尽与失败原因） | §9.2、§9.3、§10.1 | `cases/031-vue-node-gateway` | `website/operations/connect-a-model-gateway.md`、`docs/ROADMAP.md` |
-| **交互声明覆盖率诊断**（Vite dev 首次挂载自动提示；`pling.inspectCoverage()` + `<AgentPanel>` 查明细；只读扫描直接声明 / L1 派生 / 容器级关联 / 未声明控件，不注册动作） | §7.3 | `cases/032-vue-coverage` | `website/operations/test-and-debug-capabilities.md`、`website/reference/core-declarations-actions-records-regions-state.md` |
+| **交互声明覆盖率诊断**（Vite dev 首次挂载自动提示；`pling.inspectCoverage()` + `<AgentPanel>` 查明细；只读扫描直接声明 / L1 派生 / 容器级关联 / 只定位 / 未声明控件；定位目标单独计数，不注册动作） | §7.3 | `cases/032-vue-coverage` | `website/operations/test-and-debug-capabilities.md`、`website/reference/core-declarations-actions-records-regions-state.md` |
 | **页面 agent 评测集**（`runEvaluation()`：动作过程 + 回答事实 + 工具错误预算 + `verify` 业务结果；`formatReport()`；脚本 / 真模型共用一套 cases） | §10.2 | `cases/033-vue-agent-eval` | `docs/PERCEPTION-01.md` §30 |
 | **长列表视口外记录（S12）**（`recordIds` / `offscreenRecordActions`；折叠模板覆盖不可见成员；执行前 `reveal` → `settle` → 复查） | §3.17、§4.1、§5.3 | `cases/034-vue-order-offscreen` | `docs/PERCEPTION-01.md` §31 |
 | **存在感（S13）**（执行时自动高亮真实目标；handoff 期间持续高亮；`presence` 一个开关；`render` 自定义画法；不挡操作 / 不进快照） | §3.18 | `cases/035-vue-presence` | `website/operations/add-the-assistant-ui.md` |
-| **分步人工引导（S17）**（`handoff.steps` 显示进度与逐步高亮；`v-guide-target` 圈出非动作元素；`HandoffQueue.nextStep` / `previousStep` / `moveStep`；完成仍统一走 `expect`） | §3.14、§3.18 | `cases/040-vue-guided-handoff` | `website/concepts/approval-and-human-handoff.md` |
+| **定位目标与分步人工引导（S17）**（`pling_locate` 可指向动作或独立 `v-guide-target`；定位目标进入只读快照，不进入可执行动作清单；`handoff.steps` 显示进度与逐步高亮；完成仍统一走 `expect`） | §3.14、§3.18 | `cases/040-vue-guided-handoff`、`cases/082-vue-bingcao-admin-pling-workflows` | `website/concepts/approval-and-human-handoff.md`、`website/reference/agent-runtime-sessions-context-limits.md` |
 | **敏感数据（S14）**（`sensitive` 四模式：hidden / masked / token / hint；token 执行前还原；出站反向脱敏覆盖回执 / 错误 / 反馈；`v-record` 与 `useAgentState` 同一条管线） | §3.19 | `cases/036-vue-order-sensitive` | `docs/PERCEPTION-01.md` §32 |
 | **函数级工具（S15）**（`useAgentTool`：没有 DOM 元素的工具；复用参数 / 敏感值 / 确认 / 审计 / 事件；返回值进回执 `data`；组件卸载自动注销） | §3.20 | `cases/037-vue-function-tools` | `website/vue/function-level-tools.md` |
 | **工具钩子（S16）**（`HookRegistry`：执行前拦截 / 执行后替换结果；应用级 `createPling({ agent: { hooks } })` 或 `<AgentDock :hooks>`；`HOOK_BLOCKED` 进事件流） | §9.2.1 | `cases/038-vue-tool-hooks` | `website/reference/agent-runtime-sessions-context-limits.md`、`website/reference/agent-runtime-sessions-context-limits.md` |

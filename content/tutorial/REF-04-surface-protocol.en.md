@@ -164,7 +164,7 @@ const response = await surface.handle({
 });
 ```
 
-The adapter around this call still owns authentication, HTTP, SSE, CORS, body limits, and response redaction. `surface.plingjs.dev` is a demonstration endpoint, not a shared proxy for customer applications.
+The adapter around this call still owns authentication, HTTP, SSE, CORS, body limits, and response redaction. `surface.plingjs.com` is a demonstration endpoint, not a shared proxy for customer applications.
 
 ## Deliberate omissions
 
@@ -178,7 +178,7 @@ The adapter around this call still owns authentication, HTTP, SSE, CORS, body li
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/surface` `0.1.0-alpha.3` |
+| Applies to | `@plingjs/surface` `0.1.0-alpha.11` |
 | Protocol | `pling.surface/0.1` (Draft) |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |

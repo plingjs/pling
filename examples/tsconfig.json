@@ -12,5 +12,11 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["demos", "vite.config.ts", "shims-vue.d.ts"]
+  "include": ["demos", "vite.config.ts", "shims-vue.d.ts"],
+  "exclude": [
+    "demos/assistant-memory-skills-react16",
+    "demos/course-workspace-react",
+    "demos/course-workspace-react16",
+    "demos/react16-legacy-todo"
+  ]
 }

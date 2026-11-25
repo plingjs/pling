@@ -114,7 +114,7 @@ VITE_AGENT_API_KEY=replace-with-a-development-key
 VITE_AGENT_PROXY_TARGET=https://api.example.com
 ```
 
-The example Vite configuration rewrites `/llm/*` to the target origin. The browser request is same-origin, which avoids the provider's CORS policy during development.
+The example Vite configuration rewrites `/llm/*` to the target origin. The browser request is same-origin, which avoids the provider's CORS policy during development. This proxy only forwards the request; it does not add or protect the provider credential. If the upstream requires authentication, `VITE_AGENT_API_KEY` is still sent from the browser and can be inspected. Use a disposable development key. For production, use a server gateway that holds and injects the provider key.
 
 The three values have separate jobs:
 
@@ -124,7 +124,7 @@ The three values have separate jobs:
 | `model` | The model name sent in the request | Using a label from a UI instead of the API model id |
 | `apiKey` | Authentication for a direct model endpoint | Leaving it empty for an `https://` base URL; pasting a key into committed source |
 
-If any required setting is missing, the assistant reports which environment variable is absent instead of making a request that fails with an opaque 401. A relative `baseUrl`, such as `/llm/v1`, does not require a browser-side key; authentication belongs to the proxy or gateway that owns that path.
+If any required setting is missing, the assistant reports which environment variable is absent instead of making a request that fails with an opaque 401. A relative `baseUrl`, such as `/llm/v1`, needs no browser-side key only when the receiving proxy or gateway supplies authentication. The Vite example above does not do that, so an authenticated upstream still needs a development key in the browser. Do not use this setup as a production secret boundary.
 
 ### Letting the user supply a model (opt-in)
 
@@ -172,11 +172,13 @@ http://127.0.0.1:5199/
 
 Check the following:
 
-1. The page shows **Connected. Nothing exposed yet.**
+1. The page shows **Pling is mounted. Nothing exposed yet.** This confirms the page integration; it is not a health check for the model provider.
 2. The status badge still says **0 actions**.
 3. The **Ask Pling** launcher opens the assistant.
-4. Sending a simple question produces a reply.
+4. To receive a model reply, configure a working endpoint and model in `.env.local` (or connect the app to a gateway), then restart the dev server and send a simple question. Without that configuration, the page still renders, but the model request cannot succeed.
 5. The activity tab contains no executed page operation.
+
+The automated chapter check injects a deterministic replay model, so it does not require a provider key. That check verifies the chat wiring; it does not verify a real provider account or network connection.
 
 All tutorial examples live under `examples/tutorials/`, one directory per chapter. Every `@plingjs/*` dependency comes from the shared `packages/` tree. `pnpm tutorial:dev` packs those packages and installs the resulting tarballs into an isolated copy, so the example exercises the published package path rather than workspace source. You do not need to clone this repository to use Pling; the clone is for reading the example, running a pinned version, or working on the framework itself.
 

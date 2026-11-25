@@ -26,6 +26,13 @@ const tab = (wrapper: Wrapper, name: string) =>
   wrapper.findAll(".dock__tabs button").find((button) => button.text().includes(name))!;
 const quick = (wrapper: Wrapper, label: string) =>
   wrapper.findAll(".dock__quick button").find((button) => button.text().includes(label))!;
+const runFullTask = async (wrapper: Wrapper, label: string) => {
+  await wrapper.find(".pling-dock__action-wrap > button").trigger("click");
+  const task = wrapper.findAll('.pling-dock__actions-menu [role="menuitem"]')
+    .find((button) => button.text().includes(label));
+  expect(task).toBeDefined();
+  await task!.trigger("click");
+};
 
 async function waitFor(read: () => boolean, timeoutMs = 20_000): Promise<void> {
   const startedAt = Date.now();
@@ -86,7 +93,7 @@ describe("演示页面：五类单元素操作", () => {
   it("上传：upload_attachment 一次调用、3 步，附件标记已上传", async () => {
     const { wrapper } = setup();
     await launcher(wrapper).trigger("click");
-    await quick(wrapper, "上传附件").trigger("click");
+    await runFullTask(wrapper, "上传附件");
     await waitFor(() => chatText(wrapper).includes("已上传"));
 
     expect(wrapper.find(".attachments").text()).toContain("invoice.pdf");
@@ -100,7 +107,7 @@ describe("演示页面：五类单元素操作", () => {
   it("图表点选：inspect_month 一次调用、2 步，明细打开", async () => {
     const { wrapper } = setup();
     await launcher(wrapper).trigger("click");
-    await quick(wrapper, "10 月").trigger("click");
+    await runFullTask(wrapper, "10 月");
     await waitFor(() => chatText(wrapper).includes("10 月金额"));
 
     expect(wrapper.find(".detail-box").text()).toContain("¥24100");
@@ -113,7 +120,7 @@ describe("演示页面：五类单元素操作", () => {
   it("流程续跑：第 4 步失败后自动调用 pling_resume_flow，前 3 步不重放", async () => {
     const { wrapper } = setup();
     await launcher(wrapper).trigger("click");
-    await quick(wrapper, "第一次选日失败").trigger("click");
+    await runFullTask(wrapper, "第一次选日失败");
     await waitFor(() => chatText(wrapper).includes("pling_resume_flow"));
 
     expect(wrapper.find("#due-open").text()).toBe("2026-11-30");

@@ -47,7 +47,7 @@ const dock = pling.dock({
 | `state(key, source, options?)` | 解绑函数 | 注册只读视图 |
 | `declareFeedback(element, value)` | 解绑函数 | 声明页面反馈 |
 | `declareTask(element, value)` | 解绑函数 | 声明面向人的任务入口，不注册动作 |
-| `guideTarget(element, id)` | 解绑函数 | 标记人工接力的指引目标 |
+| `guideTarget(element, id, metadata?)` | 解绑函数 | 把不可执行元素加入助手的定位清单 |
 | `setActiveScopes(ids)` | — | 观察器无法推断布局时手动激活 |
 | `dock(options?)` | `VanillaDock` | 挂载共享助手 |
 | `surfaceGateway(options)` | `VanillaSurfaceGateway` | 把允许的能力开放给外部 Agent |
@@ -165,20 +165,22 @@ pling.declareTask(document.querySelector("#ask-assistant")!, {
 });
 ```
 
-`declareTask()` 只把一句话交给已挂载的助手，因此不会出现在动作清单里。`guideTarget()` 则只标记用户在人工接力时需要看的位置，同样不会生成动作。
+`declareTask()` 只把一句话交给已挂载的助手，因此不会出现在动作清单里。`guideTarget()` 会把不可执行目标加入定位清单。助手可以用 `pling_locate` 把它显示出来，但不能通过这项声明触发它。
 
 ## 助手、模型设置与调试
 
 ```ts
 const dock = pling.dock({
   layout: "dock",
-  quick: ["总结当前订单"],
+  greeting: "你好，我可以帮你检查当前订单。",
+  showActivity: false,
+  quick: [{ label: "检查订单", prompt: "检查当前订单是否缺少必填信息", description: "只核对当前页面中的订单" }],
   debug: { maxCalls: 8 },
   modelSettings: { mode: "readonly" },
 });
 ```
 
-`layout` 可为 `dock`、`sidebar` 或 `inline`；`side` / `launcherPlacement` 控制侧边栏位置。`debug` 在“活动”页打开只读检查器，展示页面投影、真实请求消息、tools、响应和最近的调用轨迹。`modelSettings: "readonly"` 展示应用托管端点，`{ mode: "byok", persist: "session" }` 允许可信页面使用自己的模型密钥；`persist` 只支持 `memory` 与 `session`，不支持 `localStorage`。
+`layout` 可为 `dock`、`sidebar` 或 `inline`；`side` / `launcherPlacement` 控制侧边栏位置。`greeting` 控制空会话欢迎语，`emptyHint` 是兼容旧代码的弃用别名。`showActivity: false` 隐藏“运行”页签，但保留事件回调。`quick` 接受字符串或 `{ label, prompt, description }`；空会话展示前 3 项，长文本自动换行，完整列表仍能从页面操作菜单打开。`debug` 在“运行”页打开只读检查器，展示页面投影、真实请求消息、tools、响应和最近的调用轨迹。`modelSettings: "readonly"` 展示应用托管端点，`{ mode: "byok", persist: "session" }` 允许可信页面使用自己的模型密钥；`persist` 只支持 `memory` 与 `session`，不支持 `localStorage`。
 
 当 `continuity.scope` 为 `browser` 或 `remote` 时，浮窗还会出现“任务”页。用户可以只读跟随另一个标签页 / 设备上的任务、接管它，或把它分叉成一条独立任务。只在一个标签页内工作的 `tab` 作用域不会显示这个页签。
 
@@ -255,7 +257,7 @@ $("#add").on("click", addTask);
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/vanilla` `0.1.0-alpha.8` |
+| 适用版本 | `@plingjs/vanilla` `0.1.0-alpha.11` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；构建需 Node.js 20 或更高版本 |
 | Peer 依赖 | 无；jQuery 为可选项 |

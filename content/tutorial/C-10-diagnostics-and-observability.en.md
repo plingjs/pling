@@ -9,60 +9,58 @@ status: drafted
 
 # Diagnostics and observability
 
-A failed assistant turn is not one event. It can mean that the page sent the wrong context, the model chose a nonexistent tool, the action existed but was unavailable, a person declined confirmation, the business function threw, or the declared result never appeared. Observability must preserve those distinctions.
+“The agent failed” is not a diagnosis. The page may have exposed incomplete context, the model may have selected an unknown action, a confirmation may have been denied, the handler may have failed, or the expected business result may not have appeared. Keep enough evidence to tell these cases apart without turning every prompt into a production log.
 
-Diagnostics answer “what did this particular run see and do?” Observability answers “how is the system behaving across runs?” They share identifiers and event shapes, but they have different retention and privacy requirements.
+## Choose the record for the question
 
-## Three records, three purposes
-
-| Record | Answers | Typical contents |
+| Record | Question it answers | Pling behavior |
 | --- | --- | --- |
-| Request trace | What exactly was sent and received during one run? | System context, history, tool schemas, model response, tool result |
-| Telemetry | How much did it cost, and where did it fail? | Model call count, latency, token estimates, retry and tool status |
-| Audit | Who authorized this operation, and what happened? | User, agent, session, capability, record id, outcome, request id |
+| Request trace | What did the model see and return for this call? | Optional, bounded, in-memory trace; stores messages, tool schemas, snapshot, and response |
+| Telemetry | How many calls ran, how long they took, and which failed? | In-memory events and a summary; does not store prompt or response bodies |
+| Audit record | Who authorized which business operation, and what was the outcome? | Application or gateway responsibility; design it for the business and compliance requirements |
 
-The trace is the most sensitive. It can contain page snapshots, user messages, and model output. It belongs in a bounded development buffer, not in unconditional production logging. Telemetry should omit prompt and response text. Audit must identify authorization and execution without copying business parameters or credentials.
+A trace contains the request context and page projection, so treat it as sensitive even when it stays in browser memory. Tracing is disabled by default. When enabled, Pling retains up to 20 model calls by default; the limit is configurable, and the trace can be cleared. Telemetry is a separate runtime object and continues to collect basic events when tracing is off. Neither one is a durable audit log.
 
-## Follow one request id
+## Inspect the run in order
 
-Give every request a stable id at the transport boundary. Keep it with the model call, the tool invocation, the business result, and any audit event. A user can then report an id without pasting a conversation, and an operator can connect a failed screen to the gateway and execution path.
+When a run does not work, check the evidence in this order:
 
-Do not make the request id the business idempotency key. The id associates observations; it does not guarantee that a payment, deletion, or inventory change happens once. Durable business operations still need their own idempotency rule.
+1. **Page snapshot:** Was the correct scope active? Was the needed record present? Was the action exposed or marked unavailable?
+2. **Tool schema:** Did the model receive the expected action id, description, and parameter shape?
+3. **Model response:** Did it select a declared action and provide valid arguments?
+4. **Executor result:** Was the action denied, unavailable, invalid, failed, or waiting for an unobserved result?
+5. **Page after execution:** Did the application state change? Did the declared `expect` condition pass?
+6. **Model transport:** Did the gateway authenticate and forward the request, or did a limit or upstream error stop it?
 
-## Inspect a run in layers
+This order separates a page declaration problem from a model decision, an executor result, and a gateway failure. Raising the model's turn budget cannot repair a missing action or an inactive page scope.
 
-When a run fails, inspect it in this order:
+## Correlate a run without confusing identifiers
 
-1. **Page projection.** Was the target region active? Did the relevant record have a stable id? Was the action visible and available?
-2. **Tool schema.** Did the model receive the correct action name, description, and input shape?
-3. **Model response.** Did it choose a declared capability, or invent one?
-4. **Executor result.** Was the call denied, unavailable, invalid, failed, or unverified?
-5. **Post-execution state.** Did the record or page state actually change?
-6. **Transport and gateway.** Did authentication, rate limiting, retry, or upstream failure intervene?
+An agent run may contain several model requests and many tool calls. Give the run its own `runId`, and propagate it through application logs and audit records. The gateway's `x-pling-request-id` identifies one gateway HTTP request; a multi-turn run may therefore have several gateway request ids. Record the relationship between them if operators need to trace the whole run.
 
-This order prevents a common mistake: increasing the model budget because the page never declared the action. It also prevents blaming the page when a gateway rejected the request before it arrived.
+A request id is not an idempotency key. It helps locate evidence; it does not prevent a refund, deletion, or inventory update from happening twice. The business backend needs its own idempotency key and duplicate-request policy for operations that require them.
 
-## Useful counters
+## Use the built-in runtime data carefully
 
-At minimum, group the following by application, model alias, release, and outcome:
+Pling telemetry keeps model name, token counts, duration, status, retry information, and tool-call status in memory. Token counts and the included cost estimate are operational estimates, not a billing statement. Export only the fields needed for your dashboard, and group by application, release, model alias, and outcome where that helps explain a change in behavior.
 
-- model calls, latency, and token estimates;
-- turns used and budget exhaustion;
-- tool calls by capability id and status;
-- `ACTION_NOT_FOUND`, `ACTION_UNAVAILABLE`, `INVALID_PARAMS`, `EXECUTION_FAILED`, `EXPECTATION_FAILED`, and approval denial;
-- retry attempts and exhausted retry budgets;
-- Surface requests, rejected scopes, rate limits, replay rejection, and revoked sessions.
+The optional trace is for debugging what the model actually received. It includes request messages and page snapshots, which may contain user-provided text or unmarked business data. Do not upload it automatically or keep it indefinitely. If you export traces, add access control, redaction, retention limits, and user disclosure appropriate to the data.
 
-Counts without denominators are easy to misread. A rising number of successful tool calls may simply reflect more traffic; a falling success rate while traffic grows is the actionable signal.
+## Keep production audit separate
 
-## Privacy and retention
+An audit record should answer a business question: which authenticated user, agent session, capability, target record, and request caused this operation, and what result did the backend return? Store a safe summary rather than raw arguments, credentials, or entire prompts. Use the backend's trusted user identity; never treat a `userId` supplied by the browser as proof of identity.
 
-The safest trace is the one that is not collected by default. When it is enabled, restrict access, cap the number of retained calls, redact known sensitive fields, and define a short retention period. Treat page content and model output as untrusted data: a diagnostic viewer must render them as text, not execute them as instructions.
+Pling's Surface and gateway can provide protocol or request-level audit hooks, but the application must connect those records to its own identity system and business transaction. Decide who can read the audit, how long it is retained, and how corrections or revocations are represented.
 
-Telemetry endpoints need authentication and a transport policy. A random public endpoint that accepts page snapshots is a data leak with extra steps. Audit storage needs access control, tamper resistance appropriate to the risk, and a clear retention rule.
+## Review before release
 
-## A practical release check
+- Confirm traces are disabled by default in production and that an enabled trace has a bounded size and clear path.
+- Test that trace views render page text as text; do not execute instructions from records or model output.
+- Check that telemetry exports contain no prompts, responses, raw action arguments, or credentials.
+- Verify that each run id can be related to its gateway request ids and business audit record.
+- Confirm that request ids are not being used as business idempotency keys.
+- Stage a denied action, unavailable action, invalid argument, handler failure, failed expectation, and upstream error; verify that each remains distinguishable.
 
-Before shipping, verify that a staged failure produces a stable code and a request id visible to the user; that an operator can find the same id in gateway and tool events; and that turning diagnostics off removes both the trace UI and its data collection, not merely the button.
+## Summary
 
-Diagnostics do not make a system safe by themselves. They make the boundary between page, model, and backend visible enough to repair. See [Failure model and error codes](/concepts/failure-model-and-error-codes) and [Runtime limits, observability, and error codes](/vue/runtime-limits-observability-and-error-codes).
+Use traces to inspect one model request, telemetry to understand runtime behavior, and application audit to explain a business operation. They answer different questions and carry different data. Keep traces bounded, connect identifiers deliberately, and leave identity, durable authorization, and idempotency with the trusted backend.

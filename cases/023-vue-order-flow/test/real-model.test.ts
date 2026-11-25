@@ -83,7 +83,7 @@ describe.skipIf(!enabled)("真模型：复合动作", () => {
       expect(wrapper.find(".console").text()).toContain("fill_note (flow:8 steps / write)");
 
       await wrapper.find(".dock__launcher").trigger("click");
-      await wrapper.find(".dock__chat .composer input").setValue("把 SO-1002 的备注改成「约吃饭」");
+      await wrapper.find(".dock__chat .composer textarea, .dock__chat .composer input").setValue("把 SO-1002 的备注改成「约吃饭」");
       await wrapper.find(".dock__chat form").trigger("submit");
       await waitForFinal(wrapper);
       await nextTick();

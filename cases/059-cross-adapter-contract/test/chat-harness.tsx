@@ -251,8 +251,10 @@ function makeChatHarness(options: {
   run<T>(fn: () => T | Promise<T>): Promise<T>;
   destroy(): Promise<void>;
 }): ChatHarness {
-  const input = (): HTMLInputElement => {
-    const element = options.host.querySelector<HTMLInputElement>("form input");
+  const input = (): HTMLInputElement | HTMLTextAreaElement => {
+    const element = options.host.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+      "form textarea, form input",
+    );
     if (!element) throw new Error(`${options.name}: 聊天输入框不存在`);
     return element;
   };
@@ -281,7 +283,10 @@ function makeChatHarness(options: {
     async send(text) {
       await options.run(() => {
         const field = input();
-        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+        const prototype = field instanceof HTMLTextAreaElement
+          ? HTMLTextAreaElement.prototype
+          : HTMLInputElement.prototype;
+        const setter = Object.getOwnPropertyDescriptor(prototype, "value")!.set!;
         setter.call(field, text);
         field.dispatchEvent(new Event("input", { bubbles: true }));
       });

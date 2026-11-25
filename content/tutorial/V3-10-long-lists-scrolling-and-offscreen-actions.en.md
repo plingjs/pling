@@ -110,15 +110,14 @@ The records and actions remain readable even when some rows are below the fold. 
 
 The exact visible count depends on the browser's layout and scroll position. The important part is the relationship, not the number in a particular rendering: the region reports that there are more actions than are currently visible, and the folded row action reports how many of its records are offscreen.
 
-The model also receives a bounded citation list:
+The model also receives a bounded record-id index. It lists ids not already included in the field-bearing record lines, rather than repeating every id:
 
 ```text
 Citation record ids (24 in active regions; offscreen targets are scrolled into view automatically):
-t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12,
-t13, t14, t15, t16, t17, t18, t19, t20, t21, t22, t23, t24
+[remaining ids not already listed with fields]
 ```
 
-This is deliberately not the full page dump. The registry has defaults for how many records carry fields and how many record ids remain addressable. Fields are more expensive than ids; the model can know that `t24` exists without receiving every field of every row. If it needs the content of an unseen row, it can scroll, search, or use another declared discovery path.
+This is a schematic excerpt, not literal output. The exact split depends on field lengths and context limits; the id index lists up to 40 remaining ids and reports any further omissions. The registry snapshot defaults to at most 30 field-bearing records and 200 record ids. Separately, `renderPageContext()` includes at most 20 records by default and caps rendered record text at 1,500 characters, so the model may see fewer than 20 full rows. It can still know that `t24` exists without receiving every field. If it needs the content of an unseen row, it can search or use another declared discovery path.
 
 ## The executor reveals before it acts
 
@@ -182,7 +181,7 @@ For a write action, the normal confirmation, policy, and result checks still app
 
 The mechanism is designed for a list whose rows exist in the DOM. It does not make an arbitrarily large list free.
 
-The registry limits how many records carry fields and how many record ids remain available for row actions. This keeps a long list from consuming the whole context window. The model may know that `t180` exists while only seeing fields for the first thirty records. A page that expects precise work on thousands of rows should provide search, filters, or a dedicated retrieval action rather than asking the model to infer from a truncated table.
+The registry snapshot defaults to at most 30 field-bearing records and 200 record ids. Separately, `renderPageContext()` includes at most 20 records by default and caps rendered record text at 1,500 characters, so the model may see fewer than 20 full rows. It can know that `t180` exists from the id index while lacking that row's fields. A page that expects precise work on thousands of rows should provide search, filters, or a dedicated retrieval action rather than asking the model to infer from a truncated table.
 
 A virtual list is a different case. Its offscreen rows may not have DOM nodes at all. There is no element to scroll into view and no row action to invoke by id until the application materializes that row. The framework cannot manufacture a target that the application has not rendered. A virtualized application should expose an explicit business action such as `find_task` or `show_task_at`, or materialize the row through search before declaring a row action for it.
 

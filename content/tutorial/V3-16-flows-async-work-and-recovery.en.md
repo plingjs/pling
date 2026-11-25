@@ -17,7 +17,7 @@ If every step is a separate tool call, three problems appear:
 - an intermediate failure often leads it to start from step one again;
 - approval and audit see five unrelated actions instead of one business operation.
 
-A flow declares that sequence once. The model sees one tool. Pling runs the steps in the declared order, resolves each action when its turn arrives, and returns one receipt for the whole operation.
+A flow declares that sequence once. The model can invoke one action for the business operation. Pling runs the steps in the declared order, resolves each action when its turn arrives, and returns one receipt for the whole operation.
 
 ## Declare the operation, not a macro language
 
@@ -47,20 +47,22 @@ Steps reference action ids that already exist in the page. They do not introduce
 <section v-scope="{ id: 'orders', role: 'main' }" v-tool="updateNoteFlow">
 ```
 
-This matters for maintainability. If the query field is renamed, the step fails during development with an actionable message instead of silently clicking a stale selector. If a row action requires approval, the same approval logic applies inside the flow.
+Flows do not hide their child actions automatically. Actions are visible to the model by default; if a child action should only be called through the flow, set `modelVisible: false` in its declaration. It remains in the registry for the flow executor, while the model sees the flow and any other actions that are independently useful.
+
+This matters for maintainability. If a page action is renamed or removed, the flow reports an actionable failure instead of silently using a stale selector. If a step has a higher risk than the flow's approved level, the executor asks again when that step is reached.
 
 A flow should be used when the sequence is genuinely fixed. If the next step depends on the result of the previous one, keep the decision in the agent loop and expose the individual actions. A flow is not a general-purpose scripting language.
 
 ## What the model receives
 
-The model sees one action with a flow label, not the four child steps as independent suggestions:
+When child actions use `modelVisible: false`, the model sees one flow action instead of child actions it could call to bypass the sequence:
 
 ```text
 update_order_note (flow: 4 steps / write)
   Change one order's note (show all → open the order → fill → save).
 ```
 
-When it calls the flow, the runtime performs the same checks as for any other action: parameters, scope, availability, and approval. The risk of the whole flow is the highest risk among its reachable steps, and the user is asked once for that business operation.
+When the model calls the flow, the runtime performs the same checks as for any other action: parameters, scope, availability, and approval. The flow's risk is the highest risk among its resolvable steps. If its approval policy requires confirmation, the runtime asks once before starting the operation. A later step with a higher risk than the approved level can trigger another prompt. This example declares the flow as `write`, which does not prompt under the default `defaultApproval: "danger"`; add `confirm: true` to the flow when that operation should ask first.
 
 The executor resolves step ids one at a time. The editor actions do not exist until the row has been opened. This is why the steps are resolved at execution time rather than validated against a static list when the page first renders.
 
@@ -86,8 +88,9 @@ The save declaration supplies a success condition:
 expect: {
   desc: 'The order note is updated and the editor is closed',
   check: () => {
-    const order = editingOrder.value;
-    return Boolean(order && order.note === draftNote.value.trim() && editingId.value === null);
+    const saved = lastSaved.value;
+    const order = saved && orders.value.find((candidate) => candidate.id === saved.id);
+    return Boolean(order && order.note === saved.note && editingId.value === null);
   },
   timeout: 2_000,
 }
@@ -120,7 +123,7 @@ await executor.execute('pling_resume_flow', JSON.stringify({ runId: failed.error
 
 The framework starts at the failed step and keeps the earlier reports. Once the flow succeeds, the temporary resume action disappears from the page.
 
-Not every failed step is safe to retry. A missing action, invalid parameter, unavailable control, or denied permission fails before the step has any side effect, so continuing is safe. A step that threw after changing data, or whose expectation timed out, may already have produced an effect. Mark such a step `idempotent: true` only when repeating it is genuinely harmless. Otherwise inspect the page and repair the remaining work manually.
+Not every failed step is safe to retry. A missing action, invalid parameter, unavailable control, or denied permission fails before that step has a side effect, so it can be resumed from that step. A step that threw after changing data, or whose expectation timed out, may already have produced an effect. Mark such a step `idempotent: true` only when repeating it is genuinely harmless. Otherwise inspect the page and repair the remaining work manually.
 
 ## Run the example
 

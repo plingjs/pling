@@ -1,7 +1,7 @@
 ---
 id: M-02
 title: "What Pling is, and is not"
-status: reviewed
+status: draft
 release: 0.1
 prereq: "M-01"
 locale: en

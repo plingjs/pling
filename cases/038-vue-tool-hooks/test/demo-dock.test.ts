@@ -33,6 +33,13 @@ const tab = (wrapper: ReturnType<typeof setup>["wrapper"], name: string) =>
   wrapper.findAll(".dock__tabs button").find((button) => button.text().includes(name))!;
 const quick = (wrapper: ReturnType<typeof setup>["wrapper"], label: string) =>
   wrapper.findAll(".dock__quick button").find((button) => button.text().includes(label))!;
+const runTask = async (wrapper: ReturnType<typeof setup>["wrapper"], label: string) => {
+  await wrapper.find(".pling-dock__action-wrap > button").trigger("click");
+  const task = wrapper.findAll('.pling-dock__actions-menu [role="menuitem"]')
+    .find((button) => button.text().includes(label));
+  if (!task) throw new Error(`未找到任务：${label}`);
+  await task.trigger("click");
+};
 const firstRow = (wrapper: ReturnType<typeof setup>["wrapper"]) =>
   wrapper.findAll("tbody tr").map((row) => row.attributes("data-order"))[0];
 
@@ -99,7 +106,7 @@ describe("demo 页面：业务 + 一个 <AgentDock />", () => {
       expect(wrapper.findAll("tbody tr").filter((row) => row.findAll("td")[3]!.text() === "待审批")).toHaveLength(14);
 
       await launcher(wrapper).trigger("click");
-      await quick(wrapper, "一键通过所有待审批订单").trigger("click");
+      await runTask(wrapper, "一键通过所有待审批订单");
       await waitFor(() => chatText(wrapper).includes("已通过 14 条待审批订单。"));
 
       // 业务真的变了：列表里一条待审批都不剩
@@ -120,7 +127,7 @@ describe("demo 页面：业务 + 一个 <AgentDock />", () => {
       const { wrapper } = setup();
 
       await launcher(wrapper).trigger("click");
-      await quick(wrapper, "导出当前订单 CSV").trigger("click");
+      await runTask(wrapper, "导出当前订单 CSV");
       await waitFor(() => chatText(wrapper).includes("导出完成：orders.csv。"));
 
       expect(activity.some((entry) => entry.id === "tool:export_orders_csv" && entry.ok)).toBe(true);
@@ -141,7 +148,7 @@ describe("demo 页面：业务 + 一个 <AgentDock />", () => {
       expect(wrapper.find('tr[data-order="SO-1001"]').exists()).toBe(true);
 
       await launcher(wrapper).trigger("click");
-      await quick(wrapper, "删除 SO-1001").trigger("click");
+      await runTask(wrapper, "删除 SO-1001");
       await waitFor(() => chatText(wrapper).includes("删除请求已处理"));
 
       // PreToolUse 拦在 executor 之前：那一行还在，业务函数根本没有拿到执行机会。
@@ -164,7 +171,7 @@ describe("demo 页面：业务 + 一个 <AgentDock />", () => {
       const { wrapper } = setup();
 
       await launcher(wrapper).trigger("click");
-      await quick(wrapper, "删除 SO-1001").trigger("click");
+      await runTask(wrapper, "删除 SO-1001");
       await waitFor(() => !wrapper.find('tr[data-order="SO-1001"]').exists());
       await waitFor(() => activity.some((entry) => entry.id === "remove@order:SO-1001" && entry.ok));
 
@@ -179,7 +186,7 @@ describe("demo 页面：业务 + 一个 <AgentDock />", () => {
       const { wrapper } = setup();
 
       await launcher(wrapper).trigger("click");
-      await quick(wrapper, "把订单同步到 CRM").trigger("click");
+      await runTask(wrapper, "把订单同步到 CRM");
       await waitFor(() => chatText(wrapper).includes("同步完成。"));
 
       expect(activity.some((entry) => entry.id === "tool:sync_crm" && entry.ok)).toBe(true);
@@ -191,7 +198,7 @@ describe("demo 页面：业务 + 一个 <AgentDock />", () => {
     const { wrapper } = setup();
 
     await launcher(wrapper).trigger("click");
-    await quick(wrapper, "编辑 SO-1002").trigger("click");
+    await runTask(wrapper, "编辑 SO-1002");
     await waitFor(() => chatText(wrapper).includes("备注已保存，弹窗已关闭。"));
 
     // 弹窗真的关了（不是「模型说关了」），备注落在业务数据上

@@ -1,7 +1,7 @@
 ---
 id: C-01
 title: "Pling 如何工作"
-status: reviewed
+status: draft
 release: 0.1
 prereq: "M-02"
 locale: zh

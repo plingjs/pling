@@ -94,7 +94,11 @@ describe("demo 页面：业务 + 一个 <AgentDock />", () => {
     const { wrapper } = setup();
 
     await launcher(wrapper).trigger("click");
-    await quick(wrapper, "（对照）一步步做同一件事").trigger("click");
+    await wrapper.find(".pling-dock__action-wrap > button").trigger("click");
+    const guidedTask = wrapper.findAll('.pling-dock__actions-menu [role="menuitem"]')
+      .find((button) => button.text().includes("（对照）一步步做同一件事"));
+    expect(guidedTask).toBeDefined();
+    await guidedTask!.trigger("click");
     await waitFor(() => chatText(wrapper).includes("备注已保存，弹窗已关闭。"));
 
     // 弹窗真的关了（不是「模型说关了」），备注落在业务数据上
@@ -113,7 +117,11 @@ describe("demo 页面：业务 + 一个 <AgentDock />", () => {
     const { wrapper } = setup();
 
     await launcher(wrapper).trigger("click");
-    await quick(wrapper, "一条流程").trigger("click");
+    await wrapper.find(".pling-dock__action-wrap > button").trigger("click");
+    const task = wrapper.findAll('.pling-dock__actions-menu [role="menuitem"]')
+      .find((button) => button.text().includes("一条流程"));
+    expect(task).toBeDefined();
+    await task!.trigger("click");
     await waitFor(() => chatText(wrapper).includes("备注已写入"));
 
     // 业务真的变了：备注写进去了、弹窗没留下、搜索框清干净了（收尾状态也是流程的一部分）

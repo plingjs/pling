@@ -1,6 +1,6 @@
 # Pling 教程能力覆盖矩阵
 
-> 状态：**Aligned — 已与大纲 v1.13 对齐**（2026-11-04）
+> 状态：**Aligned — 已与大纲 v1.15 对齐**（2026-11-24）
 > 角色：回答两个问题：框架已有的能力分别在哪里教；哪些能力不进入教程主线，但必须进入 Reference、Recipe 或案例。
 > 上游：`content/TUTORIAL-OUTLINE.md` 负责章节 ID、标题、路由、顺序与可见性；本文件负责能力覆盖与内容承载方式。
 
@@ -87,6 +87,7 @@ V3 使用一个冻结的 Todo 业务应用作为主案例。业务状态、业�
 | `steps` / 流程续跑 | V3-16 | REF flows | 主线 |
 | `confirm` / `handoff` | V3-15 | REF approval / handoff | 主线 |
 | `TaskDefinition.objective/constraints/successCriteria` / `TaskField.recommended/agentWritable` / `TaskController` / `TaskBinding` | C-15、V3-25、R-25、J-15、V2-09 | REF-15、五个 `course-workspace*` demo | 任务层以目标和工作记忆引导现有 action；不新增执行器、权限或审批 |
+| `AgentSetup.profileStorageKey` / `AgentRuntimeOptions.personalization` / localStorage preferences | V3-26、R-26、J-16、V2-10 | 四个 `assistant-memory-skills-*` demo | 用户手动维护本机记忆与纯文本 Skill；只作为每轮模型上下文，不新增页面动作或权限 |
 | `requiresRecord` / 行级绑定 | V3-25、R-25、J-15、V2-09 | REF-15 | 选中的记录由页面提供，不进入用户表单；绑定不是授权 |
 | `field.lookup` / `searchAction` / `registerTaskLookupActions` | C-15、V3-25 | REF-15 | 界面与助手共用同一搜索；只读窄动作，不开放整表查询 |
 | `PreToolUse` / `PostToolUse` hooks | — | REF-02、案例 038 | 进阶；企业策略层 |

@@ -31,6 +31,13 @@ const tab = (wrapper: ReturnType<typeof setup>["wrapper"], name: string) =>
   wrapper.findAll(".dock__tabs button").find((button) => button.text().includes(name))!;
 const quick = (wrapper: ReturnType<typeof setup>["wrapper"], label: string) =>
   wrapper.findAll(".dock__quick button").find((button) => button.text().includes(label))!;
+const runTask = async (wrapper: ReturnType<typeof setup>["wrapper"], label: string) => {
+  await wrapper.find(".pling-dock__action-wrap > button").trigger("click");
+  const task = wrapper.findAll('.pling-dock__actions-menu [role="menuitem"]')
+    .find((button) => button.text().includes(label));
+  if (!task) throw new Error(`未找到任务：${label}`);
+  await task.trigger("click");
+};
 const firstRow = (wrapper: ReturnType<typeof setup>["wrapper"]) =>
   wrapper.findAll("tbody tr").map((row) => row.attributes("data-order"))[0];
 
@@ -91,7 +98,7 @@ describe("demo 页面：业务 + 一个 <AgentDock />", () => {
     const { wrapper } = setup();
 
     await launcher(wrapper).trigger("click");
-    await quick(wrapper, "编辑 SO-1002").trigger("click");
+    await runTask(wrapper, "编辑 SO-1002");
     await waitFor(() => chatText(wrapper).includes("备注已保存，弹窗已关闭。"));
 
     // 弹窗真的关了（不是「模型说关了」），备注落在业务数据上
@@ -110,7 +117,7 @@ describe("demo 页面：业务 + 一个 <AgentDock />", () => {
     const { wrapper } = setup();
 
     await launcher(wrapper).trigger("click");
-    await quick(wrapper, "给列表第一位客户打电话").trigger("click");
+    await runTask(wrapper, "给列表第一位客户打电话");
     // 等「模型说了最后一句」而不是等业务日志：业务在 run 里就记了，事件是后到的
     await waitFor(() => chatText(wrapper).includes("已经拨通"));
     await waitFor(() => activity.some((entry) => entry.id.startsWith("call@order:")));
@@ -129,7 +136,7 @@ describe("demo 页面：业务 + 一个 <AgentDock />", () => {
     const { wrapper } = setup();
 
     await launcher(wrapper).trigger("click");
-    await quick(wrapper, "给列表第一位客户打电话").trigger("click");
+    await runTask(wrapper, "给列表第一位客户打电话");
     await waitFor(() => activity.some((entry) => entry.id === "call@order:SO-1042"));
 
     await tab(wrapper, "运行").trigger("click");

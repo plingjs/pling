@@ -24,7 +24,7 @@ const gateway = createPlingGateway({
     baseUrl: process.env.PLING_UPSTREAM_BASE_URL!,
     apiKey: process.env.PLING_UPSTREAM_API_KEY!,
   },
-  model: "deepseek-chat",
+  model: "chat-model",
   authorize: async ({ headers }) => {
     const user = await verifySession(headers.get("cookie"));
     return user ? { ok: true, user } : false;
@@ -40,7 +40,7 @@ The browser configuration contains a same-origin path and no provider secret:
 ```ts
 createPling({
   agent: {
-    config: { baseUrl: "/api/llm/v1", model: "deepseek-chat", apiKey: "" },
+    config: { baseUrl: "/api/llm/v1", model: "chat-model", apiKey: "" },
   },
 });
 ```
@@ -163,7 +163,7 @@ The gateway is not a policy engine, secret vault, cost-accounting service, or pr
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/server` `0.1.0-alpha.3` |
+| Applies to | `@plingjs/server` `0.1.0-alpha.11` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Node.js 20 or later |
 | Peer dependencies | None |

@@ -76,7 +76,9 @@ describe("case 078 · Vue 2.7 Todo", () => {
     expect(app.dock).not.toBeNull();
     app.pling.setActiveScopes(["composer", "todos", "summary"]);
     document.querySelector<HTMLButtonElement>(".pling-dock__launcher")?.click();
-    const input = document.querySelector<HTMLInputElement>(".pling-chat__composer input");
+    const input = document.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+      ".pling-chat__composer textarea, .pling-chat__composer input",
+    );
     const form = document.querySelector<HTMLFormElement>(".pling-chat__composer");
     if (!input || !form) throw new Error("聊天输入框不存在");
     input.value = "新增一条回复客户";

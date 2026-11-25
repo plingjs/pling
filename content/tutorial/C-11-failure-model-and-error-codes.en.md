@@ -1,6 +1,6 @@
 ---
 id: C-11
-title: "Failure model and error codes"
+title: Failure model and error codes
 locale: en
 source_locale: en
 translation_status: source
@@ -9,44 +9,45 @@ status: drafted
 
 # Failure model and error codes
 
-A reliable agent integration must distinguish failures before presenting them. “The assistant did not do it” can mean that the model was not configured, the action was never declared, the action was declared but unavailable, a person denied it, the business handler threw an error, or the action ran but its expected result never appeared.
+“The assistant did not do it” can describe several different failures: no model request was sent, the capability was outside the caller's scope, the action was unavailable, a person declined confirmation, the handler failed, or the action ran but the expected page state never appeared. Recovery depends on which boundary failed.
 
-## Four failure layers
+## Find the failing boundary
 
-| Layer | Examples | What it proves |
+| Boundary | Examples | What to inspect first |
 | --- | --- | --- |
-| Configuration | `NOT_CONFIGURED`, `MODEL_BASE_URL_MISSING` | The runtime cannot make a valid model request yet |
-| Protocol | `INVALID_REQUEST`, `PROTOCOL_VERSION_UNSUPPORTED`, `CAPABILITY_NOT_EXPOSED` | The caller and surface did not agree on a valid exchange |
-| Execution | `ACTION_NOT_FOUND`, `ACTION_UNAVAILABLE`, `PERMISSION_DENIED`, `INVALID_PARAMS`, `EXECUTION_FAILED`, `EXPECTATION_FAILED` | The request reached the page boundary, but did not produce an accepted result |
-| Model/network | `LLM_FAILED`, retry exhaustion, timeout | The reasoning provider or transport did not return a usable response |
+| Configuration | `NOT_CONFIGURED`, `MODEL_BASE_URL_MISSING`, `MODEL_NAME_MISSING` | Model endpoint, model name, and whether the configured transport needs a key |
+| Surface protocol | `INVALID_REQUEST`, `PROTOCOL_VERSION_UNSUPPORTED`, `CAPABILITY_NOT_EXPOSED`, `RATE_LIMITED`, `REPLAY_DETECTED` | Request shape, protocol version, verified session scope, current page exposure, and retry window |
+| Action execution | `ACTION_NOT_FOUND`, `ACTION_UNAVAILABLE`, `PERMISSION_DENIED`, `INVALID_PARAMS`, `EXECUTION_FAILED`, `EXPECTATION_FAILED` | Current declaration, availability reason, field validation, handler result, and observed page state |
+| Model or network | `LLM_FAILED`, timeout, retry exhaustion | Gateway health, request id, provider response class, and bounded retry policy |
 
-The layer matters more than the wording. A configuration error needs a deployment change. A protocol error needs a client change or a wider allowlist. An unavailable action often needs the page to satisfy a precondition. A failed expectation requires inspecting the page, not repeatedly sending the same call.
+Do not respond to every protocol failure by widening the allowlist. `CAPABILITY_NOT_EXPOSED` means the current page and session do not expose that capability; first verify that this is the intended user, page, and scope. `PROTOCOL_VERSION_UNSUPPORTED` needs a compatible client. `RATE_LIMITED` needs a wait. `REPLAY_DETECTED` needs a new request id, not a repeat of the old request.
 
-## Protocol failure versus action failure
+## Protocol failure and action failure have different shapes
 
-Surface keeps two result shapes separate:
+Surface uses `ok: false` for a request rejected at the protocol boundary. If the request reached an action, `ok` remains `true` and the action result may contain a structured error:
 
 ```ts
-// The capability was never exposed to this caller.
+// The capability was not exposed to this session.
 { ok: false, error: { code: "CAPABILITY_NOT_EXPOSED", message: "..." } }
 
-// The call reached an action, but the policy or handler rejected it.
+// The request reached the executor, which rejected the action.
 { ok: true, result: { error: { code: "PERMISSION_DENIED", message: "..." } } }
 ```
 
-A client that checks only `ok` will report a denied write as successful. Both branches must be handled.
+A client that checks only `ok` can report a denied action as successful. Inspect both the protocol envelope and the execution result.
 
-## Recovery is state-specific
+## Recover from the observed state
 
-- `ACTION_NOT_FOUND`: revisit the current page description; the declaration may have disappeared or changed.
-- `ACTION_UNAVAILABLE`: read the reason and satisfy the precondition. Do not bypass the guard.
-- `INVALID_PARAMS`: correct the field identified by the schema. Do not retry the same object.
-- `PERMISSION_DENIED`: stop that operation and ask the user or use a permitted path.
-- `EXPECTATION_FAILED`: observe the page and determine whether the action partially succeeded.
-- `LLM_FAILED`: preserve the request id, check gateway health, and retry only according to a bounded policy.
+- `NOT_CONFIGURED` or a readiness diagnostic: fix the named model setting before sending another request.
+- `CAPABILITY_NOT_EXPOSED`: re-read the current description and verify the page allowlist and verified session scope. Change scope only if the user's authorized task requires it.
+- `ACTION_UNAVAILABLE`: read the reason and satisfy the stated precondition; do not bypass the guard.
+- `INVALID_PARAMS`: correct the field identified by the schema; do not resend the same arguments.
+- `PERMISSION_DENIED`: stop that operation and use only a path permitted to the current user.
+- `EXPECTATION_FAILED`: the action was sent, but the expected result was not observed. Re-read the page before deciding whether to continue; do not immediately repeat a write.
+- `LLM_FAILED`: keep the request id, inspect the gateway and provider status, and retry only under a bounded policy.
 
-## Errors are evidence
+## Keep the diagnostic evidence
 
-The returned `code`, the current snapshot, and the tool result together form the recovery context. A generic sentence such as “something went wrong” discards that evidence. Localized UI copy may explain the error to a person, but program logic should branch on the stable code.
+The stable error `code`, its message, the current page snapshot, and the request or run id together form the recovery context. User-facing copy can be localized, but program logic should branch on stable codes rather than matching translated text.
 
-The complete code table, limit defaults, and adapter behaviour are in [Error codes and diagnostics](/reference/error-codes-and-diagnostics).
+The complete code table, defaults, and adapter differences live in [Error codes and diagnostics](/reference/error-codes-and-diagnostics).

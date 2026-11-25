@@ -3,6 +3,9 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
+if [[ ! -d "$ROOT_DIR/deploy" && -d "$SCRIPT_DIR/../deploy" ]]; then
+  ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+fi
 DEPLOY_DIR="${PLING_DEPLOY_DIR:-$ROOT_DIR/deploy}"
 cd "$DEPLOY_DIR"
 
@@ -34,11 +37,34 @@ set +a
 
 IMAGE="${PLING_IMAGE:-plingjs:amd64}"
 NETWORK="${PLING_NETWORK:-pling-host}"
-DOCS_HOST="${PLING_DOCS_HOST:-plingjs.dev}"
+DOCS_HOST="${PLING_DOCS_HOST:-plingjs.com}"
 SURFACE_HOST="${PLING_SURFACE_HOST:-surface.$DOCS_HOST}"
 TODO_HOST="${PLING_TODO_HOST:-todo.$DOCS_HOST}"
 SURFACE_PUBLIC_BASE_URL="${SURFACE_PUBLIC_BASE_URL:-https://$SURFACE_HOST}"
 TODO_ALLOWED_ORIGINS="${TODO_ALLOWED_ORIGINS:-https://$TODO_HOST}"
+TODO_STATIC_DIR="${TODO_STATIC_DIR:-}"
+RECIPE_SERVER="${PLING_RECIPE_SERVER:-}"
+
+if [[ -z "$RECIPE_SERVER" ]]; then
+  for candidate in \
+    "$ROOT_DIR/examples/recipe-backends/access-service/server.mjs" \
+    "$ROOT_DIR/source/examples/recipe-backends/access-service/server.mjs"; do
+    if [[ -f "$candidate" ]]; then
+      RECIPE_SERVER="$candidate"
+      break
+    fi
+  done
+fi
+
+if [[ ! -f "$RECIPE_SERVER" ]]; then
+  echo "Recipe backend source not found. Set PLING_RECIPE_SERVER to access-service/server.mjs." >&2
+  exit 1
+fi
+
+if [[ -n "$TODO_STATIC_DIR" && ! -d "$TODO_STATIC_DIR" ]]; then
+  echo "TODO_STATIC_DIR does not exist: $TODO_STATIC_DIR" >&2
+  exit 1
+fi
 
 if [[ -n "${PLING_IMAGE_TAR:-}" ]]; then
   gzip -dc "$PLING_IMAGE_TAR" | docker load
@@ -51,7 +77,12 @@ if ! docker network inspect "$NETWORK" >/dev/null 2>&1; then
   docker network create "$NETWORK" >/dev/null
 fi
 
-docker rm -f pling-api pling-surface pling-todo >/dev/null 2>&1 || true
+TODO_MOUNT=()
+if [[ -n "$TODO_STATIC_DIR" ]]; then
+  TODO_MOUNT=(-v "$TODO_STATIC_DIR:/app/examples/apps/todo-surface-auth/dist:ro")
+fi
+
+docker rm -f pling-api pling-surface pling-todo pling-recipe >/dev/null 2>&1 || true
 
 docker run -d \
   --name pling-api \
@@ -70,6 +101,19 @@ docker run -d \
   --env PLING_GATEWAY_PORT=5192 \
   --env PLING_TRUST_PROXY=1 \
   "$IMAGE" node examples/gateway.mjs >/dev/null
+
+docker run -d \
+  --name pling-recipe \
+  --label com.plingjs.service=recipe-demo \
+  --restart unless-stopped \
+  --network "$NETWORK" \
+  --network-alias recipe \
+  -p 127.0.0.1:5193:5193 \
+  --env RECIPE_API_HOST=0.0.0.0 \
+  --env RECIPE_API_PORT=5193 \
+  --env RECIPE_COOKIE_SECURE=true \
+  -v "$RECIPE_SERVER:/opt/pling/recipe-server.mjs:ro" \
+  "$IMAGE" node /opt/pling/recipe-server.mjs >/dev/null
 
 docker run -d \
   --name pling-surface \
@@ -102,6 +146,7 @@ docker run -d \
   --env SURFACE_ADMIN_TOKEN="$SURFACE_ADMIN_TOKEN" \
   --env SURFACE_TENANT_ID="${SURFACE_TENANT_ID:-demo}" \
   --env TODO_SURFACE_SCOPES="${TODO_SURFACE_SCOPES:-add_task,toggle@,delete@,clear_completed}" \
+  "${TODO_MOUNT[@]}" \
   "$IMAGE" node examples/apps/todo-surface-auth/server/index.mjs >/dev/null
 
 check() {
@@ -120,7 +165,8 @@ check() {
 }
 
 check pling-api http://127.0.0.1:5192/health
+check pling-recipe http://127.0.0.1:5193/health
 check pling-surface http://127.0.0.1:5219/health
 check pling-todo http://127.0.0.1:5221/api/health
 
-echo "Pling services are running on loopback ports 5192, 5219 and 5221."
+echo "Pling services are running on loopback ports 5192, 5193, 5219 and 5221."

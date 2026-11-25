@@ -1,0 +1,43 @@
+{
+  "id": "assistant-memory-skills-vue2",
+  "title": "User memory and custom skills (Vue 2.7)",
+  "titleZh": "用户记忆与自定义 Skill（Vue 2.7）",
+  "eyebrow": "Personal context",
+  "eyebrowZh": "个人上下文",
+  "summary": "Use Vue 2.7 directives to declare a ticket record and reply action, then configure browser-local assistant preferences.",
+  "summaryZh": "使用 Vue 2.7 指令声明工单记录和回复动作，再配置浏览器本地助手偏好。",
+  "url": "/demos/assistant-memory-skills-vue2/",
+  "open": "src/main.ts",
+  "files": [
+    { "path": "src/main.ts", "label": "main.ts", "role": "Vue 2.7 page, declarations, and dock", "roleZh": "Vue 2.7 页面、声明与助手入口", "lang": "ts" },
+    { "path": "src/vue2-runtime.ts", "label": "vue2-runtime.ts", "role": "Vue 2.7 adapter entry", "roleZh": "Vue 2.7 适配器入口", "lang": "ts" },
+    { "path": "shared/assistant-preferences/copy.ts", "scope": "workspace", "label": "copy.ts", "role": "Bilingual ticket and preference examples", "roleZh": "双语工单与偏好示例", "lang": "ts" },
+    { "path": "shared/assistant-preferences/styles.css", "scope": "workspace", "label": "styles.css", "role": "Shared case layout", "roleZh": "案例共用页面样式", "lang": "css" },
+    { "path": "README.md", "label": "README.md", "role": "Run steps and source map", "roleZh": "运行步骤与源码导览", "lang": "markdown" },
+    { "path": "index.html", "label": "index.html", "role": "Standalone Vite entry", "roleZh": "独立 Vite 入口", "lang": "html" }
+  ],
+  "focus": {
+    "ticket-record": { "selector": ".ticket-card", "match": "directives: [{ name: \"record\"" },
+    "reply-action": { "selector": ".reply-draft", "match": "id: \"reply_draft\"" },
+    "assistant-dock": { "selector": ".pling-dock", "match": "pling.dock({ title: copy.dockTitle" }
+  },
+  "guide": {
+    "title": "Reuse the shared profile and dock",
+    "titleZh": "复用共用个人设置和 Dock",
+    "intro": [
+      "Vue 2.7 uses directives for the ticket and reply field, while the assistant dock and profile settings come from the shared DOM adapter.",
+      "Memory and skills only guide model responses; the page has no send or refund action."
+    ],
+    "introZh": [
+      "Vue 2.7 使用指令声明工单和回复输入框，助手 Dock 与个人设置则复用共享的 DOM 适配层。",
+      "记忆和 Skill 只为模型提供指导；页面没有发送消息或退款动作。"
+    ],
+    "steps": [
+      { "title": "Declare the bounded ticket", "titleZh": "声明有界工单记录", "body": "The record contains only the fields needed to draft a response, not the whole Vue store.", "bodyZh": "记录只包含起草回复所需的字段，不会暴露整个 Vue store。", "file": "src/main.ts", "match": "directives: [{ name: \"record\"", "lines": 8 },
+      { "title": "Bind the real reply field", "titleZh": "绑定页面中的真实回复框", "body": "The tool directive fills the textarea and leaves sending the response to the person.", "bodyZh": "动作指令把草稿填入文本框，是否发送仍由用户决定。", "file": "src/main.ts", "match": "id: \"reply_draft\"", "lines": 8 },
+      { "title": "Mount the shared dock", "titleZh": "挂载共用 Dock", "body": "The dock reads the profile key from application setup and provides the same profile UI as other adapters.", "bodyZh": "Dock 从应用级配置读取个人设置键，并提供与其他适配器一致的个人设置界面。", "file": "src/main.ts", "match": "pling.dock({ title: copy.dockTitle", "lines": 5 }
+    ],
+    "note": "Enable Memory and send an explicit ‘Remember…’ request, then add a skill with refund keywords. Edits save automatically. Ask for a draft; the page does not send or refund anything.",
+    "noteZh": "启用记忆后发送明确的“记住……”请求，再添加带退款关键词的 Skill。设置会自动保存。让助手起草回复；页面不会发送消息或退款。"
+  }
+}

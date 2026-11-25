@@ -94,6 +94,8 @@ VITE_AGENT_API_KEY=replace-with-a-development-key
 VITE_AGENT_PROXY_TARGET=https://api.example.com
 ```
 
+这个 Vite 代理只用于避免浏览器跨源请求；它负责转发，不会保护或注入模型密钥。上游要求认证时，浏览器仍会发送开发密钥。这里只能使用临时密钥；生产环境应使用由服务端持有模型凭证的网关。
+
 ## 运行示例
 
 源码位于 `examples/tutorials/j-02-script-setup/`。在仓库副本中执行：

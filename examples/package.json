@@ -10,7 +10,7 @@
     "dev:react19": "vite --config ./demos/course-workspace-react/vite.config.ts",
     "dev:gateway": "node gateway.mjs",
     "build": "vite build --config ./vite.config.ts && vite build --config ./demos/course-workspace-react/vite.config.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.react16.json",
     "surface:mcp": "node demos/external-agent-surface/mcp-server.mjs",
     "surface:smoke": "node demos/external-agent-surface/scripts/mcp-smoke.mjs",
     "test": "vitest run --root . shared"

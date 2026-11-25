@@ -4,122 +4,77 @@ title: The page capability model
 locale: en
 source_locale: en
 translation_status: source
-status: reviewed
+status: drafted
 ---
 
 # The page capability model
 
-A Pling-enabled page does not hand an agent its DOM tree or its backend API. It exposes a smaller business model: the operations the page can perform, the objects those operations may affect, the regions that give those objects meaning, and the state that explains the current situation.
-
-This model determines what an agent can understand and call. The execution lifecycle, the projection rules, and the protocol that carries the model to an external client are separate concerns. This chapter defines the model itself.
+To complete a page task, an agent needs to know four things: what the page can do, which business object is the target, where the operation belongs, and what the current situation is. Pling represents these as **actions, records, regions, and state**.
 
 ## Four kinds of information
 
-The page capability model has four parts. They describe the same page from different angles rather than creating four copies of the application.
-
-| Part | What it describes | Can it change business state? |
+| Information | Question answered | Can it directly change business data? |
 | --- | --- | --- |
-| Action | A business operation the page is prepared to perform | Yes, through the page's existing execution path |
-| Record | A business object that an action may target and an agent may read | No |
-| Region | A meaningful area of the page that groups actions and records | No |
-| State | A read-only view of information needed to interpret the current task | No |
+| Action | What operation can the page perform? | Yes, through the page's declared execution path |
+| Record | Which business object does the operation target? | No; it provides identity and necessary fields |
+| Region | Which part of the page contains the object or operation? | No; it explains page structure and scope |
+| State | Which current facts help interpret the task? | No; it is read-only |
 
-Only an action can cause a business change. Records identify what may be acted on, regions explain where it belongs, and state provides current context. Keeping those responsibilities separate prevents an agent from treating visible data as an executable operation.
+Only actions write. Records, regions, and state help the agent choose the right operation and target; seeing data does not create permission to change it.
 
-## Actions
+## Actions: what the page can do
 
-An action answers one question: what can this page do? Its identity comes from business intent, not from the control that happens to trigger it. “Add a task”, “mark a task complete”, and “delete a task” are actions. “Click the third button” is not.
+An action describes a business operation such as adding, completing, or deleting a task. It should have a stable business id and explain its purpose, inputs, target, current availability, and risk requirements. A screen position such as “click the third button” is not a business meaning.
 
-An action definition needs enough information for an agent to choose it and call it correctly:
+An action may be bound to a button, input, or menu, or implemented by a page function. Repeated row operations can share one action and use a record id to select the target; a list of one hundred tasks does not need one hundred action definitions.
 
-- a stable id that does not depend on a row position, label, or DOM node;
-- a description of the business intent and consequence;
-- the inputs the caller may supply, with their types and limits;
-- the kind of target it operates on, if it acts on a business object;
-- whether it is currently available, and why it is unavailable when it is not;
-- the risk and approval policy associated with the operation.
+A declared action is not always available. The page can report a missing prerequisite. Whether the user or backend is authorized is checked separately.
 
-The action may be implemented by a button, an input control, a menu item, or a page function with no dedicated DOM element. Its meaning remains the same; only the execution mechanism differs.
+## Records: which object an operation targets
 
-An action family can cover repeated operations on records. For example, a page with one hundred tasks does not need one hundred separate “toggle” actions. It exposes one operation shape and a record parameter, while the one hundred stable record ids identify the possible targets. This keeps the capability list proportional to the number of business operations rather than the number of rendered rows.
+A record is a business object such as an order, course, or task, not its current row number. Sorting, filtering, or rendering again does not change its identity. The application should give records stable internal references; the user can identify one by a name or other familiar label, while the agent resolves it through the information the page has exposed. Neither should rely on “the second row” or a CSS selector as identity.
 
-Availability is not permission. An action can be declared, visible, and still unavailable because a prerequisite is missing. It can also be available on the page while the current session is not authorized to invoke it. The first condition explains what the user can do next; the second remains an authorization decision.
+Expose only fields needed for the task. To check order status, the model does not need internal database fields, audit history, or credentials. A long list can retain ids for more records while returning full fields for only a subset; the runtime resolves the target again before execution.
 
-## Records
+Seeing a record means only that the exposed information is readable. Without a declared write action, the agent cannot change it.
 
-A record is a business object, not a table row. An order remains the same order after the table is sorted, filtered, or re-rendered. A task remains the same task after its position changes. The record id carries that identity, so the model can refer to the object without depending on where it appears on screen.
+## Regions: where an operation belongs
 
-A record may provide:
+A region gives a group of page actions and records a business location, such as “Course list”, “Course details”, or “Edit dialog”. It is not a CSS container or coordinate.
 
-- a stable business id;
-- a short label for human and model orientation;
-- a bounded set of fields relevant to the current decision;
-- the region it belongs to.
+Regions help distinguish operations with the same label. A page might have two “Confirm” buttons, one in a payment dialog and one in an address form. The model can use the region path to choose the intended control. A region can also report whether content is collapsed, how many items are visible, and whether more can be revealed or reached by scrolling.
 
-A record is read-only. Seeing a record does not create an operation to edit it. If the page has not declared a write action, the agent can read the object but cannot change it.
+Regions explain the page and current visible scope; they do not grant permission.
 
-The field view is deliberately smaller than the underlying object. A page may expose the status, amount, and due date of an order without exposing its internal database row, audit history, or credentials. Values can also be masked or replaced by references when the task only requires comparison rather than disclosure.
+## State: what is happening on the page
 
-Record identity and record detail have different limits. A long list may carry ids for the active set while returning fields for only a subset. This allows an agent to target an object outside the viewport without loading every field of every row into the model context. The runtime resolves the id again before execution.
+State is a read-only view of current page facts, such as the active filter, selection, page number, result total, or whether a form is open. Use business-readable names such as `filter: "open"`; do not send the entire frontend state store to the model.
 
-## Regions
+Bound the fields, length, and depth of state views. Sensitive values can be omitted or replaced with references. The agent cannot write state directly. To change a filter or selection, it must call a declared page action so validation and business logic still run.
 
-A region gives a business boundary to a group of actions and records. A toolbar, a list, a form, a detail panel, and a dialog are different regions because they answer different user questions. A region is not a CSS box, a coordinate range, or a visual style.
+## How the four parts work together
 
-Each region can provide an id, a human-readable label, a description of its purpose, its structural role, and its parent region. Those values form a page map. The map is useful when two controls use the same label: “Confirm” in a payment dialog and “Confirm” in an address form can carry the same words but different region paths.
-
-Regions also define the scope of visibility. A region can report how many actions are currently available, how many are visible, and whether more content can be revealed. A collapsed list or a modal dialog can therefore tell the agent that something is missing from view without pretending that it does not exist.
-
-Region membership does not grant authority. It affects how the page is described and which content is active for the current observation; it does not replace a permission check.
-
-## State
-
-State is a read-only view of the information needed to interpret the page. Useful examples include the current filter, the selected record, the active page number, the total number of matching records, or whether an edit form is open.
-
-State is not the application store. Exposing the whole store would add internal keys, transient values, and unrelated data to the model context. A page should expose views with names and descriptions that make sense in the business task: `filter: "open"` is useful; a raw object containing every reactive field is not.
-
-State is bounded and sanitized in the same way as record fields. Long strings, deep objects, and large arrays are limited or summarized. Sensitive values can be masked or represented by references. A state view may be omitted when the task does not need it.
-
-State cannot be written directly. A selection, filter, or form value changes when the agent invokes an action that performs the corresponding business operation. This preserves validation, confirmation, and audit on the same path as human interaction.
-
-## How the four parts fit together
-
-The following page map describes a Todo page:
+Here is a simplified view of a Todo page:
 
 ```text
-Page
-├─ Toolbar region
-│    └─ action: add_todo(text)
-├─ List region
-│    ├─ records: t1, t2, t3
-│    └─ actions: toggle(record), remove(record)
-└─ State: filter = open, shown = 3, total = 12
+Page: Todos
+Region: Todo list
+Records: t1 “Buy milk”, t2 “Write the report”
+Actions: toggle(record), remove(record)
+State: filter = open, 2 shown, 12 total
 ```
 
-The relationships are directional:
+When the user says “Mark Buy milk as done”, the agent identifies `t1` from its record label and calls `toggle` with that record. If `t1` is outside the viewport, the runtime resolves it by stable id; it does not treat “first row” as identity. When the user says “Show only open tasks”, the agent calls a filter action and checks the new filter in the next state view.
 
-- An action may target a record by id. “Mark milk as done” selects `t1` and invokes `toggle` with that record.
-- A record does not imply an action. The page may expose records for reading while offering no operation to modify them.
-- A region groups actions and records that belong to the same business area. It can also provide the scope used to decide which of them are currently active.
-- State describes the page as a whole or the current task. It does not replace record fields and does not target an object.
+## Rules to preserve
 
-Suppose the user says, “Delete the second task.” The agent reads the visible records, identifies the second object as `t2`, and calls the delete action with `record: "t2"`. It does not send “row 2” or a selector. If the list is sorted again before execution, the runtime still resolves `t2` as the same task.
+- Use stable business ids, not DOM ids, random render keys, or row numbers.
+- Only actions change state; records, regions, and state describe it.
+- Distinguish an absent operation from one that is temporarily unavailable, and include the reason when it is unavailable.
+- Expose only task-relevant information. If an omission affects the next decision, say what else exists.
+- If the page did not declare a write operation, the runtime must not invent one from a record, state, or selector.
+- A declaration says what the page exposes; it does not replace user identity, backend authorization, or business validation.
 
-Suppose the user says, “Show only open tasks.” The agent invokes the filter action. The filter value then appears in state on the next observation. The agent does not directly assign the filter variable.
+## Continue reading
 
-These distinctions also explain why a page with many rows remains usable. Records provide enough data to choose an object; one action family accepts the chosen record; the region reports that more rows exist; and state explains the current list conditions.
-
-## Invariants
-
-The model remains reliable only if the page preserves a small set of rules.
-
-1. **Identity is business identity.** Record ids and action ids come from stable business concepts, not DOM ids, row indexes, or random render keys.
-2. **Read and write are separate.** Records, regions, and state describe; only actions change state.
-3. **Declaration is not permission.** Exposure says what the page is willing to show or call, not who is allowed to call it.
-4. **Unavailable is not absent.** An operation that exists but cannot run now should carry a reason. An operation that was never exposed is outside the model.
-5. **Every view is bounded.** Actions, records, regions, and state expose only what the current task needs. Omission must be stated when it affects the agent's next decision.
-6. **No undeclared fallback.** If no action exists for a task, the framework does not turn the record, region, or state into an implicit write operation.
-
-## Summary
-
-The page capability model separates four concerns: actions describe what can be done, records identify the business objects involved, regions give those objects business context, and state explains the current situation. Only actions can change state. All four views are bounded, stable, and read-only where they describe rather than execute. This separation keeps an agent's decisions tied to declared business operations instead of DOM details or internal application structure.
+[What the agent can see](/concepts/what-the-agent-can-see) shows how these elements enter a model request. [Execution lifecycle](/concepts/execution-lifecycle) follows an action through validation, execution, and its result.

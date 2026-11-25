@@ -73,7 +73,7 @@ async function askReal(text: string) {
   await nextTick();
 
   await wrapper.find(".dock__launcher").trigger("click");
-  await wrapper.find(".dock__chat .composer input").setValue(text);
+  await wrapper.find(".dock__chat .composer textarea, .dock__chat .composer input").setValue(text);
   await wrapper.find(".dock__chat form").trigger("submit");
 
   try {

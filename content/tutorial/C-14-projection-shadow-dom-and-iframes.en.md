@@ -13,7 +13,7 @@ The DOM a user sees is not always the DOM a simple `document.querySelector()` tr
 
 ## What projection changes
 
-Inside an open shadow root, an element remains in the current document, but its parent chain crosses a `ShadowRoot` boundary to the host. Queries must use the composed tree; visibility and overlap must account for the top-level viewport; a `v-scope` on the host should remain an ancestor for nested declarations.
+Inside an open shadow root, an element remains in the current document, but its parent chain crosses a `ShadowRoot` boundary to the host. Queries must use the composed tree; visibility and overlap must account for the top-level viewport; a Pling region declared on the host should remain an ancestor for nested declarations.
 
 For a same-origin iframe, the inner document has its own globals and layout. The parent must explicitly share a page runtime with the named frame. The child does not automatically become part of the parent just because the browser can access it. Coordinates must be mapped through the frame's box, including CSS transforms where supported.
 
@@ -37,7 +37,7 @@ This is why a button that works in a unit test can fail in a nested frame. A syn
 
 ## Namespaces are not security boundaries
 
-Two framework islands can declare the same local action id. A namespace prefixes declarations so `draft` becomes `react/draft` or `vue/draft` and one island's executor does not accidentally run another's action. That prevents collisions; it does not grant or deny permission. The current user session, delegated scope, and business backend still decide who may perform the operation.
+Two independently mounted application regions can declare the same local action id. A namespace prefixes declarations so `draft` becomes `billing/draft` or `support/draft`, preventing one region's executor from accidentally running another's action. That prevents collisions; it does not grant or deny permission. The current user session, delegated scope, and business backend still decide who may perform the operation.
 
 Likewise, an iframe boundary is not automatically a security boundary for business data. If the parent explicitly shares a page runtime, the child can be part of the same capability surface. If the content is untrusted, do not share the runtime; isolate it at the origin and application boundary.
 

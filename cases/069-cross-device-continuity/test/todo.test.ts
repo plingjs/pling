@@ -18,10 +18,11 @@ function click(element: Element | null): void {
 }
 
 function say(text: string): void {
-  const input = document.querySelector<HTMLInputElement>(".pling-chat__composer input");
+  const input = document.querySelector<HTMLInputElement | HTMLTextAreaElement>(".pling-chat__composer textarea, .pling-chat__composer input");
   const form = document.querySelector<HTMLFormElement>(".pling-chat__composer");
   if (!input || !form) throw new Error("聊天输入框不存在");
-  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+  const prototype = input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  const setter = Object.getOwnPropertyDescriptor(prototype, "value")!.set!;
   setter.call(input, text);
   input.dispatchEvent(new Event("input", { bubbles: true }));
   form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));

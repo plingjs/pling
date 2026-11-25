@@ -16,9 +16,9 @@ This page covers public APIs in `@plingjs/core`, `@plingjs/agent`, `@plingjs/dom
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/core` | — | `0.1.0-alpha.8` |
+| `@plingjs/core` | — | `0.1.0-alpha.11` |
 
-The current package version is `0.1.0-alpha.8`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0-alpha.11`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
 ## Minimal example
 
@@ -462,6 +462,21 @@ Model configuration, sessions, approval and handoff, hooks, tracing, and shared 
 | API | Kind | Reference |
 | --- | --- | --- |
 | [AgentRuntimeOptions](#api-agentruntimeoptions) | Type | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [AgentPersonalizationContext](#api-agentpersonalizationcontext) | Interface | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [AgentPreferences](#api-agentpreferences) | Interface | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [AgentPreferenceSkill](#api-agentpreferenceskill) | Interface | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [AgentPreferencesMatchContext](#api-agentpreferencesmatchcontext) | Interface | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [ExplicitMemoryRequest](#api-explicitmemoryrequest) | Interface | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [LocalStorageCheck](#api-localstoragecheck) | Interface | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [AGENT_PREFERENCES_STORAGE_KEY](#api-agent-preferences-storage-key) | Type | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [detectLocalStorage](#api-detectlocalstorage) | Function | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [readAgentPreferences](#api-readagentpreferences) | Function | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [writeAgentPreferences](#api-writeagentpreferences) | Function | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [renderAgentPreferencesContext](#api-renderagentpreferencescontext) | Function | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [explicitMemoryRequest](#api-explicitmemoryrequest-function) | Function | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [rememberExplicitRequest](#api-rememberexplicitrequest) | Function | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [AgentClock](#api-agentclock) | Type | [Reference](/reference/agent-runtime-sessions-context-limits) |
+| [ContextOptions](#api-contextoptions) | Type | [Reference](/reference/agent-runtime-sessions-context-limits) |
 | [AgentConfigOverrides](#api-agentconfigoverrides) | Type | [Reference](/reference/agent-runtime-sessions-context-limits) |
 | [HookRegistry](#api-hookregistry) | Class | [Reference](/reference/agent-runtime-sessions-context-limits) |
 | [SessionEvent](#api-sessionevent) | Type | [Reference](/reference/agent-runtime-sessions-context-limits) |
@@ -473,7 +488,7 @@ Model configuration, sessions, approval and handoff, hooks, tracing, and shared 
 
 ### `AgentRuntimeOptions`
 
-The runtime contract behind AgentSetup: config, registry, model, events, hooks, gates, trace, and continuity.
+The runtime contract behind AgentSetup: config, registry, model, dynamic personalization, events, hooks, gates, trace, and continuity.
 
 **Imports**
 
@@ -486,6 +501,10 @@ The runtime contract behind AgentSetup: config, registry, model, events, hooks, 
 interface AgentRuntimeOptions {
   config: AgentConfig;
   registry?: Registry;
+  taskCatalog?: TaskCatalog;
+  context?: ContextOptions;
+  personalization?: (context: AgentPersonalizationContext) => string;
+  clock?: AgentClock;
   llm?: Llm;
   responseLocale?: string | (() => string);
   telemetry?: Telemetry;
@@ -512,6 +531,9 @@ interface AgentRuntimeOptions {
 | --- | --- | --- | --- | --- |
 | `config` | `AgentConfig` | Yes | — | Fully resolved model and runtime configuration. |
 | `registry` | `Registry` | No | — | Page capability registry. Omit it for a chat-only runtime. |
+| `personalization` | `(context: AgentPersonalizationContext) => string` | No | — | Adds application-supplied context to each model request. Re-read values per request; do not include undeclared page data or secrets. |
+| `context` | `ContextOptions` | No | — | Bounds the page information included in model context, including the live clock. |
+| `clock` | `AgentClock` | No | — | Adds the current instant, viewer timezone, and business timezone to every model request. This is context only; business services remain authoritative for writes. |
 | `llm` | `Llm` | No | — | Injects the model call function. Use it for a test model, a server proxy, or a non-OpenAI-compatible transport. |
 | `responseLocale` | `string \| (() => string)` | No | — | Locale used when composing the response-language instruction. A function is re-read before each model request. |
 | `telemetry` | `Telemetry` | No | — | Collects token, duration, cost, and retry metrics for the current runtime. |
@@ -538,6 +560,621 @@ const runtime = createAgentRuntime({
   registry: pling.registry,
   hooks,
   trace: true,
+});
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpersonalizationcontext"></a>
+
+### `AgentPersonalizationContext`
+
+Safe per-request context passed to application personalization callbacks.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+interface AgentPersonalizationContext {
+  userMessage: string;
+  pageText: string;
+}
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `userMessage` | `string` | Yes | — | The current user request. Use it to select request-specific context, not to infer permission. |
+| `pageText` | `string` | Yes | — | Page title/path, active regions, action descriptions, and task titles. It excludes record values and full application stores. |
+
+**Example 1 · Add account context without exposing the store**
+
+```ts
+personalization: ({ userMessage, pageText }) =>
+  "当前请求：" + userMessage + "\n页面：" + pageText + "\n账户偏好：" + getPreference()
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpreferences"></a>
+
+### `AgentPreferences`
+
+Versioned browser-local memory and custom-skill settings used by the built-in profile panel.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+interface AgentPreferences {
+  version: 1;
+  memory: { enabled: boolean; content: string; autoCapture?: boolean };
+  skills: AgentPreferenceSkill[];
+}
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `version` | `1` | Yes | — | Schema version used to normalize stored preferences. |
+| `memory.enabled` | `boolean` | Yes | `false` | Whether the editable memory note is included in each model request. |
+| `memory.content` | `string` | Yes | — | User-authored context, limited to 2,000 characters by the built-in storage helper. |
+| `memory.autoCapture` | `boolean` | No | `true` | Automatically saves safe, explicit remember requests while memory is enabled. Defaults to true; ordinary chat is never captured. |
+| `skills` | `AgentPreferenceSkill[]` | Yes | — | Up to eight user-authored plain-text skills. |
+
+**Example 1 · Enable a browser-local memory**
+
+```ts
+const check = detectLocalStorage();
+const saved = readAgentPreferences(check.storage);
+const next = {
+  ...saved,
+  memory: { enabled: true, content: "Prefer concise answers." },
+};
+writeAgentPreferences(next, check.storage);
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpreferenceskill"></a>
+
+### `AgentPreferenceSkill`
+
+A user-authored plain-text instruction that does not add tools or permissions.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+interface AgentPreferenceSkill {
+  id: string;
+  name: string;
+  instructions: string;
+  enabled: boolean;
+  always?: boolean;
+  keywords?: string[];
+}
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `string` | Yes | — | Stable identifier within the saved preference list. |
+| `name` | `string` | Yes | — | Display name, limited to 80 characters by the built-in storage helper. |
+| `instructions` | `string` | Yes | — | Plain-text guidance, limited to 2,000 characters; it does not add tools or permissions. |
+| `enabled` | `boolean` | Yes | — | Only enabled skills are included in model context. |
+| `always` | `boolean` | No | `false for new skills; true for legacy data` | Include on every request when true. New skills default to matched-only; old saved skills without this field normalize to true. |
+| `keywords` | `string[]` | No | — | Optional terms matched locally against the current request and safe page labels. Matching does not call a model. |
+
+**Example 1 · Define a custom skill**
+
+```ts
+const skill: AgentPreferenceSkill = {
+  id: "schedule-prep",
+  name: "Prepare a class schedule",
+  instructions: "Check teacher availability before suggesting a time.",
+  enabled: true,
+};
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpreferencesmatchcontext"></a>
+
+### `AgentPreferencesMatchContext`
+
+Current request and safe page labels used for local custom-skill matching.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+interface AgentPreferencesMatchContext {
+  userMessage?: string;
+  pageText?: string;
+}
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `userMessage` | `string` | No | — | Current user request used for local skill matching. |
+| `pageText` | `string` | No | — | Safe labels such as page title/path, active regions, action descriptions, and task titles. Do not pass records or full store state. |
+
+**Example 1 · Select skills from request and page labels**
+
+```ts
+renderAgentPreferencesContext(preferences, {
+  userMessage: "帮我安排下周课程",
+  pageText: "课程管理 / 排课 / 授课老师",
+});
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-explicitmemoryrequest"></a>
+
+### `ExplicitMemoryRequest`
+
+A user-explicit memory request with a sensitive-data classification result.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+interface ExplicitMemoryRequest {
+  text: string;
+  unsafe: boolean;
+}
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `text` | `string` | Yes | — | The extracted fact, capped at 2,000 characters. |
+| `unsafe` | `boolean` | Yes | — | True when the text looks like credentials, phone-like numeric data, or an email address; unsafe facts must not be saved. |
+
+**Example 1 · Handle only explicit requests**
+
+```ts
+const request = explicitMemoryRequest(userMessage);
+if (request?.unsafe) explainThatItWasNotSaved();
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-localstoragecheck"></a>
+
+### `LocalStorageCheck`
+
+The result of probing browser localStorage access before use.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+interface LocalStorageCheck {
+  supported: boolean;
+  storage: Storage | null;
+}
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `supported` | `boolean` | Yes | — | True only when localStorage can be accessed, written, read, and cleaned up. |
+| `storage` | `Storage \| null` | Yes | — | The tested Storage object, or null when access is blocked. |
+
+**Example 1 · Check storage before rendering a settings form**
+
+```ts
+const { supported, storage } = detectLocalStorage();
+if (supported) {
+  const preferences = readAgentPreferences(storage);
+}
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agent-preferences-storage-key"></a>
+
+### `AGENT_PREFERENCES_STORAGE_KEY`
+
+Default versioned key used for browser-local assistant preferences.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+const AGENT_PREFERENCES_STORAGE_KEY = "pling:assistant-preferences:v1"
+```
+
+**Parameters**
+
+None.
+
+**Example 1 · Use the default key**
+
+```ts
+const key = AGENT_PREFERENCES_STORAGE_KEY;
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-detectlocalstorage"></a>
+
+### `detectLocalStorage`
+
+Probes localStorage read, write, and removal access without allowing browser privacy errors to escape.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+detectLocalStorage(): LocalStorageCheck
+```
+
+**Parameters**
+
+None.
+
+**Example 1 · Probe localStorage**
+
+```ts
+const result = detectLocalStorage();
+if (!result.supported) showStorageUnavailableMessage();
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-readagentpreferences"></a>
+
+### `readAgentPreferences`
+
+Reads and normalizes saved preferences; malformed or inaccessible data returns safe defaults.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+readAgentPreferences(storage: Storage | null, key?: string): AgentPreferences
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `storage` | `Storage \| null` | Yes | — | Storage returned by detectLocalStorage(); null returns safe defaults. |
+| `key` | `string` | No | `pling:assistant-preferences:v1` | Storage key. Defaults to AGENT_PREFERENCES_STORAGE_KEY. |
+
+**Example 1 · Read account-scoped preferences**
+
+```ts
+const check = detectLocalStorage();
+const preferences = readAgentPreferences(
+  check.storage,
+  `pling:assistant-preferences:${account.id}`,
+);
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-writeagentpreferences"></a>
+
+### `writeAgentPreferences`
+
+Writes normalized preferences and returns false when storage is unavailable or the write fails.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+writeAgentPreferences(preferences: AgentPreferences, storage: Storage | null, key?: string): boolean
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `preferences` | `AgentPreferences` | Yes | — | Preferences to normalize and save. |
+| `storage` | `Storage \| null` | Yes | — | Storage returned by detectLocalStorage(); null returns false. |
+| `key` | `string` | No | `pling:assistant-preferences:v1` | Storage key. Defaults to AGENT_PREFERENCES_STORAGE_KEY. |
+
+**Example 1 · Save preferences and handle quota errors**
+
+```ts
+const saved = writeAgentPreferences(preferences, storage);
+if (!saved) showSaveError();
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-renderagentpreferencescontext"></a>
+
+### `renderAgentPreferencesContext`
+
+Renders enabled user memory and plain-text skills as bounded model context with an explicit policy boundary.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+renderAgentPreferencesContext(preferences: AgentPreferences, context?: AgentPreferencesMatchContext): string
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `preferences` | `AgentPreferences` | Yes | — | Preferences to render. Disabled memory and skills are omitted. |
+| `context` | `AgentPreferencesMatchContext` | No | — | Current request and safe page labels for local skill matching. Skills marked always=true bypass matching. At most three skills are included. |
+
+**Example 1 · Build user context for a custom runtime**
+
+```ts
+const personalization = () =>
+  renderAgentPreferencesContext(preferences);
+
+const runtime = createAgentRuntime({ config, personalization });
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-explicitmemoryrequest-function"></a>
+
+### `explicitMemoryRequest`
+
+Recognizes only an explicit remember request and flags likely credentials or contact data.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+explicitMemoryRequest(text: string): ExplicitMemoryRequest | null
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `text` | `string` | Yes | — | User message to inspect. Only a leading explicit “remember” phrase is recognized. |
+
+**Example 1 · Recognize a deliberate memory request**
+
+```ts
+const request = explicitMemoryRequest("记住我偏好简洁回答");
+if (request) saveIfEnabled(request);
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-rememberexplicitrequest"></a>
+
+### `rememberExplicitRequest`
+
+Adds a safe explicit memory request only when local memory and auto-capture are enabled.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+rememberExplicitRequest(preferences: AgentPreferences, request: ExplicitMemoryRequest): AgentPreferences
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `preferences` | `AgentPreferences` | Yes | — | Current preferences. The function returns the same object when memory or auto-capture is off, the request is unsafe, duplicated, or the memory limit would be exceeded. |
+| `request` | `ExplicitMemoryRequest` | Yes | — | Result from explicitMemoryRequest(). |
+
+**Example 1 · Apply a safe explicit memory request**
+
+```ts
+const request = explicitMemoryRequest(message);
+const next = request ? rememberExplicitRequest(preferences, request) : preferences;
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentclock"></a>
+
+### `AgentClock`
+
+Live time and timezone context included with every model request. It does not replace business-service validation.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+interface AgentClock {
+  now?: () => Date;
+  viewerTimeZone?: string | (() => string);
+  businessTimeZone?: string | (() => string);
+}
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `now` | `() => Date` | No | — | Returns a valid current instant. Re-read before each model request; defaults to the runtime clock. An invalid Date fails before the model request. |
+| `viewerTimeZone` | `string \| (() => string)` | No | — | IANA timezone used to render the viewer's local time. Defaults to the runtime timezone; server runtimes should supply the authenticated user's timezone. |
+| `businessTimeZone` | `string \| (() => string)` | No | — | IANA timezone used for business dates such as class schedules. Defaults to viewerTimeZone. |
+
+**Example 1 · Configure the shop timezone**
+
+```ts
+createPling({
+  agent: {
+    clock: {
+      businessTimeZone: "Asia/Shanghai",
+    },
+  },
+});
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-contextoptions"></a>
+
+### `ContextOptions`
+
+Bounds the page context sent to the model and optionally provides a per-request clock.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+interface ContextOptions {
+  maxActions?: number;
+  maxRecords?: number;
+  includeState?: boolean;
+  maxIdsInHint?: number;
+  maxUnavailable?: number;
+  maxStateChars?: number;
+  maxRecordChars?: number;
+  maxScopes?: number;
+  maxFeedback?: number;
+  maxFeedbackChars?: number;
+  maxPageChars?: number;
+  clock?: AgentClock;
+}
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `maxActions` | `number` | No | — | Maximum actions rendered in the current page context. |
+| `maxRecords` | `number` | No | — | Maximum record rows rendered in the current page context. |
+| `includeState` | `boolean` | No | — | Whether read-only page state is included. |
+| `maxUnavailable` | `number` | No | — | Maximum unavailable actions rendered in context. |
+| `clock` | `AgentClock` | No | — | Live time and timezone context. When configured here, it is used for each model request. |
+
+**Example 1 · Provide a per-request clock**
+
+```ts
+createAgentRuntime({
+  config,
+  registry,
+  context: {
+    clock: {
+      viewerTimeZone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+      businessTimeZone: "Asia/Shanghai",
+    },
+  },
 });
 ```
 
@@ -1187,7 +1824,7 @@ createPling({ shared: page });
 
 ### `inspectCoverage`
 
-Scans the mounted page for interactive controls that have no declaration. It reports; it never registers an action.
+Classifies recognized native and ARIA controls as declared, derived, grouped, locate-only, or missing. It never registers actions and cannot detect arbitrary non-semantic event handlers.
 
 **Imports**
 
@@ -1205,13 +1842,14 @@ inspectCoverage(root: Element | null): CoverageReport
 | Parameter | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `root` | `Element \| null` | No | — | Application root to scan. Vue uses its mount root; React and DOM callers may pass any root. |
-| `return.total` | `number` | No | — | Recognized actionable controls in the root. |
+| `return.total` | `number` | No | — | Recognized native controls and elements with supported interactive ARIA roles. Custom click handlers without semantic markup cannot be detected. |
 | `return.declared` | `number` | No | — | Controls with a direct declaration. |
 | `return.derived` | `number` | No | — | Controls produced by optional L1 derivation. |
 | `return.grouped` | `number` | No | — | Controls covered by a declaration on an ancestor. Review these manually. |
+| `return.locatable` | `number` | No | — | Controls registered for pointing and highlighting only; the user must operate them. |
 | `return.missing` | `number` | No | — | Actionable controls with no declaration in their ancestry. |
-| `return.coveragePercent` | `number \| null` | No | — | Covered controls divided by total; null when there are no controls. |
-| `return.targets` | `CoverageTarget[]` | No | — | Grouped and missing controls with labels and nearby action ids. |
+| `return.coveragePercent` | `number \| null` | No | — | Controls with an explicit, derived, grouped, or locate-only treatment divided by total; this is declaration coverage, not the percentage of controls the agent can execute. Null when there are no controls. |
+| `return.targets` | `CoverageTarget[]` | No | — | Grouped, locate-only, and missing controls with labels, target ids, or nearby action ids. |
 
 **Example 1 · Inspect a DOM root**
 
@@ -1226,13 +1864,14 @@ const report = inspectCoverage(document.querySelector("#app"));
 
 ## Guided tasks
 
-Tasks that collect user decisions, call existing actions in a fixed order, and render one shared run snapshot. The catalog decides which tasks are available in the current context; the guide decides how the active task is explained without duplicating execution or permissions.
+Goals and advanced tasks. A goal declares an outcome, boundaries and success criteria; fields and execution stay on the real page. Advanced tasks add field schemas, lookups and fixed steps only when page actions cannot express the requirement.
 
 | API | Kind | Reference |
 | --- | --- | --- |
 | [createTaskController](#api-createtaskcontroller) | Function | [Reference](/reference/guided-task-api) |
 | [createTaskCatalog](#api-createtaskcatalog) | Function | [Reference](/reference/guided-task-api) |
 | [TaskCatalog](#api-taskcatalog) | Interface | [Reference](/reference/guided-task-api) |
+| [TaskGoalInput](#api-taskgoalinput) | Interface | [Reference](/reference/guided-task-api) |
 | [GuidedTaskRegistration](#api-guidedtaskregistration) | Interface | [Reference](/reference/guided-task-api) |
 | [GuidedTaskActivationOptions](#api-guidedtaskactivationoptions) | Interface | [Reference](/reference/guided-task-api) |
 | [ActiveGuidedTask](#api-activeguidedtask) | Interface | [Reference](/reference/guided-task-api) |
@@ -1341,7 +1980,19 @@ createTaskCatalog(options?: TaskCatalogOptions): TaskCatalog
 | `options.getPage` | `() => PageView \| undefined` | No | — | Page identity override. Defaults to registry.getPage(). |
 | `options.actionId` | `string` | No | `"pling_start_task"` | Preferred model action id. A shared registry keeps the first catalog on this id and assigns later catalogs suffixes such as pling_start_task_2. |
 
-**Example 1 · Register one task for the current route**
+**Example 1 · Register a goal that survives a closed dialog**
+
+```ts
+catalog.goal({
+  id: "course.create",
+  title: "创建课程",
+  goal: "打开真实表单，填写用户给出的信息，保存后回读课程库确认新课程在第一位。",
+  constraints: ["页面动作是唯一入口；封面由用户上传。"],
+  successCriteria: ["新课程出现在课程库第一位"],
+});
+```
+
+**Example 2 · Register one advanced task for the current route**
 
 ```ts
 import { createTaskCatalog, createTaskController } from "@plingjs/agent";
@@ -1372,7 +2023,7 @@ const off = catalog.define({
 
 ### `TaskCatalog`
 
-The current page's task directory: register definitions, query what is available now, activate at most one guide, forward guide commands, and notify renderers.
+The current page's task catalog: register goals or advanced tasks, query what is available now, activate at most one guide, complete a goal, forward guide commands, and notify renderers.
 
 **Imports**
 
@@ -1385,6 +2036,12 @@ The current page's task directory: register definitions, query what is available
 interface TaskCatalog {
   readonly actionId: string;
   readonly updateActionId: string;
+  readonly focusActionId: string;
+  readonly reviewActionId: string;
+  readonly proposeSaveActionId: string;
+  readonly cancelActionId: string;
+  readonly completeActionId: string;
+  goal(input: TaskGoalInput): () => void;
   define(registration: GuidedTaskRegistration): () => void;
   get(id: string): GuidedTaskRegistration | undefined;
   list(): readonly GuidedTaskRegistration[];
@@ -1393,6 +2050,7 @@ interface TaskCatalog {
   activate(id: string, options?: GuidedTaskActivationOptions): ActiveGuidedTask;
   deactivate(): void;
   command(command: TaskGuideCommand): boolean;
+  complete(): boolean;
   views(): readonly GuidedTaskView[];
   refresh(): void;
   subscribe(listener: () => void): () => void;
@@ -1410,7 +2068,10 @@ interface TaskCatalog {
 | `reviewActionId` | `readonly string` | No | — | The actual model action id that opens the page's read-only review. It is unavailable unless `guide.agent.review` declares a command. |
 | `proposeSaveActionId` | `readonly string` | No | — | The actual model action id that opens the page's confirmation step. It never writes and is unavailable unless `guide.agent.proposeSave` declares a command. |
 | `cancelActionId` | `readonly string` | No | — | The actual model action id that ends the active guide. It is unavailable unless `guide.agent.cancel` or `guide.cancel` declares a command. |
-| `define(registration)` | `() => void` | No | — | Adds a task registration and returns an unregister function. |
+| `completeActionId` | `readonly string` | No | — | The actual model action id that marks a goal-only task complete. It writes no business data. |
+| `goal(input)` | `() => void` | No | — | Registers the minimal goal path and returns an unregister function. It accepts no fields, steps, controller, form tools or business callbacks. |
+| `complete()` | `boolean` | No | — | Marks the active goal-only task complete. Returns false for advanced tasks, which use their own completion state. |
+| `define(registration)` | `() => void` | No | — | Adds an advanced task registration and returns an unregister function. |
 | `get(id)` | `GuidedTaskRegistration \| undefined` | No | — | Returns one registration even when its route or scope is currently unavailable. |
 | `list()` | `readonly GuidedTaskRegistration[]` | No | — | Returns every registration owned by this catalog. |
 | `available()` | `readonly GuidedTaskRegistration[]` | No | — | Returns the registrations whose route and scopes match the current page. |
@@ -1435,6 +2096,95 @@ const task = catalog.activate("course.create", {
   values: { name: "瑜伽基础" },
 });
 console.log(task.startedBy); // "page"
+```
+
+**Canonical reference**
+
+[Open the corresponding reference](/reference/guided-task-api)
+
+
+<a id="api-taskgoalinput"></a>
+
+### `TaskGoalInput`
+
+The minimal task declaration: id, title, outcome, boundaries, success criteria, examples and optional route/scope continuity. It has no fields, steps, controller or business callbacks.
+
+**Imports**
+
+`@plingjs/agent`
+
+**Signature**
+
+```ts
+// Shared package
+interface TaskGoalInput {
+  id: string;
+  title: string;
+  goal: string;
+  description?: string;
+  constraints?: readonly string[];
+  successCriteria?: readonly string[];
+  examples?: readonly string[];
+  risk?: Kind;
+  route?: GuidedTaskRoute;
+  scope?: string | readonly string[];
+  keepActive?: boolean;
+  labels?: TaskGuideLabels;
+  cancelLabel?: string;
+  stepSubtitle?: string;
+}
+```
+
+**Parameters and options**
+
+| Parameter | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | `string` | Yes | — | Stable goal id, unique in the catalog. |
+| `title` | `string` | Yes | — | Human-facing goal name. |
+| `goal` | `string` | Yes | — | The outcome to reach. Must not be empty. |
+| `description` | `string` | No | — | Extra description for the card or task list. Defaults to goal. |
+| `constraints` | `readonly string[]` | No | — | Boundaries the model must keep, such as “page actions are the only entry”. |
+| `successCriteria` | `readonly string[]` | No | — | Observable conditions that must hold before completion. |
+| `examples` | `readonly string[]` | No | — | Sample sentences a person might say. |
+| `risk` | `"read" \| "write" \| "danger"` | No | `"write"` | Goal-level risk hint. Actions still apply their own risk rules. |
+| `route` | `GuidedTaskRoute` | No | — | Exact path, route name, list or predicate that limits where the goal can start. |
+| `scope` | `string \| readonly string[]` | No | — | Every listed region must be active before the goal is available. |
+| `keepActive` | `boolean` | No | `true` | Keep an explicitly started goal when its route or scope temporarily stops matching. |
+| `labels` | `TaskGuideLabels` | No | — | Overrides for running, completed and related labels. |
+| `cancelLabel` | `string` | No | `"Cancel task"` | Cancel button label. |
+| `stepSubtitle` | `string` | No | — | Subtitle for the compact goal card. |
+
+**Example 1 · Register a goal without a field schema**
+
+```ts
+const disposeGoal = pling.task.goal({
+  id: "course.create",
+  title: "创建课程",
+  goal: "打开真实表单，填写用户给出的信息，保存后回读课程库确认新课程在第一位。",
+  constraints: [
+    "页面上的动作是唯一操作入口。",
+    "封面必须由用户亲自上传。",
+  ],
+  successCriteria: [
+    "新课程出现在课程库第一位",
+    "保存动作已回读课程库并确认了这条新记录",
+  ],
+  examples: ["创建孕妇瑜伽，陈静，2 星，月卡，介绍自动填写"],
+});
+
+onBeforeUnmount(disposeGoal);
+```
+
+**Example 2 · Keep the goal available only on one route**
+
+```ts
+catalog.goal({
+  id: "course.create",
+  title: "创建课程",
+  goal: "在课程管理里新建一门课程。",
+  route: "/courses",
+  scope: "course-catalogue",
+});
 ```
 
 **Canonical reference**
@@ -1577,6 +2327,7 @@ interface ActiveGuidedTask {
   controller?: TaskController;
   state: TaskGuideState;
   startedBy: "page" | "agent";
+  goal?: boolean;
 }
 ```
 
@@ -1590,6 +2341,7 @@ interface ActiveGuidedTask {
 | `controller` | `TaskController` | No | — | The controller that owns the snapshot, when supplied. |
 | `state` | `TaskGuideState` | No | — | Live state returned by the registration at read time. |
 | `startedBy` | `"page" \| "agent"` | No | — | Whether page context or the model opened this run. |
+| `goal` | `boolean` | No | — | True for a compact goal created by goal(). A goal has no controller and no field schema. |
 
 **Example 1 · Render whichever guide is currently active**
 
@@ -2296,7 +3048,7 @@ interface TaskField {
 | `maxLength` | `number` | No | — | Maximum length for a text value. Counted on the trimmed string. |
 | `pattern` | `string` | No | — | Regular expression source without delimiters, tested against a text value. Use anchors when the whole value must match, for example `^[1-9]\\d*$`. |
 | `validate` | `(value, values) => string \| null \| undefined` | No | — | Business-level check run before a model-proposed value is written. Return a short human-readable reason to reject it, or nothing when valid. This validates a value; it must not classify intent or trigger side effects. |
-| `searchAction` | `string` | No | — | Action id exposed to the model for this lookup. Defaults to `search_<name>`; reuse one id when several tasks share a search implementation. |
+| `searchAction` | `string` | No | — | Action id used when this lookup is registered with `registerTaskLookupActions`. Defaults to `search_<name>`; reuse one id when several tasks share a search implementation. |
 | `minChars` | `number` | No | `1` | Minimum query length before lookup runs. Values below one are clamped to one. |
 | `agentWritable` | `boolean` | No | `true` | Whether the model may write this field through the task update action. Set false for page-owned values such as an upload, signature, or one-time code. |
 
@@ -2406,7 +3158,7 @@ interface TaskLookupContext {
 
 | Parameter | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `signal` | `AbortSignal` | No | — | Aborted when the user closes the panel or a newer query replaces this one. |
+| `signal` | `AbortSignal` | No | — | Aborted when a newer query replaces this one or the task panel is destroyed. |
 
 **Example 1 · Respect cancellation in an async lookup**
 
@@ -3287,7 +4039,7 @@ createAgentLoop(options: LoopOptions): AgentLoop
 | `handoff` | `HandoffGate` | No | — | Human-handoff gate. Omit it to fail handoff tools rather than simulate them. |
 | `systemPrompt` | `string` | No | — | Additional system instructions. Framework rules remain in force. |
 | `responseLocale` | `string \| (() => string)` | No | — | Response-language hint; a function is re-read each turn. |
-| `context` | `ContextOptions` | No | — | Bounds for actions, records, state, scopes, feedback, and page identity in model context. |
+| `context` | `ContextOptions` | No | — | Bounds page context and may configure the live clock used before each model request. |
 | `history` | `HistoryOptions` | No | — | Context budget, compaction threshold, recent retention, and tool-result cap. |
 | `historyState` | `HistorySnapshot` | No | — | Restores a summary and message list from a checkpoint. System context is rebuilt for the current page. |
 | `hooks` | `HookRegistry` | No | — | Tool lifecycle hooks. |
@@ -3388,6 +4140,7 @@ renderPageContext(snapshot: Snapshot, options?: ContextOptions): string
 | `options.maxFeedback` | `number` | No | `8` | Maximum feedback entries listed, default 8. |
 | `options.maxFeedbackChars` | `number` | No | `800` | Character budget for feedback, default 800. |
 | `options.maxPageChars` | `number` | No | `500` | Character budget for page identity, default 500. |
+| `options.clock` | `AgentClock` | No | — | Adds the current instant and viewer/business local times to this page context. |
 
 **Example 1 · Render a smaller context**
 
@@ -3640,10 +4393,10 @@ const config = resolveAgentConfig({
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.8` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.8` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.8` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.8` | — |
+| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
 
 | Item | Value |
 | --- | --- |

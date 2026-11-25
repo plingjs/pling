@@ -1,0 +1,43 @@
+{
+  "id": "assistant-memory-skills-react16",
+  "title": "User memory and custom skills (React 16.3)",
+  "titleZh": "用户记忆与自定义 Skill（React 16.3）",
+  "eyebrow": "Personal context",
+  "eyebrowZh": "个人上下文",
+  "summary": "Use the React 16.3 legacy entry to add browser-local assistant preferences and draft a response from a declared ticket record.",
+  "summaryZh": "使用 React 16.3 legacy 入口配置浏览器本地助手偏好，并根据声明的工单记录起草回复。",
+  "url": "/demos/assistant-memory-skills-react16/",
+  "open": "src/App.tsx",
+  "files": [
+    { "path": "src/App.tsx", "label": "App.tsx", "role": "React 16 class page and Pling declarations", "roleZh": "React 16 class 页面与 Pling 声明", "lang": "tsx" },
+    { "path": "src/main.tsx", "label": "main.tsx", "role": "ReactDOM.render and legacy setup", "roleZh": "ReactDOM.render 与 legacy 初始化", "lang": "tsx" },
+    { "path": "shared/assistant-preferences/copy.ts", "scope": "workspace", "label": "copy.ts", "role": "Bilingual ticket and preference examples", "roleZh": "双语工单与偏好示例", "lang": "ts" },
+    { "path": "shared/assistant-preferences/styles.css", "scope": "workspace", "label": "styles.css", "role": "Shared case layout", "roleZh": "案例共用页面样式", "lang": "css" },
+    { "path": "README.md", "label": "README.md", "role": "Run steps and source map", "roleZh": "运行步骤与源码导览", "lang": "markdown" },
+    { "path": "index.html", "label": "index.html", "role": "Standalone React 16 entry", "roleZh": "React 16 独立入口", "lang": "html" }
+  ],
+  "focus": {
+    "ticket-record": { "selector": ".ticket-card", "match": "<PlingRecord value={ticketRecord}" },
+    "reply-action": { "selector": ".draft-card textarea", "match": "id: \"reply_draft\"" },
+    "assistant-dock": { "selector": ".pling-dock", "match": "<AgentDock" },
+    "legacy-entry": { "selector": "body", "match": "from \"@plingjs/react/legacy\"" }
+  },
+  "guide": {
+    "title": "Use the same profile UI on legacy React",
+    "titleZh": "在 React 16.3 中使用同一套个人设置界面",
+    "intro": [
+      "The legacy entry reuses the Vanilla dock, so memory and custom skills do not require React Hooks. The page still declares its ticket and reply field explicitly.",
+      "The profile only changes model context. It does not grant a send or refund action."
+    ],
+    "introZh": [
+      "legacy 入口复用原生 JS Dock，因此记忆与自定义 Skill 不依赖 React Hooks。页面仍显式声明工单和回复输入框。",
+      "个人设置只改变模型上下文，不会授予发送消息或退款动作。"
+    ],
+    "steps": [
+      { "title": "Use React 16.3 render props", "titleZh": "使用 React 16.3 的 render props", "body": "PlingRecord and PlingTool bind DOM refs without Hooks, while the class component keeps its existing state handlers.", "bodyZh": "PlingRecord 和 PlingTool 通过 DOM ref 接入，不需要 Hooks；class 组件继续使用原有 state 处理函数。", "file": "src/App.tsx", "match": "<PlingRecord value={ticketRecord}", "lines": 12 },
+      { "title": "Mount the legacy assistant", "titleZh": "挂载 legacy 助手入口", "body": "The React 16.3 entry creates the runtime outside render and mounts the page with ReactDOM.render.", "bodyZh": "React 16.3 入口在 render 之外创建运行时，再通过 ReactDOM.render 挂载页面。", "file": "src/main.tsx", "match": "ReactDOM.render(", "lines": 9 }
+    ],
+    "note": "Enable Memory, send an explicit ‘Remember…’ request, and add a skill with refund keywords. Preferences save automatically; then use the suggested prompt. The draft is not sent.",
+    "noteZh": "启用记忆后，发送明确的“记住……”请求，再添加带退款关键词的 Skill。设置会自动保存；随后使用推荐提问。草稿不会发送。"
+  }
+}

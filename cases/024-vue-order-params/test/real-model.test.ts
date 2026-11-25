@@ -85,7 +85,7 @@ describe.skipIf(!enabled)("真模型：带约束的复合动作", () => {
       expect(consoleText).toContain("orderId:42 项");
 
       await wrapper.find(".dock__launcher").trigger("click");
-      await wrapper.find(".dock__chat .composer input").setValue(
+      await wrapper.find(".dock__chat .composer textarea, .dock__chat .composer input").setValue(
         "把 SO-1002 改成已通过，回款日 2026-11-30，备注「催款」",
       );
       await wrapper.find(".dock__chat form").trigger("submit");

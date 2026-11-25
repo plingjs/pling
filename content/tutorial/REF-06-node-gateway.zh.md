@@ -24,7 +24,7 @@ const gateway = createPlingGateway({
     baseUrl: process.env.PLING_UPSTREAM_BASE_URL!,
     apiKey: process.env.PLING_UPSTREAM_API_KEY!,
   },
-  model: "deepseek-chat",
+  model: "chat-model",
   authorize: async ({ headers }) => {
     const user = await verifySession(headers.get("cookie"));
     return user ? { ok: true, user } : false;
@@ -40,7 +40,7 @@ createServer(toNodeHandler(gateway)).listen(5192);
 ```ts
 createPling({
   agent: {
-    config: { baseUrl: "/api/llm/v1", model: "deepseek-chat", apiKey: "" },
+    config: { baseUrl: "/api/llm/v1", model: "chat-model", apiKey: "" },
   },
 });
 ```
@@ -163,7 +163,7 @@ true
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/server` `0.1.0-alpha.3` |
+| 适用版本 | `@plingjs/server` `0.1.0-alpha.11` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | Node.js 20 或更高版本 |
 | Peer 依赖 | 无 |

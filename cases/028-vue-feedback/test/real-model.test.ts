@@ -42,7 +42,7 @@ describe.skipIf(!enabled)("真模型：校验反馈闭环", () => {
       await nextTick();
 
       await wrapper.find(".dock__launcher").trigger("click");
-      await wrapper.find(".dock__chat .composer input").setValue(
+      await wrapper.find(".dock__chat .composer textarea, .dock__chat .composer input").setValue(
         "先不填任何字段，直接提交一次；看到页面反馈后，按反馈补全客户「华远科技」、金额 3200、回款日 30 天后，然后再次提交。",
       );
       await wrapper.find(".dock__chat form").trigger("submit");

@@ -154,6 +154,7 @@ const allFilter = computed<ToolOptions>(() => ({
   desc: copy.value.filterAllDesc,
   action: "click",
   kind: "read",
+  modelVisible: false,
   run: () => setFilter("all"),
 }));
 
@@ -170,6 +171,7 @@ const saveAction = computed<ToolOptions>(() => ({
   desc: copy.value.saveDesc,
   action: "click",
   kind: "write",
+  modelVisible: false,
   available: () => (locked.value ? (props.locale === "zh" ? "保存已被锁定；先解锁再继续。" : "Saving is locked. Unlock it before continuing.") : true),
   run: saveNote,
   expect: {
@@ -274,6 +276,7 @@ const updateNoteFlow = computed<ToolOptions>(() => {
                 desc: copy.openDesc(order.id),
                 action: 'click',
                 kind: 'read',
+                modelVisible: false,
                 run: () => openOrder(order.id),
               }"
               @click="openOrder(order.id)"
@@ -295,7 +298,7 @@ const updateNoteFlow = computed<ToolOptions>(() => {
           <input
             v-model="draftNote"
             data-pling-field="note"
-            v-tool="{ id: 'note_input', action: 'fill', desc: copy.noteDesc }"
+            v-tool="{ id: 'note_input', action: 'fill', desc: copy.noteDesc, modelVisible: false }"
           />
         </label>
         <div class="editor__actions">

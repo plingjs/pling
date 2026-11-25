@@ -1,6 +1,6 @@
 # RELEASE-01 · 公开发布与上线执行手册
 
-> 状态：执行基线（2026-10-29）
+> 状态：执行基线（2026-11-09）
 > 范围：公开仓库、npm 包、文档站、示例、Surface Gateway 与带登录的 Todo 案例。
 > 相关决策：[`GLOBAL-01.md`](./GLOBAL-01.md)、[`PRODUCTION-01.md`](./PRODUCTION-01.md)。
 
@@ -10,44 +10,69 @@
 
 1. 开发者能从 GitHub 读懂项目，从不含内部资料的干净工作区完成安装、构建和测试。
 2. `@plingjs/*` 能从 npm 安装；包源码与公开仓库一致，不依赖任何私有仓库。
-3. 文档、章节示例和经典案例能在 `plingjs.dev` 访问，浏览器不持有模型密钥。
+3. 文档能在 `plingjs.dev` 访问，章节示例和经典案例能在 `demo.plingjs.com` 访问，浏览器不持有模型密钥。
 4. 外部 Agent 能通过公开的 Surface Gateway 连接演示页面；高风险动作仍由页面里的真人批准。
 
 发布以“可复现”为准，不以“本地能跑”或“文件已上传”为准。每一步都要留下可重复执行的验收命令。
 
-## 1. 首发拓扑
+## 1. 生产拓扑
 
-首发采用“公开站 + 大陆业务域”的分层部署，不为了统一技术栈而强行合并：
+自 2026-11-09 起，站点按“品牌站、文档站、运行面”拆成三层。文档继续放在
+Cloudflare 的 `plingjs.dev`，需要访问国内模型的示例与运行面放在阿里云 VPS
+（`47.98.47.116`）+ 宿主机 Nginx + Docker：
 
 ```text
-plingjs.dev                    Cloudflare Worker
-  ├── /                        VitePress 文档（Static Assets）
-  ├── /demos/*                 公开静态示例
-  └── /api/agent/*             模型代理；上游密钥只在 Worker Secret
+plingjs.com                    公司 / 品牌 / 商业化产品站（VPS）
+www.plingjs.com                301 → plingjs.com
+plingjs.dev                    开源文档、教程、API 参考、实战方案（Cloudflare）
 
-todo.hunger-valley.com         VPS + Nginx + Docker
-  ├── /                        带登录的 Todo 页面
-  ├── /api/*                   Todo BFF、HttpOnly 会话
-  ├── /api/agent/*             同源模型代理（VPS 上的薄 Node 层）
-  └── page session             BFF 在私网调用 Surface Gateway 创建
-
-surface.hunger-valley.com      VPS + Nginx + Docker
-  └── /surface, /mcp           Surface Gateway（HTTP + WebSocket）
+demo.plingjs.com               经典案例与章节示例 + /api/agent/* → 127.0.0.1:5192
+llm.plingjs.com                独立演示模型网关（预留；当前未启用）
+surface.plingjs.com            Surface Gateway /surface、/mcp（HTTP + WebSocket）
+todo.plingjs.com               带登录的 Todo 页面 + BFF + /api/agent/*
+console.plingjs.com            商业化控制台（规划）
+api.plingjs.com                商业化 API（保留，不复用演示模型网关）
 
 registry.npmjs.org             @plingjs/* 正式包
 github.com/plingjs/pling       公开源码、文档、示例与部署参考
 ```
 
-`plingjs.dev` 由 Cloudflare 注册并托管，不直接解析到大陆服务器：`.dev` 域名没有备案，
-且把公开站和业务服务拆到两个注册域会引入跨站 Cookie、CORS 与品牌割裂。业务面因此使用
-已完成备案的 `hunger-valley.com` 子域；`plingjs.com` 完成备案后可按同一路径、同一来源
-策略迁移，不需要改协议或代码。
+文档站的章节示例、源码预览 iframe 与“打开在线案例”统一使用
+`https://demo.plingjs.com`。文档本身仍由 Cloudflare 提供，但模型请求不再经过
+Cloudflare 边缘，国内用户直接访问阿里云 VPS。
 
-`surface.hunger-valley.com` 只承载官方演示租户，不是客户应用共用的代理。企业应自托管
+阿里云云解析需要以下记录（TTL 600 即可）：
+
+| 主机记录 | 类型 | 记录值 | 用途 | 添加时机 |
+| --- | --- | --- | --- | --- |
+| `@` | A | `47.98.47.116` | 公司 / 品牌站 | 品牌站就绪后 |
+| `www` | A | `47.98.47.116` | 301 → `@` | 与 `@` 同时 |
+| `demo` | A | `47.98.47.116` | 示例站与章节 demo | 现在 |
+| `llm` | A | `47.98.47.116` | 独立演示模型网关（可选） | 需要单独隔离模型入口时 |
+| `surface` | A | `47.98.47.116` | Surface / MCP | 现在 |
+| `todo` | A | `47.98.47.116` | 带登录的 Todo 示例 | 现在 |
+| `console` | A | `47.98.47.116` | 商业化控制台 | 控制台上线前 |
+| `api` | A | `47.98.47.116` | 商业化 API | API 上线前 |
+
+`plingjs.dev` 的 DNS 在 Cloudflare 管理，不走阿里云云解析。如果以后要提供
+`docs.plingjs.com`，建议解析到 VPS 后在 Nginx 做 301，而不是再维护一份文档。
+
+当前运行面共用一张 Let's Encrypt 证书
+`/etc/letsencrypt/live/plingjs.com/`，由 `ops/deploy/nginx/install.sh` 统一签发与续期。
+当前章节 demo 直接使用 `demo.plingjs.com/api/agent`，不依赖 `llm` 子域。若要把
+演示模型网关独立出去，再添加 `llm` 记录、把 `PLING_HOSTS` 补上
+`llm.plingjs.com` 并重跑安装脚本，让证书覆盖新主机。
+`surface.hunger-valley.com` 与 `todo.hunger-valley.com` 在迁移
+窗口内继续服务，稳定后再 301 到 `.com`。
+
+`surface.plingjs.com` 只承载官方演示租户，不是客户应用共用的代理。企业应自托管
 `services/surface-gateway`，由自己的 BFF 认证用户并签发页面会话。
 
-Cloudflare Worker 的公开开关是 `PLING_PUBLIC_ACCESS`。准备工作完成前保持 `"false"`，
-站点主动返回 `503`，不产生“半成品已上线”的状态。
+部署前必须满足三个前提：
+
+1. 需要启用的主机全部解析到 `47.98.47.116`；
+2. 域名备案状态允许大陆服务器对外提供 80/443 服务；
+3. 服务器上的 `deploy/.env` 与 `surface.config.json` 已更新为 `.com` 主机和 Origin。
 
 ## 2. 仓库拆分
 
@@ -80,7 +105,9 @@ Cloudflare Worker 的公开开关是 `PLING_PUBLIC_ACCESS`。准备工作完成�
 1. `0.1.0-alpha.2` / `0.1.0-alpha.3` 发布到 `next`，用于真实安装与升级验证。
 2. `0.1.0-alpha.4` 修正 npm 包级描述；`0.1.0-alpha.5` 补齐 React 16.3
    兼容入口、助手布局模式与教程一致性修复，并同步到两个通道。
-3. 稳定版 `0.1.0` 后续发布。
+3. `0.1.0-alpha.10` 加入冰草商家工作流经典案例；14 个包已发布，`next` 与 `latest` 均指向该版本。
+4. `0.1.0-alpha.11` 加入浏览器本地记忆、自定义 Skill 与四种适配器的个人设置；发布后同步更新 `next` 与 `latest`。
+5. 稳定版 `0.1.0` 后续发布。
 
 执行原则：
 
@@ -105,7 +132,7 @@ Cloudflare Worker 的公开开关是 `PLING_PUBLIC_ACCESS`。准备工作完成�
 ```bash
 rm -rf .public-export
 pnpm export:public
-rg -n "(cases/|archive/|docs/GUIDE|opensource/|plingjs\\.com|API_KEY=.+|TOKEN=.+)" .public-export \
+rg -n "(cases/|archive/|docs/GUIDE|opensource/|plingjs\.dev|hunger-valley\.com|API_KEY=.+|TOKEN=.+)" .public-export \
   -g '!pnpm-lock.yaml'
 ```
 
@@ -127,34 +154,37 @@ pnpm --filter @plingjs/website build
 
 完成条件：全部命令通过；构建产物中不出现服务端密钥；章节预览和文档链接检查通过。
 
-### 第 3 步：Cloudflare 关闭态部署
+### 第 3 步：Nginx、证书与静态站
 
-先部署 `PLING_PUBLIC_ACCESS=false` 的版本，并配置 Worker Secrets。完成条件：
+在服务器上准备 `~/pling/deploy/release`（由 `deploy/build.sh` 生成），并确认
+`deploy/.env` 中的 `PLING_*_HOST` 全部指向 `.com`。随后以 root 执行：
 
-- `plingjs.dev` 与 `www.plingjs.dev` 都已绑定 Worker；`www` 正确跳转。
-- 未开放时所有页面请求返回预期的 `503`。
-- `/api/agent/health` 在内部验收环境返回 `configured: true`。
-- Worker 日志可观测，限流规则生效。
-
-关闭态本身已验收（2026-10-29，Version ID `88c78a34-452e-48fd-8769-016611bf74ae`）：
-
-```text
-https://plingjs.dev/                 503  关闭页
-https://www.plingjs.dev/             308  -> https://plingjs.dev/
-https://plingjs.dev/api/agent/health 200  configured:true
-其他 /api/agent/*                    503  关闭页
+```bash
+cd /home/plingjs/pling
+sudo PLING_RELEASE_DIR=/home/plingjs/pling/deploy/release-plingjs-com-20261109 \
+  ACME_EMAIL=admin@plingjs.com \
+  ./deploy/nginx/install.sh
 ```
 
-三个模型 Secret 已写入 Worker；健康检查的 `configured:true` 只表示三项配置齐全，
-真实的模型请求仍要等站点开放后，通过同源请求与上游真实响应再验收一次。
+脚本会先启动 HTTP 验证站点，为当前启用的主机签发同一张证书，再切换到 HTTPS 配置。
+完成条件：
+
+- `demo.plingjs.com`、`llm.plingjs.com`、`surface.plingjs.com`、`todo.plingjs.com`
+  的证书都包含在同一张证书中；品牌站上线后再加入 `plingjs.com` 与 `www.plingjs.com`；
+- `www` 301 到 apex，HTTP 全部 301 到 HTTPS；
+- 文档、独立 Demo、模型网关、Surface Gateway 与 Todo BFF 的健康检查均返回 200；
+- 浏览器不出现证书警告，静态站不再由默认 Nginx 欢迎页接管。
+
+旧的 `surface.hunger-valley.com` / `todo.hunger-valley.com` 若仍需在迁移窗口内服务，
+保留原来的旧 vhost 文件；确认 `.com` 稳定后再删除。
 
 ### 第 4 步：VPS 服务与外部 Agent
 
 在目标主机部署不可变的镜像版本，环境变量来自服务器上的 `deploy/.env`，不进入镜像或仓库。
 完成条件：
 
-- `https://surface.hunger-valley.com/health`、`https://todo.hunger-valley.com/api/health`
-  与 `https://todo.hunger-valley.com/api/agent/health` 正常。
+- `https://surface.plingjs.com/health`、`https://todo.plingjs.com/api/health`
+  与 `https://todo.plingjs.com/api/agent/health` 正常。
 - Todo 登录、用户隔离、页面会话和配对码完整走通。
 - 同源模型代理能完成真实请求，浏览器只发送相对路径 `/api/agent/v1`。
 - 外部 Agent 的 `describe` 可见；`delete@` 返回 `pending_approval`；页面批准后才执行。
@@ -183,7 +213,7 @@ Todo 首发允许访客自行注册，每个账号的数据相互隔离。账号
 完成条件：
 
 - 文档中的安装命令、在线案例、源码路径和部署地址全部使用正式域名与正式包名。
-- 不存在 `0.1.0-alpha.0`、旧域名 `plingjs.com` 或指向内部案例的链接。
+- 不存在 `0.1.0-alpha.0`、把文档指向 `plingjs.com` 的链接或指向内部案例的链接。
 - 英文与中文入口都指向相同的首发能力，不出现只有一侧可用的链接。
 
 ### 第 7 步：最终开放
@@ -230,7 +260,39 @@ Todo 首发允许访客自行注册，每个账号的数据相互隔离。账号
 
 ## 8. 当前状态
 
-截至 2026-11-07：
+### 2026-11-11 · alpha.10
+
+- 14 个包的 `0.1.0-alpha.10` 已发布到官方 npm registry；逐包核验确认 `next` 与 `latest` 标签均指向该版本。
+- 发布后，npm registry 需要时间处理新版本。处理期间 `npm view` 可能仍显示 `alpha.9`；重发同一版本会返回 `409 Cannot publish over previously staged version`。应等待版本可查后再核对，不要重发或递增版本号。
+- npm 全新安装、14 个包的打包冒烟、干净公开工作区的检查、构建、类型检查和测试均通过。文档站构建、65 个教程预览构建与凭据扫描通过，扫描覆盖 345 个构建产物，未发现凭据。
+- 公开仓提交为 `811d15a18a28e7db3d77cb118eedab2106ec4bd0`，已推送 `v0.1.0-alpha.10` 标签；提交作者和提交者为 `plingjs`。
+- Cloudflare 文档站已部署，Worker Version ID 为 `ed7c94b3-7752-4dc1-85c1-01c06ac0c17b`。经典案例“冰草商家工作台”已加入中英文案例目录，文档地址为 `https://plingjs.dev/zh/examples/bingcao-merchant-workflows-vue3`。
+- 在线案例已部署到 `demo.plingjs.com`，地址为 `https://demo.plingjs.com/demos/bingcao-merchant-workflows-vue3/?lang=zh`。VPS 部署前备份位于 `/home/plingjs/backups/pling-demo-alpha10-20261111/demos`。
+- `plingjs.dev` 中英文案例目录、案例文档与两个 Demo 地址均返回 `200`。公开导出排除了 `cases/`、`docs/`、`ops/`、`.llm` 和 `.env`。
+
+### 2026-11-22 · alpha.11
+
+- `0.1.0-alpha.11` 的 14 个包已发布到官方 npm registry；逐包核验确认 `latest` 与 `next` 均指向 alpha.11。
+- 在全新临时目录从 npm 安装 13 个包并逐一导入通过；Vue 2.7 适配器导入通过；React 16.3 legacy 入口在 Vite 构建中通过。
+- 公开仓提交为 `12c6489bcceb2408881a43d91ac0d781b98cdcf9`，已推送 `v0.1.0-alpha.11` 标签；提交作者和提交者为 `plingjs`。
+- `pnpm check`、`pnpm release:check`、`pnpm build`、`pnpm typecheck`、`pnpm test`、`pnpm pack:check` 与文档站构建均通过。65 个章节预览已重建，凭据扫描覆盖 356 个构建产物，未发现凭据。
+- Cloudflare Worker 已部署，Version ID 为 `7ad1ce64-dc66-4b58-9882-efceceddf529`。中英文教程、API 参考和案例页均返回 `200`；模型网关健康检查返回 `configured:true`。
+- `demo.plingjs.com` 已更新。Vue 3、React 16、Vue 2.7 和原生 JavaScript 的记忆与自定义 Skill 案例，以及原有章节示例均已部署并抽查返回 `200`。
+- VPS 部署前备份位于 `/home/plingjs/backups/pling-demo-alpha11-20261122/demos`；旧静态目录保留在 `/srv/pling/demo/demos-before-alpha11-20261122`，可用于回滚。
+
+### 2026-11-09 · alpha.9
+
+- 14 个包的 `0.1.0-alpha.9` 已发布到官方 npm registry，逐包核对的 SHA-512 与本地 tarball 一致。`latest` 和 `next` 已全部切换到该版本。
+- 已从官方 npm 在全新目录安装并验证任务目标的启动与完成、类型检查和 Vite 构建。Vue 2.7 另用独立目录安装并验证入口；本地 tarball 冒烟同时覆盖 React 16.3 和 Vue 2.7。
+- 公开仓源码为 `e4d85283a51b0af4a9ab9534e4095814319f258c`，已推送 `v0.1.0-alpha.9` 标签。标签作者为 `plingjs`。
+- 文档已部署到 Cloudflare，Worker Version ID 为 `9356fde7-ba8e-4388-8576-795b8c641b2c`。全部 65 个章节预览已重建，模型展示名称与服务端的 `deepseek-flash` 一致。
+- VPS 的 `pling-api`、`pling-surface` 和 `pling-todo` 已切换到 `plingjs:alpha9`。镜像使用已校验的 server 和 surface-gateway 发布包；注册、登录态、待办写入、Surface 页面会话和真实模型请求已验证。
+- 本次静态产物位于 `/home/plingjs/pling/deploy/release-alpha9-20261109/`。旧容器保留为 `pling-<service>-before-alpha9-20261109`，旧静态文件保存在该发布目录的 `rollback/` 中。重启后，演示账号、数据和 Agent 会话按现有内存存储规则清空。
+- 根目录的边界检查、发布检查和类型检查通过。首次并行测试中案例 069 出现一次等待超时，单独重跑通过，随后全仓串行测试通过。公开工作区的构建、类型检查、测试和打包安装冒烟均通过。
+- 对 1619 个文本构建产物检查本地模型和部署凭据，未发现凭据泄漏。
+- 已检查线上 93 个 HTML 入口及其资源，共 277 个 URL。两个 JavaScript 资源首次下载超时，重试后均返回 200，内容与发布产物一致。课程示例、纯指令课程示例和 Todo 入门示例的线上 HTML 与本次构建一致；旧文档域名的案例链接返回 308，并保留语言参数。
+
+### 2026-11-07 · alpha.7 历史记录
 
 - `0.1.0-alpha.7` 已发布：新增 `TaskDefinition` / `TaskRun`、任务目录、lookup 引用与面向人的执行叙述；Vue 3、React、React 16、Vue 2.7 与原生 JS 统一接入紧凑字段轨道和共享动作行；新增“引导任务 · 创建课程”案例 06。
 - `0.1.0-alpha.6` 因发布时 11 个包的 `workspace:*` 依赖未被改写，从 npm 安装会报 `EUNSUPPORTEDPROTOCOL`；该版本保留为历史记录，由 `0.1.0-alpha.7` 取代。后续发布统一使用 `pnpm pack` 产物，再由 npm 发布 tarball。
@@ -267,9 +329,10 @@ Todo 首发允许访客自行注册，每个账号的数据相互隔离。账号
   撤销 Agent 后同一 MCP token 立即返回 `401 AGENT_SESSION_INVALID`。
 - CI 会在全新 checkout 中先构建再类型检查，避免 workspace 包尚未生成 `dist` 时误报；教程预览打包会清理旧 tarball，防止取到过期版本。
 
-第 1 至 5 步已完成：公开仓库、npm 发布、VPS 服务与 Cloudflare 公开站点均已验收。
-后续工作是监控 CI 与线上错误率，并在备案完成后接入 `plingjs.com`。服务器环境变量只存在于
-`deploy/.env`，不进入镜像、仓库或日志。
+第 1 至 5 步已完成：公开仓库、npm 发布、VPS 服务与公开站点均已验收。
+2026-11-09 起运行面迁移到 `plingjs.com`，文档保留在 `plingjs.dev`；后续工作是监控 CI 与线上错误率，
+并确认备案、DNS 与证书续期均处于正常状态。服务器环境变量只存在于 `deploy/.env`，
+不进入镜像、仓库或日志。
 
 ## 9. 变更记录
 
@@ -286,3 +349,7 @@ Todo 首发允许访客自行注册，每个账号的数据相互隔离。账号
 | 2026-11-03 | 发布 `0.1.0-alpha.5`：新增 React 16.3–16.7 legacy 入口、助手 `overlay` / `fused` 布局、深层路由修复与教程 Demo 一致性更新 |
 | 2026-11-07 | 发布 `0.1.0-alpha.6`：新增任务层、lookup 引用、统一引导字段轨道与案例 06；清理公开仓内部目录 |
 | 2026-11-07 | 发布 `0.1.0-alpha.7`：修复 alpha.6 的 `workspace:*` 依赖发布错误；`latest` 与 `next` 同步，公开仓 `74c8d9c` 重新导出并修复公开 lockfile，Cloudflare Worker `2c50bb98-c550-43a9-b039-4a655d2eb5a7` 完成线上验收 |
+| 2026-11-09 | 官方生产域名迁移到 `plingjs.com`：文档、Demo、模型网关、Surface Gateway 与 Todo BFF 统一到阿里云 VPS |
+| 2026-11-09 | 文档站保留在 `plingjs.dev`；Demo、模型网关、Surface Gateway 与 Todo BFF 落在 `*.plingjs.com`，章节 demo 统一指向 `demo.plingjs.com` |
+| 2026-11-11 | 发布 `0.1.0-alpha.10`：新增冰草商家工作流经典案例，14 个包的 `next` 与 `latest` 标签同步；公开仓、Cloudflare 文档站与在线案例已部署 |
+| 2026-11-22 | 发布 `0.1.0-alpha.11`：加入浏览器本地记忆与自定义 Skill；14 个包的 `next` 与 `latest` 标签同步；双语教程、四种适配器案例、GitHub、Cloudflare 文档站与在线案例已部署 |

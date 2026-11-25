@@ -107,8 +107,11 @@ included.
    Agent to approve its own request.
 
 Pairing codes are single-use, expire after two minutes by default, and contain
-48 random bits. Agent `invoke` calls are checked against both the page session
-scope and the narrowed Agent scope.
+48 random bits. Page and Agent sessions default to 24 hours; tenant configuration
+can cap either lifetime. These defaults are for the reference implementation,
+not a production security recommendation. Choose shorter expiries when the task
+and user experience allow it. Agent `invoke` calls are checked against both the
+page session scope and the narrowed Agent scope.
 
 ## HTTP routes
 

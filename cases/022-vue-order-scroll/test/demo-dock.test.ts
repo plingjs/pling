@@ -91,7 +91,11 @@ describe("demo 页面：业务 + 一个 <AgentDock />", () => {
     const { wrapper } = setup();
 
     await launcher(wrapper).trigger("click");
-    await quick(wrapper, "编辑 SO-1002").trigger("click");
+    await wrapper.find(".pling-dock__action-wrap > button").trigger("click");
+    const editTask = wrapper.findAll('.pling-dock__actions-menu [role="menuitem"]')
+      .find((button) => button.text().includes("编辑 SO-1002"));
+    expect(editTask).toBeDefined();
+    await editTask!.trigger("click");
     await waitFor(() => chatText(wrapper).includes("备注已保存，弹窗已关闭。"));
 
     // 弹窗真的关了（不是「模型说关了」），备注落在业务数据上

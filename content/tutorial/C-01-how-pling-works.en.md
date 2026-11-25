@@ -4,144 +4,86 @@ title: How Pling works
 locale: en
 source_locale: en
 translation_status: source
-status: reviewed
+status: drafted
 ---
 
 # How Pling works
 
-Pling does not connect a model directly to the DOM, and it does not move business logic into a separate agent service. It adds a semantic layer to the existing page: the page states what it can do and which business objects currently exist; an agent uses those declarations to choose an operation, while execution returns to the page's existing event handlers and backend requests.
+A business page already knows how to save an order, validate a form, and ask its backend to update data. An agent needs a clear way to discover the operations the application has chosen to expose, understand when they are available, and check what happened after a call.
 
-This is also the main property of Pling: developers do not rewrite the page. They add a small amount of declaration to the buttons, rows, and regions they choose to expose. This chapter describes the parts of Pling, how it understands a page, how it performs an operation, and why the integration remains local.
+Pling connects those existing page operations to an agent runtime. This chapter explains the shared execution model; the framework-specific setup belongs in each framework's learning path.
 
-## The parts of Pling
-
-From a runtime perspective, Pling has four parts. The first two are required for every integrated page; the last two are optional.
+## The application keeps its business behavior
 
 | Part | Required | Responsibility |
 | --- | --- | --- |
-| Page integration layer | Yes | Declares actions, records, regions, and read-only state from the existing page as one business capability model. This is where changes to business components are concentrated. |
-| Page runtime | Yes | Maintains the current capability list, builds bounded context, resolves action targets and records, executes actions, and returns results. |
-| In-page assistant | No | Runs a model loop and conversation UI inside the page, using the context and actions supplied by the page runtime. |
-| Agent Surface | No | Lets an external agent use the same capabilities through `describe` and `invoke` without receiving DOM nodes, closures, cookies, or backend credentials. |
+| Application page | Yes | Owns business state, validation, event handlers, and page requests |
+| Pling adapter | Yes | Connects the page's declarations and lifecycle to the shared runtime |
+| Page runtime | Yes | Builds the current capability view, checks calls, resolves targets, dispatches operations, and reports observations |
+| In-page assistant | Optional | Presents a chat entry point and asks a configured model to choose page operations |
+| Agent Surface | Optional | Projects selected page capabilities to an external agent |
+| Business backend | Yes for persisted data | Rechecks user and business authorization, then commits data changes |
 
 ```text
-existing page
-  ├─ business state / event handlers / backend requests
-  └─ Pling declarations
-         │
-         ▼
-     page runtime
-       ├─ in-page assistant (optional)
-       └─ Agent Surface (optional) ◄── external agent
+Application page declares selected capabilities
+                    ↓
+             Pling page runtime
+              ↙             ↘
+   In-page assistant       Agent Surface
+       ↕ model             ↕ external agent
+              ↘             ↙
+       Existing page handlers and backend
 ```
 
-The page, the business backend, and the model are not parts of Pling. The page performs business behavior, the backend authorizes and commits, and the model decides the next step. Pling connects them without replacing any of them.
+The model and any model gateway are services around this path. The application chooses the model and decides how to protect provider credentials. `@plingjs/server` is an optional Node implementation for that gateway; it is not required by the page runtime.
 
-In the implementation, the page integration layer is provided by `@plingjs/vue`, `@plingjs/react`, or `@plingjs/vanilla`; the page runtime consists of `@plingjs/core` and `@plingjs/dom`; the in-page assistant uses `@plingjs/agent` and optional UI components; and Agent Surface lives in `@plingjs/surface`. A model gateway is a surrounding component; `@plingjs/server` provides one optional thin backend path.
+## The agent receives a bounded business view
 
-## How Pling understands a page
-
-“Understanding” here does not mean giving the model the full HTML document or asking it to infer buttons from a screenshot. Pling builds a business view from two sources:
-
-- Business semantics declared by developers: what an action does, which input it accepts, which kind of record it targets, which region contains it, and which read-only state helps explain the current task;
-- Facts observed by the runtime at the current moment: which records and fields exist, whether an action is available and why, how much content is visible in a region, and which page feedback is present.
-
-For example, a Todo page may be represented as follows:
+The runtime combines the page's declarations with current facts that the application has chosen to expose. An order detail page might provide:
 
 ```text
-page: Todo
-actions: add_todo(text); toggle (record parameter)
-records: t1 “Buy milk” open; t2 “Write the weekly report” done
-region: Todo list (3 of 20 rows visible; more can be revealed by scrolling)
-state: filter = open
+Page: Order details
+Record: SO-1002, status pending
+Action: update delivery note (input: note text)
+Region: Order information
+State: current filters and edit status
 ```
 
-Each kind of information answers a different question:
+This view describes business objects and operations. It is not the DOM tree, a screenshot, CSS coordinates, or an unrestricted application store. A long list can keep stable references to many records while exposing only the fields relevant to the current task. See [What the agent can see](/concepts/what-the-agent-can-see) for projection and context limits.
 
-- An action gives the model a stable call entry, with a description for intent and an input shape for parameters;
-- A record gives a business object a stable id. The model selects the object by id rather than by row index or CSS selector;
-- A region says where an action or record belongs. Two buttons both labelled “Confirm” can carry different region paths instead of being distinguished by wording alone;
-- State provides read-only context such as filters, pagination, and selection. Writing still goes through an action.
+## One call from request to result
 
-When content is collapsed or outside the viewport, the context says how much exists and how to continue looking. If the model references a record that is not currently visible, the runtime scrolls to it before checking availability.
+Suppose a user asks to change an order's delivery note. The interaction follows this path:
 
-Declarations state what the page is willing to expose; they do not grant permission. An operation absent from the capability view is not replaced at runtime by selector clicking or screenshot guessing.
+1. The agent receives the exposed page view and selects a declared note-update operation.
+2. Pling checks the operation, input, target, availability, and confirmation requirement.
+3. If confirmation is required, the call waits for the person to decide.
+4. The page runs its existing handler or control path, including its validation and request logic.
+5. The page and backend return observable results. Pling reports success, failure, or an outcome that could not be verified, then refreshes the page view as needed.
 
-## How Pling performs an operation
+The agent proposes an operation; Pling checks and dispatches it; the application performs the business behavior; the backend remains the authority for access and persisted data. A model's natural-language reply is not proof that a change succeeded.
 
-An operation starts when the model chooses an action. The page runtime then performs the checks and execution:
+## Integration adds a declaration, not a second business implementation
 
-1. The model returns an action id and inputs, such as `toggle` with `record: "t1"`.
-2. The runtime confirms that the action exists, the current session may use it, the arguments are valid, and the target is currently available.
-3. The runtime resolves the record id to the current business object and target element, scrolling it into view when necessary.
-4. If the action requires confirmation, execution stops here until the user allows it.
-5. The executor follows the page's existing path, waits for asynchronous work, and reads the page after execution.
-6. The runtime returns a success or a failure with its reason, and feeds the result into the next context.
+If a page already has a control for saving a delivery note, the developer can describe that control's business purpose, inputs, target, and risk so the agent can use it. The existing click handler, validation, and backend request continue to run. For an operation without a suitable control, the page can declare an action that calls an existing application function.
 
-“Following the existing path” describes an actual mechanism. An action bound to a button triggers that button's normal click handler by default; an input action writes the value and fires the events the page already listens for; and a developer may provide a `run` function that calls existing page logic directly. The framework does not keep a copied business handler, and it does not bypass the page to modify business data.
+Pling does not inspect event-handler source code or copy the business function. The application author decides which operations and facts to expose. For actual integration syntax, choose your framework from [Start here](/start/).
 
-The page's own validation, state updates, and backend requests still happen. The backend still decides whether the operation is authorized and committed. Pling's responsibility is to route the agent call through that path and report the result accurately.
+## In-page and external agents can share page capabilities
 
-## Why the integration is small
+An in-page assistant reads declarations from the page runtime. An external agent receives a bounded projection through Agent Surface. Both can use the same declared operation and page execution path; the entry point and transport differ.
 
-The smallest integration adds one description to an existing element. Consider a save button:
+An application may choose either entry point or use both. It does not need to implement the same business operation twice just to support more than one agent client.
 
-```vue
-<button @click="submit">Save</button>
-```
+## What Pling does not replace
 
-After integration, it may gain one attribute:
+- **Model reasoning:** the application chooses a model; the model interprets the request and proposes the next operation.
+- **Business authorization:** the backend verifies the user, tenant, resource, and current business rules.
+- **Audit storage:** the application decides how to retain identity, call, and result records.
+- **Browser automation:** an unmodifiable third-party page may still require CDP or another automation tool.
 
-```vue
-<button v-tool="'Save the current form'" @click="submit">Save</button>
-```
+Pling constrains calls made through its declared page runtime. It does not claim to stop an agent with browser-level access from bypassing that contract.
 
-`@click="submit"` has not changed. Neither has the `submit` function, the form state, or the backend request. If the model must choose an object by row, the list row also receives `v-record`; if the module needs context, an optional `v-scope` names it; if filters or pagination matter, a read-only state view exposes them. An operation with no DOM element can be registered as a function-level tool and still uses the same execution and confirmation path.
+## Continue reading
 
-The application entry usually installs the plugin once. If the page needs an in-page assistant, it mounts one entry component. Business code does not switch to a Pling state container, and existing CRUD APIs are not exposed to the model.
-
-Small integration therefore means declarative, local, removable changes. Developers still add enough information for an agent to know what the page can do, but they do not move business logic. Removing the declarations leaves the original page working as before.
-
-## One operation from start to finish
-
-Suppose a Todo page contains three tasks and the user says: “Mark milk as done and add bread.”
-
-1. The page runtime produces context containing the records `t1`, `t2`, and `t3`, the current filter, and the available actions.
-2. The model chooses `toggle` and supplies `t1` as the record.
-3. The runtime checks the action and arguments, resolves `t1`, confirms that the checkbox is available, and triggers the checkbox's existing click handler.
-4. The page updates the task state. The runtime returns the changed record and the newly available actions.
-5. On the next turn, the model chooses `add_todo` with the text “bread”.
-6. The page updates again, and the agent reports the result to the user.
-
-The responsibilities remain distinct:
-
-| Role | Responsibility |
-| --- | --- |
-| Model | Choose the next step from the goal, business semantics, and current facts |
-| Pling runtime | Expose capabilities, build context, validate calls, resolve targets, execute, and report |
-| Page | Run existing validation, state changes, and interface behavior |
-| Business backend | Make the final authorization and transaction decision |
-
-## In-page assistants and external agents
-
-A page can provide an in-page assistant, an Agent Surface, both, or neither.
-
-An in-page assistant uses the page runtime directly: it reads the capability list and context, then calls the same executor. An external agent receives a serialized bounded view through Agent Surface and calls `invoke`. The entry points differ, but business actions, target resolution, availability checks, confirmation policy, and results come from the same implementation.
-
-An external agent sees only the capabilities and context the page projects. It does not receive page closures, the DOM, or browser session credentials. Surface does not require an in-page assistant, and the in-page assistant does not depend on Surface.
-
-## What is outside the runtime
-
-| Component | Responsibility | Relationship to Pling |
-| --- | --- | --- |
-| Model | Decide the next step from context and action descriptions | Calls capabilities; does not define them |
-| Model gateway | Hold provider credentials, authenticate requests, and proxy model calls | Optional backend path; not part of the page runtime |
-| Surface transport | Carry `describe` and `invoke` over MCP, `postMessage`, HTTP, or another channel | A channel for the same contract; not a second executor |
-| Business backend | Authorize the user and commit the transaction | Final authority; Pling cannot replace it |
-| Browser automation | Operate a page without declared capabilities | A separate path with a different permission boundary |
-
-Two mistakes cross these boundaries: treating a successful protocol response as proof that the business operation was authorized and committed, and treating the action list seen by a model as the page's complete business contract.
-
-## Summary
-
-Pling consists of a page integration layer, a page runtime, an optional in-page assistant, and an optional Agent Surface. Page understanding combines developer-declared business semantics with facts observed by the runtime. During an operation, the model chooses an action, the runtime resolves and executes it, the page follows its existing business path, and the backend retains final authority. Developers add declarations, but they do not rewrite business logic, duplicate state, or create a second backend API.
+[The page capability model](/concepts/the-page-capability-model) explains actions, records, regions, and state. [What the agent can see](/concepts/what-the-agent-can-see) shows how the page view is assembled for a model request.

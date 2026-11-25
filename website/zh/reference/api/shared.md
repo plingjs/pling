@@ -16,9 +16,9 @@ locale: zh
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/core` | — | `0.1.0-alpha.8` |
+| `@plingjs/core` | — | `0.1.0-alpha.11` |
 
-当前包版本为 `0.1.0-alpha.8`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0-alpha.11`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
 
 ## 最小示例
 
@@ -462,6 +462,21 @@ const ui = {
 | API | 类型 | 参考 |
 | --- | --- | --- |
 | [AgentRuntimeOptions](#api-agentruntimeoptions) | 类型 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [AgentPersonalizationContext](#api-agentpersonalizationcontext) | 接口 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [AgentPreferences](#api-agentpreferences) | 接口 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [AgentPreferenceSkill](#api-agentpreferenceskill) | 接口 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [AgentPreferencesMatchContext](#api-agentpreferencesmatchcontext) | 接口 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [ExplicitMemoryRequest](#api-explicitmemoryrequest) | 接口 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [LocalStorageCheck](#api-localstoragecheck) | 接口 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [AGENT_PREFERENCES_STORAGE_KEY](#api-agent-preferences-storage-key) | 类型 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [detectLocalStorage](#api-detectlocalstorage) | 函数 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [readAgentPreferences](#api-readagentpreferences) | 函数 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [writeAgentPreferences](#api-writeagentpreferences) | 函数 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [renderAgentPreferencesContext](#api-renderagentpreferencescontext) | 函数 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [explicitMemoryRequest](#api-explicitmemoryrequest-function) | 函数 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [rememberExplicitRequest](#api-rememberexplicitrequest) | 函数 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [AgentClock](#api-agentclock) | 类型 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
+| [ContextOptions](#api-contextoptions) | 类型 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
 | [AgentConfigOverrides](#api-agentconfigoverrides) | 类型 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
 | [HookRegistry](#api-hookregistry) | 类 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
 | [SessionEvent](#api-sessionevent) | 类型 | [参考](/zh/reference/agent-runtime-sessions-context-limits) |
@@ -473,7 +488,7 @@ const ui = {
 
 ### `AgentRuntimeOptions`
 
-AgentSetup 背后的运行时契约：配置、注册表、模型、事件、钩子、闸门、跟踪与连续性。
+AgentSetup 背后的运行时契约：配置、注册表、模型、动态个性化上下文、事件、钩子、闸门、跟踪与连续性。
 
 **导入**
 
@@ -486,6 +501,10 @@ AgentSetup 背后的运行时契约：配置、注册表、模型、事件、钩
 interface AgentRuntimeOptions {
   config: AgentConfig;
   registry?: Registry;
+  taskCatalog?: TaskCatalog;
+  context?: ContextOptions;
+  personalization?: (context: AgentPersonalizationContext) => string;
+  clock?: AgentClock;
   llm?: Llm;
   responseLocale?: string | (() => string);
   telemetry?: Telemetry;
@@ -512,6 +531,9 @@ interface AgentRuntimeOptions {
 | --- | --- | --- | --- | --- |
 | `config` | `AgentConfig` | 是 | — | 已经解析完成的模型与运行时配置。 |
 | `registry` | `Registry` | 否 | — | 页面能力注册表。纯聊天运行时可省略。 |
+| `personalization` | `(context: AgentPersonalizationContext) => string` | 否 | — | 为每次模型请求追加应用提供的上下文。每次请求重新读取；不要加入未声明的页面数据或密钥。 |
+| `context` | `ContextOptions` | 否 | — | 设置进入模型上下文的页面信息上限，也可配置每轮读取的实时时钟。 |
+| `clock` | `AgentClock` | 否 | — | 每次模型请求都附带当前时刻、用户时区和业务时区。它只提供上下文；写入仍以业务服务校验为准。 |
 | `llm` | `Llm` | 否 | — | 注入模型调用函数。可用于测试模型、服务端代理或非 OpenAI 兼容传输。 |
 | `responseLocale` | `string \| (() => string)` | 否 | — | 拼接回答语言约束时使用的语言。传函数时，每次模型请求前重新读取。 |
 | `telemetry` | `Telemetry` | 否 | — | 收集当前运行时的 token、耗时、成本与重试指标。 |
@@ -538,6 +560,621 @@ const runtime = createAgentRuntime({
   registry: pling.registry,
   hooks,
   trace: true,
+});
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpersonalizationcontext"></a>
+
+### `AgentPersonalizationContext`
+
+传给应用个性化上下文回调的安全请求级信息。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+interface AgentPersonalizationContext {
+  userMessage: string;
+  pageText: string;
+}
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `userMessage` | `string` | 是 | — | 当前用户请求。可用于选择本轮上下文，不代表获得额外权限。 |
+| `pageText` | `string` | 是 | — | 页面标题/路径、活动区域、动作说明和任务标题；不含记录值或完整应用 store。 |
+
+**示例 1 · 不暴露 store，只追加账户上下文**
+
+```ts
+personalization: ({ userMessage, pageText }) =>
+  "当前请求：" + userMessage + "\n页面：" + pageText + "\n账户偏好：" + getPreference()
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpreferences"></a>
+
+### `AgentPreferences`
+
+内置个人设置面板使用的版本化浏览器本地记忆与自定义 Skill 配置。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+interface AgentPreferences {
+  version: 1;
+  memory: { enabled: boolean; content: string; autoCapture?: boolean };
+  skills: AgentPreferenceSkill[];
+}
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `version` | `1` | 是 | — | 用于规范化已存偏好的数据结构版本。 |
+| `memory.enabled` | `boolean` | 是 | `false` | 是否把可编辑的记忆内容加入每次模型请求。 |
+| `memory.content` | `string` | 是 | — | 用户自己编写的背景信息；内置存储辅助函数限制为 2,000 个字符。 |
+| `memory.autoCapture` | `boolean` | 否 | `true` | 记忆开启时，自动保存安全且明确提出的“记住”请求。默认 `true`；普通聊天不会被收录。 |
+| `skills` | `AgentPreferenceSkill[]` | 是 | — | 最多八条用户编写的纯文本 Skill。 |
+
+**示例 1 · 启用浏览器本地记忆**
+
+```ts
+const check = detectLocalStorage();
+const saved = readAgentPreferences(check.storage);
+const next = {
+  ...saved,
+  memory: { enabled: true, content: "Prefer concise answers." },
+};
+writeAgentPreferences(next, check.storage);
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpreferenceskill"></a>
+
+### `AgentPreferenceSkill`
+
+用户编写的纯文本指导，不会增加工具或权限。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+interface AgentPreferenceSkill {
+  id: string;
+  name: string;
+  instructions: string;
+  enabled: boolean;
+  always?: boolean;
+  keywords?: string[];
+}
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `id` | `string` | 是 | — | 偏好列表中的稳定标识。 |
+| `name` | `string` | 是 | — | 显示名称；内置存储辅助函数限制为 80 个字符。 |
+| `instructions` | `string` | 是 | — | 纯文本操作指导，限制为 2,000 个字符；不会增加工具或权限。 |
+| `enabled` | `boolean` | 是 | — | 只有启用的 Skill 才会加入模型上下文。 |
+| `always` | `boolean` | 否 | `false for new skills; true for legacy data` | 为 `true` 时每次请求都加入。新建 Skill 默认按相关度匹配；旧数据缺少此字段时按 `true` 兼容。 |
+| `keywords` | `string[]` | 否 | — | 可选匹配词，在本地与当前请求及安全页面标签匹配，不会为匹配额外调用模型。 |
+
+**示例 1 · 定义自定义 Skill**
+
+```ts
+const skill: AgentPreferenceSkill = {
+  id: "schedule-prep",
+  name: "Prepare a class schedule",
+  instructions: "Check teacher availability before suggesting a time.",
+  enabled: true,
+};
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentpreferencesmatchcontext"></a>
+
+### `AgentPreferencesMatchContext`
+
+用于本地匹配自定义 Skill 的当前请求与安全页面标签。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+interface AgentPreferencesMatchContext {
+  userMessage?: string;
+  pageText?: string;
+}
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `userMessage` | `string` | 否 | — | 用于本地匹配 Skill 的当前用户请求。 |
+| `pageText` | `string` | 否 | — | 页面标题/路径、活动区域、动作说明、任务标题等安全标签；不要传业务记录或完整 store。 |
+
+**示例 1 · 按请求和页面标签筛选 Skill**
+
+```ts
+renderAgentPreferencesContext(preferences, {
+  userMessage: "帮我安排下周课程",
+  pageText: "课程管理 / 排课 / 授课老师",
+});
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-explicitmemoryrequest"></a>
+
+### `ExplicitMemoryRequest`
+
+用户明确提出的记忆请求，以及它是否包含敏感信息的判断结果。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+interface ExplicitMemoryRequest {
+  text: string;
+  unsafe: boolean;
+}
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `text` | `string` | 是 | — | 提取出的事实，最多 2,000 个字符。 |
+| `unsafe` | `boolean` | 是 | — | 文本疑似包含凭据、手机号样式的数字或邮箱时为 `true`；这类内容不得保存。 |
+
+**示例 1 · 只处理明确提出的请求**
+
+```ts
+const request = explicitMemoryRequest(userMessage);
+if (request?.unsafe) explainThatItWasNotSaved();
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-localstoragecheck"></a>
+
+### `LocalStorageCheck`
+
+开始使用前探测浏览器 localStorage 后返回的结果。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+interface LocalStorageCheck {
+  supported: boolean;
+  storage: Storage | null;
+}
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `supported` | `boolean` | 是 | — | 只有在 localStorage 可访问、可写入、可读取并可清理时才为 true。 |
+| `storage` | `Storage \| null` | 是 | — | 已经完成探测的 Storage 对象；无法访问时为 null。 |
+
+**示例 1 · 渲染设置表单前检查存储**
+
+```ts
+const { supported, storage } = detectLocalStorage();
+if (supported) {
+  const preferences = readAgentPreferences(storage);
+}
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agent-preferences-storage-key"></a>
+
+### `AGENT_PREFERENCES_STORAGE_KEY`
+
+浏览器本地助手偏好设置使用的默认版本化键。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+const AGENT_PREFERENCES_STORAGE_KEY = "pling:assistant-preferences:v1"
+```
+
+**参数**
+
+无。
+
+**示例 1 · 使用默认键**
+
+```ts
+const key = AGENT_PREFERENCES_STORAGE_KEY;
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-detectlocalstorage"></a>
+
+### `detectLocalStorage`
+
+探测 localStorage 的读、写、删除能力，并捕获浏览器隐私模式等访问错误。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+detectLocalStorage(): LocalStorageCheck
+```
+
+**参数**
+
+无。
+
+**示例 1 · 探测 localStorage**
+
+```ts
+const result = detectLocalStorage();
+if (!result.supported) showStorageUnavailableMessage();
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-readagentpreferences"></a>
+
+### `readAgentPreferences`
+
+读取并规范化已保存的偏好；数据损坏或无法访问时返回安全默认值。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+readAgentPreferences(storage: Storage | null, key?: string): AgentPreferences
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `storage` | `Storage \| null` | 是 | — | 由 detectLocalStorage 返回的存储对象；传 null 时返回安全默认值。 |
+| `key` | `string` | 否 | `pling:assistant-preferences:v1` | 存储键。默认使用 AGENT_PREFERENCES_STORAGE_KEY。 |
+
+**示例 1 · 读取按账户隔离的偏好**
+
+```ts
+const check = detectLocalStorage();
+const preferences = readAgentPreferences(
+  check.storage,
+  `pling:assistant-preferences:${account.id}`,
+);
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-writeagentpreferences"></a>
+
+### `writeAgentPreferences`
+
+写入规范化后的偏好；存储不可用或写入失败时返回 false。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+writeAgentPreferences(preferences: AgentPreferences, storage: Storage | null, key?: string): boolean
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `preferences` | `AgentPreferences` | 是 | — | 需要规范化并保存的偏好。 |
+| `storage` | `Storage \| null` | 是 | — | 由 detectLocalStorage 返回的存储对象；传 null 时返回 false。 |
+| `key` | `string` | 否 | `pling:assistant-preferences:v1` | 存储键。默认使用 AGENT_PREFERENCES_STORAGE_KEY。 |
+
+**示例 1 · 保存偏好并处理配额错误**
+
+```ts
+const saved = writeAgentPreferences(preferences, storage);
+if (!saved) showSaveError();
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-renderagentpreferencescontext"></a>
+
+### `renderAgentPreferencesContext`
+
+将启用的用户记忆与纯文本 Skill 整理为模型上下文，并明确权限边界。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+renderAgentPreferencesContext(preferences: AgentPreferences, context?: AgentPreferencesMatchContext): string
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `preferences` | `AgentPreferences` | 是 | — | 需要转换为上下文的偏好。未启用的记忆与 Skill 会被忽略。 |
+| `context` | `AgentPreferencesMatchContext` | 否 | — | 当前请求与安全页面标签，用于本地匹配 Skill。`always=true` 的 Skill 不参与筛选；每次最多加入 3 条。 |
+
+**示例 1 · 为自定义运行时构造用户上下文**
+
+```ts
+const personalization = () =>
+  renderAgentPreferencesContext(preferences);
+
+const runtime = createAgentRuntime({ config, personalization });
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-explicitmemoryrequest-function"></a>
+
+### `explicitMemoryRequest`
+
+只识别明确的记忆请求，并标记可能的凭据或联系方式。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+explicitMemoryRequest(text: string): ExplicitMemoryRequest | null
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `text` | `string` | 是 | — | 要检查的用户消息。只识别以明确“记住”指令开头的内容。 |
+
+**示例 1 · 识别用户明确提出的记忆请求**
+
+```ts
+const request = explicitMemoryRequest("记住我偏好简洁回答");
+if (request) saveIfEnabled(request);
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-rememberexplicitrequest"></a>
+
+### `rememberExplicitRequest`
+
+仅在本机记忆与自动保存均开启时，加入安全的明确记忆请求。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+rememberExplicitRequest(preferences: AgentPreferences, request: ExplicitMemoryRequest): AgentPreferences
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `preferences` | `AgentPreferences` | 是 | — | 当前偏好。记忆或自动保存未开启、请求不安全、内容重复或超出记忆上限时，原样返回同一对象。 |
+| `request` | `ExplicitMemoryRequest` | 是 | — | 由 `explicitMemoryRequest()` 返回的请求对象。 |
+
+**示例 1 · 保存安全的明确记忆请求**
+
+```ts
+const request = explicitMemoryRequest(message);
+const next = request ? rememberExplicitRequest(preferences, request) : preferences;
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-agentclock"></a>
+
+### `AgentClock`
+
+每次模型请求附带的实时时间及时区上下文，不替代业务服务校验。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+interface AgentClock {
+  now?: () => Date;
+  viewerTimeZone?: string | (() => string);
+  businessTimeZone?: string | (() => string);
+}
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `now` | `() => Date` | 否 | — | 返回有效的当前时刻。每次模型请求前重新读取；默认使用运行环境的时钟。无效日期会阻止模型请求。 |
+| `viewerTimeZone` | `string \| (() => string)` | 否 | — | 用于显示用户本地时间的 IANA 时区。默认使用运行环境时区；服务端应传入已认证用户的时区。 |
+| `businessTimeZone` | `string \| (() => string)` | 否 | — | 用于排课等业务日期的 IANA 时区。默认沿用 `viewerTimeZone`。 |
+
+**示例 1 · 配置门店时区**
+
+```ts
+createPling({
+  agent: {
+    clock: {
+      businessTimeZone: "Asia/Shanghai",
+    },
+  },
+});
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/agent-runtime-sessions-context-limits)
+
+
+<a id="api-contextoptions"></a>
+
+### `ContextOptions`
+
+设置发给模型的页面上下文范围，也可配置每轮请求使用的时钟。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+interface ContextOptions {
+  maxActions?: number;
+  maxRecords?: number;
+  includeState?: boolean;
+  maxIdsInHint?: number;
+  maxUnavailable?: number;
+  maxStateChars?: number;
+  maxRecordChars?: number;
+  maxScopes?: number;
+  maxFeedback?: number;
+  maxFeedbackChars?: number;
+  maxPageChars?: number;
+  clock?: AgentClock;
+}
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `maxActions` | `number` | 否 | — | 当前页面上下文中最多列出的动作数。 |
+| `maxRecords` | `number` | 否 | — | 当前页面上下文中最多列出的记录行数。 |
+| `includeState` | `boolean` | 否 | — | 是否附带只读页面状态。 |
+| `maxUnavailable` | `number` | 否 | — | 上下文中最多列出的不可用动作数。 |
+| `clock` | `AgentClock` | 否 | — | 每次模型请求使用的实时时间及时区上下文。 |
+
+**示例 1 · 为每次请求提供时钟**
+
+```ts
+createAgentRuntime({
+  config,
+  registry,
+  context: {
+    clock: {
+      viewerTimeZone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+      businessTimeZone: "Asia/Shanghai",
+    },
+  },
 });
 ```
 
@@ -1187,7 +1824,7 @@ createPling({ shared: page });
 
 ### `inspectCoverage`
 
-扫描已挂载页面中尚未声明的交互控件。它只报告，不注册动作。
+把识别到的原生控件和 ARIA 控件分为直接声明、派生、祖先分组、只定位或缺失。它只报告、不注册动作，也无法发现任意非语义事件处理器。
 
 **导入**
 
@@ -1205,13 +1842,14 @@ inspectCoverage(root: Element | null): CoverageReport
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
 | `root` | `Element \| null` | 否 | — | 要扫描的应用根。Vue 使用挂载根；React 与原生调用方可传任意根元素。 |
-| `return.total` | `number` | 否 | — | 根元素内识别到的可操作控件总数。 |
+| `return.total` | `number` | 否 | — | 识别到的原生控件和带有受支持交互 ARIA role 的元素数。没有语义标记的自定义点击处理器无法被扫描发现。 |
 | `return.declared` | `number` | 否 | — | 有直接声明的控件数。 |
 | `return.derived` | `number` | 否 | — | 由可选 L1 派生生成的动作数。 |
 | `return.grouped` | `number` | 否 | — | 由祖先声明覆盖的控件数。需要人工复核映射关系。 |
+| `return.locatable` | `number` | 否 | — | 只登记了定位和高亮的控件数；仍由用户亲自操作。 |
 | `return.missing` | `number` | 否 | — | 祖先链上没有任何声明的可操作控件数。 |
-| `return.coveragePercent` | `number \| null` | 否 | — | 覆盖控件数除以总数；没有控件时为 `null`。 |
-| `return.targets` | `CoverageTarget[]` | 否 | — | 分组与缺失控件列表，包含标签和附近动作 id。 |
+| `return.coveragePercent` | `number \| null` | 否 | — | 有直接声明、派生、祖先分组或只定位声明的控件数除以总数。它表示声明覆盖率，不代表 Agent 可执行控件的比例；没有控件时为 `null`。 |
+| `return.targets` | `CoverageTarget[]` | 否 | — | 分组、只定位和未声明的控件列表，包含标签、目标 id 或附近动作 id。 |
 
 **示例 1 · 检查 DOM 根元素**
 
@@ -1226,13 +1864,14 @@ const report = inspectCoverage(document.querySelector("#app"));
 
 ## 引导任务
 
-收集用户决策、按固定顺序调用已有动作，并用同一份运行快照渲染的任务层。任务目录判断当前上下文可用的任务，引导定义决定如何向用户解释当前任务；两者都不复制执行或权限逻辑。
+目标与进阶任务。目标只声明结果、边界和成功条件，字段与执行都留在真实页面。只有页面动作无法表达需求时，进阶任务才增加字段 schema、查找和固定步骤。
 
 | API | 类型 | 参考 |
 | --- | --- | --- |
 | [createTaskController](#api-createtaskcontroller) | 函数 | [参考](/zh/reference/guided-task-api) |
 | [createTaskCatalog](#api-createtaskcatalog) | 函数 | [参考](/zh/reference/guided-task-api) |
 | [TaskCatalog](#api-taskcatalog) | 接口 | [参考](/zh/reference/guided-task-api) |
+| [TaskGoalInput](#api-taskgoalinput) | 接口 | [参考](/zh/reference/guided-task-api) |
 | [GuidedTaskRegistration](#api-guidedtaskregistration) | 接口 | [参考](/zh/reference/guided-task-api) |
 | [GuidedTaskActivationOptions](#api-guidedtaskactivationoptions) | 接口 | [参考](/zh/reference/guided-task-api) |
 | [ActiveGuidedTask](#api-activeguidedtask) | 接口 | [参考](/zh/reference/guided-task-api) |
@@ -1341,7 +1980,19 @@ createTaskCatalog(options?: TaskCatalogOptions): TaskCatalog
 | `options.getPage` | `() => PageView \| undefined` | 否 | — | 页面身份覆盖。默认读取 `registry.getPage()`。 |
 | `options.actionId` | `string` | 否 | `"pling_start_task"` | 首选的模型动作 id。共享注册表时，第一个目录使用该 id，后续目录自动改用 `pling_start_task_2` 等后缀。 |
 
-**示例 1 · 为当前路由登记一个任务**
+**示例 1 · 登记一个能在弹窗关闭后继续存在的目标**
+
+```ts
+catalog.goal({
+  id: "course.create",
+  title: "创建课程",
+  goal: "打开真实表单，填写用户给出的信息，保存后回读课程库确认新课程在第一位。",
+  constraints: ["页面动作是唯一入口；封面由用户上传。"],
+  successCriteria: ["新课程出现在课程库第一位"],
+});
+```
+
+**示例 2 · 为当前路由登记一个进阶任务**
 
 ```ts
 import { createTaskCatalog, createTaskController } from "@plingjs/agent";
@@ -1372,7 +2023,7 @@ const off = catalog.define({
 
 ### `TaskCatalog`
 
-当前页面的任务目录：登记定义、查询此刻可用的任务、至多激活一个引导、转发引导命令，并通知渲染方。
+当前页面的任务目录：登记目标或进阶任务、查询此刻可用的任务、至多激活一个引导、完成目标、转发引导命令，并通知渲染方。
 
 **导入**
 
@@ -1385,6 +2036,12 @@ const off = catalog.define({
 interface TaskCatalog {
   readonly actionId: string;
   readonly updateActionId: string;
+  readonly focusActionId: string;
+  readonly reviewActionId: string;
+  readonly proposeSaveActionId: string;
+  readonly cancelActionId: string;
+  readonly completeActionId: string;
+  goal(input: TaskGoalInput): () => void;
   define(registration: GuidedTaskRegistration): () => void;
   get(id: string): GuidedTaskRegistration | undefined;
   list(): readonly GuidedTaskRegistration[];
@@ -1393,6 +2050,7 @@ interface TaskCatalog {
   activate(id: string, options?: GuidedTaskActivationOptions): ActiveGuidedTask;
   deactivate(): void;
   command(command: TaskGuideCommand): boolean;
+  complete(): boolean;
   views(): readonly GuidedTaskView[];
   refresh(): void;
   subscribe(listener: () => void): () => void;
@@ -1410,7 +2068,10 @@ interface TaskCatalog {
 | `reviewActionId` | `readonly string` | 否 | — | 打开页面只读核对的实际模型动作 id。只有 `guide.agent.review` 声明命令时才可用。 |
 | `proposeSaveActionId` | `readonly string` | 否 | — | 打开页面确认步骤的实际模型动作 id。它不执行写入；只有 `guide.agent.proposeSave` 声明命令时才可用。 |
 | `cancelActionId` | `readonly string` | 否 | — | 结束 active 引导的实际模型动作 id。只有 `guide.agent.cancel` 或 `guide.cancel` 声明命令时才可用。 |
-| `define(registration)` | `() => void` | 否 | — | 登记任务并返回注销函数。 |
+| `completeActionId` | `readonly string` | 否 | — | 把 goal-only 目标标记为完成的实际模型动作 id。它不写业务数据。 |
+| `goal(input)` | `() => void` | 否 | — | 登记最小目标任务路径并返回注销函数。它不接受字段、步骤、控制器、表单工具或业务回调。 |
+| `complete()` | `boolean` | 否 | — | 把当前 goal-only 目标标记为完成。进阶任务使用自己的完成状态，此时返回 `false`。 |
+| `define(registration)` | `() => void` | 否 | — | 登记进阶任务并返回注销函数。 |
 | `get(id)` | `GuidedTaskRegistration \| undefined` | 否 | — | 返回一个登记项，即使它当前因路由或作用域不匹配而不可用。 |
 | `list()` | `readonly GuidedTaskRegistration[]` | 否 | — | 返回该目录登记的全部任务。 |
 | `available()` | `readonly GuidedTaskRegistration[]` | 否 | — | 返回当前页面路由与作用域都匹配的登记项。 |
@@ -1435,6 +2096,95 @@ const task = catalog.activate("course.create", {
   values: { name: "瑜伽基础" },
 });
 console.log(task.startedBy); // "page"
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/guided-task-api)
+
+
+<a id="api-taskgoalinput"></a>
+
+### `TaskGoalInput`
+
+最小任务声明：id、标题、结果、边界、成功条件、示例，以及可选的路由/作用域连续性。它没有字段、步骤、控制器或业务回调。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// 共享包
+interface TaskGoalInput {
+  id: string;
+  title: string;
+  goal: string;
+  description?: string;
+  constraints?: readonly string[];
+  successCriteria?: readonly string[];
+  examples?: readonly string[];
+  risk?: Kind;
+  route?: GuidedTaskRoute;
+  scope?: string | readonly string[];
+  keepActive?: boolean;
+  labels?: TaskGuideLabels;
+  cancelLabel?: string;
+  stepSubtitle?: string;
+}
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `id` | `string` | 是 | — | 稳定目标 id，在同一目录内唯一。 |
+| `title` | `string` | 是 | — | 面向人的目标名称。 |
+| `goal` | `string` | 是 | — | 要达成的结果。不能为空。 |
+| `description` | `string` | 否 | — | 目标卡或任务列表里的补充说明。默认取 `goal`。 |
+| `constraints` | `readonly string[]` | 否 | — | 模型必须守住的边界，例如“页面动作是唯一入口”。 |
+| `successCriteria` | `readonly string[]` | 否 | — | 完成前必须成立的可观察条件。 |
+| `examples` | `readonly string[]` | 否 | — | 用户可能说出的示例句子。 |
+| `risk` | `"read" \| "write" \| "danger"` | 否 | `"write"` | 目标级风险提示。动作仍执行自己的风险规则。 |
+| `route` | `GuidedTaskRoute` | 否 | — | 限制目标启动位置的精确路径、路由名、列表或判定函数。 |
+| `scope` | `string \| readonly string[]` | 否 | — | 列出的区域必须全部活跃，目标才可用。 |
+| `keepActive` | `boolean` | 否 | `true` | 显式启动的目标在路由或作用域暂时不匹配时继续保持活动。 |
+| `labels` | `TaskGuideLabels` | 否 | — | 覆盖运行中、已完成等标签。 |
+| `cancelLabel` | `string` | 否 | `"Cancel task"` | 取消按钮文案。 |
+| `stepSubtitle` | `string` | 否 | — | 紧凑目标卡的副标题。 |
+
+**示例 1 · 登记一个没有字段 schema 的目标**
+
+```ts
+const disposeGoal = pling.task.goal({
+  id: "course.create",
+  title: "创建课程",
+  goal: "打开真实表单，填写用户给出的信息，保存后回读课程库确认新课程在第一位。",
+  constraints: [
+    "页面上的动作是唯一操作入口。",
+    "封面必须由用户亲自上传。",
+  ],
+  successCriteria: [
+    "新课程出现在课程库第一位",
+    "保存动作已回读课程库并确认了这条新记录",
+  ],
+  examples: ["创建孕妇瑜伽，陈静，2 星，月卡，介绍自动填写"],
+});
+
+onBeforeUnmount(disposeGoal);
+```
+
+**示例 2 · 只在一条路由上提供目标**
+
+```ts
+catalog.goal({
+  id: "course.create",
+  title: "创建课程",
+  goal: "在课程管理里新建一门课程。",
+  route: "/courses",
+  scope: "course-catalogue",
+});
 ```
 
 **精确契约**
@@ -1577,6 +2327,7 @@ interface ActiveGuidedTask {
   controller?: TaskController;
   state: TaskGuideState;
   startedBy: "page" | "agent";
+  goal?: boolean;
 }
 ```
 
@@ -1590,6 +2341,7 @@ interface ActiveGuidedTask {
 | `controller` | `TaskController` | 否 | — | 持有快照的控制器；未提供时不存在。 |
 | `state` | `TaskGuideState` | 否 | — | 读取时由登记项返回的实时状态。 |
 | `startedBy` | `"page" \| "agent"` | 否 | — | 本次运行由页面上下文还是模型开启。 |
+| `goal` | `boolean` | 否 | — | 由 `goal()` 创建的紧凑目标为 `true`。目标没有控制器，也没有字段 schema。 |
 
 **示例 1 · 渲染当前 active 的引导**
 
@@ -2296,7 +3048,7 @@ interface TaskField {
 | `maxLength` | `number` | 否 | — | 文本值的最大长度，按去除首尾空白后的字符数计算。 |
 | `pattern` | `string` | 否 | — | 不带分隔符的正则表达式源码，用于校验文本值。需要整值匹配时请写锚点，例如 `^[1-9]\\d*$`。 |
 | `validate` | `(value, values) => string \| null \| undefined` | 否 | — | 模型建议的值写入之前执行的业务校验。返回简短的、可直接展示给用户的拒绝原因；通过时返回空。它只校验值，不应做意图分类或产生副作用。 |
-| `searchAction` | `string` | 否 | — | 为该查找暴露给模型的动作 id。默认 `search_<name>`；多个任务共用同一搜索实现时应复用同一个 id。 |
+| `searchAction` | `string` | 否 | — | 通过 `registerTaskLookupActions` 注册该查找时使用的动作 id。默认 `search_<name>`；多个任务共用同一搜索实现时应复用同一个 id。 |
 | `minChars` | `number` | 否 | `1` | 触发搜索所需的最少字符数。小于 1 的值会按 1 处理。 |
 | `agentWritable` | `boolean` | 否 | `true` | 模型是否可以通过任务更新动作写入该字段。上传、签名、验证码等页面专属值设为 `false`。 |
 
@@ -2406,7 +3158,7 @@ interface TaskLookupContext {
 
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `signal` | `AbortSignal` | 否 | — | 用户关闭面板或新查询替换旧查询时中止。 |
+| `signal` | `AbortSignal` | 否 | — | 新查询替换当前查询，或任务面板销毁时中止。 |
 
 **示例 1 · 在异步查找中响应取消**
 
@@ -3287,7 +4039,7 @@ createAgentLoop(options: LoopOptions): AgentLoop
 | `handoff` | `HandoffGate` | 否 | — | 人工接力通道。省略时人工接力工具会失败，而不是被模拟执行。 |
 | `systemPrompt` | `string` | 否 | — | 附加系统说明。框架规则仍然有效。 |
 | `responseLocale` | `string \| (() => string)` | 否 | — | 回答语言提示；传函数时每轮重新读取。 |
-| `context` | `ContextOptions` | 否 | — | 模型上下文中动作、记录、状态、区域、反馈与页面身份的有界设置。 |
+| `context` | `ContextOptions` | 否 | — | 设置页面上下文范围，也可配置每次模型请求前使用的实时时钟。 |
 | `history` | `HistoryOptions` | 否 | — | 上下文预算、压缩水位、最近条目保留数与工具结果上限。 |
 | `historyState` | `HistorySnapshot` | 否 | — | 从检查点恢复摘要与消息；系统上下文会按当前页面重建。 |
 | `hooks` | `HookRegistry` | 否 | — | 工具生命周期钩子。 |
@@ -3388,6 +4140,7 @@ renderPageContext(snapshot: Snapshot, options?: ContextOptions): string
 | `options.maxFeedback` | `number` | 否 | `8` | 最多列出的反馈条目数，默认 8。 |
 | `options.maxFeedbackChars` | `number` | 否 | `800` | 反馈段的字符预算，默认 800。 |
 | `options.maxPageChars` | `number` | 否 | `500` | 页面身份段的字符预算，默认 500。 |
+| `options.clock` | `AgentClock` | 否 | — | 在页面上下文中加入当前时刻、用户本地时间和业务本地时间。 |
 
 **示例 1 · 渲染更小的上下文**
 
@@ -3640,10 +4393,10 @@ const config = resolveAgentConfig({
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.8` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.8` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.8` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.8` | — |
+| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
 
 | 项目 | 值 |
 | --- | --- |

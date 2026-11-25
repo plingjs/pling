@@ -1,6 +1,6 @@
 ---
 id: C-08
-title: "Connecting external agents"
+title: Connecting external agents
 locale: en
 source_locale: en
 translation_status: source
@@ -9,72 +9,66 @@ status: drafted
 
 # Connecting external agents
 
-An external agent is a client of the page, not a second implementation of the page. It may run in a desktop application, another browser tab, an MCP host, or an enterprise orchestration service. What it receives is a bounded description of the current page and a list of capabilities the page is willing to execute.
+An external agent should use the page's declared business capabilities, not learn a second set of page-specific selectors. Pling keeps the business page in control: the page exposes a bounded capability set, a gateway authenticates and forwards the external request, and the page's existing executor handles it.
 
-The current protocol implements two methods: `describe` reads the capability surface and current context; `invoke` asks the page to execute one exposed capability. Attachment, continuous observation, and transport are host responsibilities. A connection can therefore be useful before a standard transport exists, but it is not complete merely because a JSON shape can be copied.
+In the current reference setup, the gateway connects an MCP client to a page the user already has open:
 
-## The three participants
+```text
+Signed-in user → business backend → page session → open browser page
+                                         ↑ WebSocket
+Agent runtime → MCP over HTTPS → Surface gateway
+```
 
-A production connection has three distinct roles.
+The gateway is a transport and session boundary. It does not run the Agent's model, choose business actions, or replace the application's authorization checks.
 
-| Role | Owns | Must not own |
+## The connection flow
+
+The `@plingjs/surface-gateway` reference implementation follows this sequence:
+
+1. The application backend verifies the signed-in user and creates a page session with an explicit capability scope and expiry.
+2. The page receives that page session and opens a WebSocket connection to the gateway.
+3. The page asks the gateway for a one-time pairing code. The code is shown to the user, who gives it to their Agent client.
+4. The Agent claims the code and receives a scoped Agent token and MCP endpoint.
+5. The Agent calls `pling_surface_describe` to read the current page capabilities and bounded context, then `pling_surface_invoke` to request one declared action.
+6. The gateway forwards the Surface envelope to the page. The page validates it and calls the existing executor. If a human confirmation is required, the user approves in the business page; the Agent can check the pending call's status but cannot approve its own request.
+
+The current reference defaults are 24 hours for page and Agent sessions and 2 minutes for a pairing code; tenant configuration can lower the session limits. These are implementation defaults, not a production recommendation. Set expiry to match the task and threat model. See the gateway README for the configuration contract.
+
+## What each part owns
+
+| Part | Owns | Does not own |
 | --- | --- | --- |
-| Page | Declarations, current context, execution, business state | The agent's model, prompt, or reasoning loop |
-| Surface boundary | Allowlist intersection, protocol validation, limits, audit metadata | A second permission or execution engine |
-| Host transport | Authentication, delegated session, request delivery, revocation | Implicit permission to call every declared action |
+| Business page | Declares selected capabilities and runs its existing executor | Agent identity or final business authorization |
+| Surface runtime | Projects the page contract and checks the effective capability scope | User login, network transport, or a second business implementation |
+| Gateway | Authenticates or pairs clients and forwards messages | Model reasoning or record-level permissions |
+| Application backend | Verifies the user and authorizes each business operation | The external agent's plan |
+| Agent host | Uses its model to interpret the request and choose a declared capability | Permission to exceed the page session or backend authority |
 
-The page remains the authority for what it can do. The host proves who is calling. The Surface intersects the site limit with the delegated scope and forwards accepted calls to the existing executor.
+An exposed capability is only a callable route through the page. The business backend must still authorize each record-level operation. A valid Agent token does not grant access to records or actions that the user's application session cannot use.
 
-## Connecting an agent
+## Reuse the page's existing operations
 
-The first request describes the page:
+The page and its in-page assistant can use the same action declarations and business handlers. Surface adds an external protocol boundary; it should not reimplement handlers or create a parallel permission system. In a reference gateway setup, the application's backend authenticates the signed-in user and creates a page session. The page connects to the gateway; the external agent receives a separate, scoped session after the user authorizes the connection.
 
-```json
-{
-  "protocol": "pling.surface/0.1",
-  "id": "req-1",
-  "method": "describe",
-  "input": { "limit": 8 }
-}
-```
+The page's exposure list is the maximum capability set for that connection. The agent session can narrow it further. Keep the list explicit, especially for writes and destructive actions. Never build a verified session from a `userId` supplied by an external agent. For package-level setup, continue with [Expose capabilities to external agents](/operations/expose-capabilities-to-external-agents) or [Build an external agent client](/surface/build-an-external-agent-client).
 
-The response contains page identity, regions, bounded records, state, feedback, unavailable capabilities, and the capabilities currently callable. Long lists are paged. Record identifiers may cover the whole active region while only a window of fields is returned.
+`describe` reports what is available now. It does not promise that a later invocation will succeed: the page may change, a target can disappear, confirmation may be declined, or the backend may reject the transaction. The executor and backend must recheck current state when `invoke` arrives.
 
-The agent then invokes one capability by its stable id:
+## MCP is one binding, not the page contract
 
-```json
-{
-  "protocol": "pling.surface/0.1",
-  "id": "req-2",
-  "method": "invoke",
-  "capability": "todo.complete",
-  "input": { "record": "task-42" }
-}
-```
+The Surface kernel uses two methods: `describe` and `invoke`. The reference gateway maps them to MCP tools named `pling_surface_describe` and `pling_surface_invoke`, with an additional status tool for calls waiting on human approval. Another transport can carry the same Surface messages, but it still needs its own authentication, expiry, revocation, rate limiting, replay protection, and audit design.
 
-The response distinguishes a protocol failure from a business result. An unexposed capability is rejected before execution. A valid call may still return an unavailable action, a denied approval, a validation error, or an expectation failure. Those are different facts and must remain different in the client.
+Do not send an unauthenticated `userId` in the request body, expose a provider key to the page, or add generic `click(selector)` / `eval` tools. A gateway that forwards arbitrary browser commands has abandoned the capability boundary.
 
-## Authentication is outside the protocol core
+## What the reference gateway does not provide
 
-The Surface does not read cookies, bearer tokens, OAuth grants, or delegation credentials. A transport verifies the request and supplies a session containing the agent id, user id, session id, expiry, revocation state, and allowed scope. The protocol core fails closed when a configured session is missing, expired, revoked, or outside its scope.
+`@plingjs/surface-gateway` is a reference Node implementation, not a hosted multi-tenant service. Its default session stores are in memory. A production deployment must connect durable storage, per-tenant identity and admin credentials, shared rate limits, audit retention, and approval records to the application's own backend. The application must also terminate TLS and restrict allowed page origins.
 
-This separation matters because a browser cookie proves a browser session, not the identity of an autonomous agent. The audit trail must be able to record both who authorized the work and which agent performed it. A transport that collapses those identities into one string loses the distinction the protocol is designed to preserve.
+The gateway cannot prevent an agent with direct CDP access from controlling the browser outside the declared Surface path. Its value is a narrower, more understandable, and auditable route for clients that use the contract.
 
-## Not every transport is MCP
+## Continue with a working example
 
-MCP is one possible binding, not the protocol itself. A browser extension can carry the same envelopes over its native message channel; an enterprise gateway can expose an HTTP endpoint; a desktop host can call a local bridge. Each binding must still define authentication, replay handling, rate limits, audit delivery, and revocation.
-
-Do not publish a transport that accepts an unauthenticated `userId` from the request body. Do not place a provider API key in the external agent's page context. Do not describe a local demo bridge as a production gateway. The protocol's small surface is deliberate: it leaves those choices visible instead of hiding them behind an SDK call.
-
-## Safe exposure
-
-Explicit exposure is a site-level maximum, not a convenience list. A tenant may expose read-only order lookup while withholding approval; a single delegation may be narrower still. Capability names should identify business intent, and row actions should use bounded templates rather than one tool per rendered row.
-
-Before opening a connection, test four cases:
-
-1. A capability outside the allowlist is absent from `describe` and rejected by `invoke`.
-2. A missing or expired session calls neither the executor nor the business function.
-3. A destructive action reaches the page's real confirmation path.
-4. A repeated request id cannot cause a second side effect within the configured replay window.
-
-The next step is to define the capability surface itself. See [Designing safe capabilities](/surface/designing-safe-capabilities) and [Surface basics: describe and invoke](/surface/surface-basics-describe-and-invoke).
+- Open the [external-agent example](/examples/external-agent-surface) to see the page, gateway, and MCP client together.
+- Read the [`@plingjs/surface-gateway` README](https://github.com/plingjs/pling/tree/main/packages/surface-gateway) for setup and current limits.
+- Use [Surface basics: describe and invoke](/surface/surface-basics-describe-and-invoke) to inspect the protocol calls.
+- Use [Expose capabilities to external agents](/operations/expose-capabilities-to-external-agents) for the application-side integration steps.

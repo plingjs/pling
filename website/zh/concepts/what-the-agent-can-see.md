@@ -1,7 +1,7 @@
 ---
 id: C-03
 title: "Agent 能看到什么"
-status: reviewed
+status: draft
 release: 0.1
 prereq: "C-02"
 locale: zh

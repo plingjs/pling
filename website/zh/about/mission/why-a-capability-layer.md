@@ -1,7 +1,7 @@
 ---
 id: M-01
 title: "为什么需要能力层"
-status: reviewed
+status: draft
 release: 0.1
 prereq: ""
 locale: zh

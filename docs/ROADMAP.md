@@ -228,7 +228,7 @@ BENCH-02 的结论只支持：在可比任务上 Surface 的步骤更少；**不
 #### E0 · English-first 基线
 
 - [x] 许可证定稿：Apache-2.0；新增 `NOTICE`，发布包随包携带 LICENSE / NOTICE。
-- [x] 确认 npm scope `plingjs`、GitHub `plingjs`、官网 `https://plingjs.dev`、仓库 `plingjs/pling`。
+- [x] 确认 npm scope `plingjs`、GitHub `plingjs`、官网 `https://plingjs.com`、仓库 `plingjs/pling`。
 - [x] 确认公开仓库边界：剥离 `docs/`、`archive/`、`opensource/`；`cases/` 默认不导出，可用 `--with-cases` 显式加入。
 - [x] 确认默认值：`en-US`、英文错误文案、错误码不翻译、中文作为第一优先翻译。
 - [x] 确认错误码策略：见 `docs/ERRORS-01.md`。

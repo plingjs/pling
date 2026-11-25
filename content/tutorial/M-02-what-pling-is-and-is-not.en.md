@@ -4,91 +4,67 @@ title: What Pling is, and is not
 locale: en
 source_locale: en
 translation_status: source
-status: reviewed
+status: drafted
 ---
 
 # What Pling is, and is not
 
-Suppose an order page has two buttons side by side: **Approve** and **Reject**. A person can see the difference immediately. A DOM tree reports two buttons. A screenshot shows where they are. Neither tells an agent, on its own, which business operation each button performs, whether the current user may perform it, whether confirmation is required, or which order will change.
+**Pling is a capability layer for web applications.** It lets an application describe selected business operations in a form that an agent can discover and use. Those operations still run through the application's page and existing business logic.
 
-That gap is where Pling operates.
+The integration principle is simple: declare the smallest useful boundary around the application behavior that already exists. Keep business rules and data ownership where they are; make the action, its target, and its current conditions understandable to the agent.
 
-## In one sentence
+## How a request moves through Pling
 
-**Pling is the agent capability layer for web applications.** A page declares its executable operations once, beside the business code. Pling exposes those actions, their targets, bounded context, and execution results to an in-page assistant or, through Agent Surface, to an external agent.
-
-The page remains the application. It owns state, validation, business rules, and access decisions. Pling defines how an application describes the actions it chooses to expose and how an execution is reported.
-
-Models, agent runtimes, and browser automation tools are outside this layer. Pling does not decide what an agent should attempt next.
-
-## The responsibilities behind one operation
-
-These responsibilities are often described together as "the agent". Separating them makes their limits much clearer.
-
-| Responsibility | What it decides | Typical implementation |
-| --- | --- | --- |
-| Host application | What is true, valid, and permitted in this business system | The Vue, React, Vanilla, or jQuery application and its backend |
-| Pling SDK and page runtime | Which actions exist, which record they affect, whether they are available, and what happened after execution | `@plingjs/core`, `@plingjs/dom`, and the framework adapters |
-| In-page assistant (optional) | What to do next and how to reply to the user | `@plingjs/agent` and the assistant interface chosen by the application |
-| Agent Surface | What an external agent may discover and invoke | The page-side Surface implementation |
-| Surface specification | Which rules independent implementations must share | `pling.surface/0.1`, currently a public draft |
-| External agent runtime | Which agent, model, or client is operating the page | The user's agent, another application, or an extension |
-
-These roles may be delivered together, but they are not interchangeable. The in-page assistant is only one client. The declarations define Pling.
-
-## What the page exposes
-
-For each declared action, Pling gives the agent the information needed to decide: business meaning, target, current availability, confirmation requirement, and the result of an execution.
-
-The page may also expose related records, read-only state, validation messages, and feedback. This view is intentionally narrow. The agent does not receive the whole DOM, the whole frontend store, or every backend field. A smaller, structured view is easier to reason about and keeps unrelated or sensitive data out of the model context.
-
-Sensitive values can be masked or referenced while the page keeps the real value for display and execution. A model may refer to a customer without learning the customer's full identity document number.
-
-## A declaration is not a second business implementation
-
-When an agent invokes an action, the page runs the same handler, validation, and state transition that a user would trigger. The declaration describes the entry point and its constraints; it does not duplicate the business logic.
-
-The result must be more specific than "done". It should identify the action, the target, whether execution succeeded, what the page observed afterwards, and whether a confirmation or human handoff took place. That is what allows an assistant or audit system to distinguish a completed action from an attempted one.
-
-## Actions that are not declared
-
-An action that is not declared is outside the page's capability surface. An in-page assistant must not invent a fallback by finding a similar button with a selector or guessing from a screenshot.
+Suppose a user asks an agent to change an order note. The application provides the relevant page facts and declared actions. The model proposes a call; Pling checks it against the current declaration and page state; the page runs its existing handler; then the runtime reports what it could observe.
 
 ```text
-No declaration
-    → not part of the capability surface
-    → cannot be invoked by the in-page assistant
-    → no selector or screenshot fallback
+User request
+    ↓
+Model chooses from declared actions
+    ↓
+Pling checks action, inputs, target, availability, and confirmation
+    ↓
+Application runs its existing page logic
+    ↓
+Backend rechecks authority and commits the business change
+    ↓
+Pling returns the observed result to the agent
 ```
 
-This rule has a clear limit. An external agent with browser-level access, such as one using the Chrome DevTools Protocol, can still interact with the page outside Pling's contract. That is a different permission boundary. Pling does not claim to prevent every form of browser automation.
+The model proposes an action; it does not grant itself permission. Pling applies the page contract; it does not decide the business rule. The application handler and backend remain responsible for their existing validation and data changes.
 
-In all cases, the backend remains responsible for final authorization. A page can establish that `approve_order` exists. It cannot establish, by itself, that a particular user may approve a particular amount at this particular time.
+## The pieces and who owns them
 
-## One declaration, two clients
+| Piece | Responsibility | Owner |
+| --- | --- | --- |
+| Page declarations and adapter | Describe actions, targets, and bounded context; connect them to page behavior | Pling runtime plus application code |
+| In-page assistant | Provide a chat entry point and connect to a model | Optional; configured by the application |
+| Agent Surface | Expose selected page capabilities to an external agent | Optional; configured by the application |
+| Model gateway | Keep provider credentials server-side and apply model request policy | Application; Pling provides a Node reference package |
+| Business backend | Verify identity, tenant, resource access, and commit data | Application |
 
-An application can offer an assistant inside its own interface. It can also expose the same declarations to a user's external agent through Agent Surface. These are two ways to use one page model, not two separate integrations.
+The in-page assistant and Agent Surface are different ways to reach the page capabilities. They can share declarations and business handlers; neither requires the application to adopt the other.
 
-The in-page assistant suits an application that wants to provide a complete experience without requiring another installation. An external agent suits a user who already has an agent and wants it to work under the application's terms. Changing clients should not require redeclaring the page.
+## What changes for each user
 
-## What it does not replace
+- **Developers** add declarations near existing controls or business functions, then choose which fields and actions to expose. The form, business handler, and backend API can remain in place.
+- **Business users** describe what they want in ordinary language. The assistant can ask for missing details, guide them to a field, request confirmation, or hand control back when a person needs to act.
+- **Enterprise teams** decide which routes and actions to expose, and connect identity, backend authorization, and audit retention to their own systems.
 
-Pling is not a model, a reasoning engine, or a prompt-management system. It is not a replacement for Vue, React, or another frontend framework, and it is not a selector-based browser automation tool.
+This approach aims to reduce duplicated integration work, not eliminate engineering. Developers still need to choose stable targets, provide the right context, and verify the business flow.
 
-It does not replace backend authorization, rate limits, tenant isolation, secret management, workflow systems, or human review. Those systems answer different questions. Pling makes the page-side contract explicit; it does not compress every security decision into the page.
+## What Pling does not do
 
-For a third-party page that cannot integrate, browser automation or visual interaction may remain the practical option. Pling addresses the case where the page owner can declare what the page does and under which conditions an agent may act.
+- It does not provide model reasoning. The application selects the model; the model proposes the next action.
+- It does not replace backend authorization. The backend must verify the current user, tenant, record, and business state.
+- It does not promise that every call succeeds. Network failures, model mistakes, concurrent edits, and business conflicts remain possible.
+- It does not automatically record a complete audit trail. Pling can expose structured call and result metadata; the application decides where and how to persist it.
+- It does not prevent an agent with browser-level access from bypassing the declared path. It governs calls that go through Pling.
 
-## What you can rely on today
+## Choose the path that matches your product
 
-The current SDK supports declarations, target resolution, execution, and result reporting. The reference implementation includes both an in-page assistant and an external Surface client.
+Use the **in-page assistant** when users should ask for help inside the application. The app chooses a model and, in production, usually routes requests through its own model gateway.
 
-`pling.surface/0.1` is still a public draft. It is published so implementations can be compared and reviewed, and it may change. Pling is not yet a cross-vendor standard, and this documentation does not describe it as one.
+Use **Agent Surface** when users should connect an external agent to a page they have open. The external agent usually uses its own model; the Surface gateway carries scoped page requests and does not proxy model traffic.
 
-The narrower claim is supported today: an integrated page can expose a bounded set of business actions to an agent, execute them through the page, and return a result. Production suitability still depends on the application's own authorization, data, and operational boundaries.
-
-## Continue reading
-
-To understand how declarations relate to consent, delegation, and audit, continue with [Trust, authority, and audit](/about/mission/trust-authority-and-audit).
-
-To integrate an application, start with the [Vue quick start](/vue/quick-start-add-pling-to-a-vue-app) or [React quick start](/react/quick-start-add-pling-to-a-react-app). The concepts are shared; the integration paths differ.
+Start with a [Vue 3 quick start](/vue/quick-start-add-pling-to-a-vue-app), [React quick start](/react/quick-start-add-pling-to-a-react-app), or [Vanilla JavaScript quick start](/vanilla/quick-start-add-pling-to-a-vanilla-page). For the external-agent boundary, read [What is Agent Surface](/surface/).

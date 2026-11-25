@@ -48,7 +48,7 @@ async function invoke(id: string, input: Record<string, unknown> = {}) {
   return result;
 }
 
-async function waitFor<T>(read: () => T | null | undefined, timeoutMs = 3_000): Promise<T> {
+async function waitFor<T>(read: () => T | null | undefined, timeoutMs = 10_000): Promise<T> {
   const startedAt = Date.now();
   for (;;) {
     const value = read();

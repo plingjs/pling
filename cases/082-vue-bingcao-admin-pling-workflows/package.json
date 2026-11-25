@@ -1,0 +1,28 @@
+{
+  "name": "@plingjs/case-082-vue-bingcao-admin-pling-workflows",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "冰草商家后台真实交互流程案例：列表、详情、创建、编辑与 Pling 操作反馈",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "vite --config ./vite.config.ts --host 127.0.0.1 --port 5262 --strictPort",
+    "build": "vue-tsc --noEmit && vite build --config ./vite.config.ts demo",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/core": "workspace:*",
+    "@plingjs/vue": "workspace:*",
+    "vue": "^3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2",
+    "vue-tsc": "^3.3.13"
+  }
+}

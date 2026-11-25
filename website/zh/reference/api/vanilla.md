@@ -16,9 +16,9 @@ locale: zh
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/vanilla` | — | `0.1.0-alpha.8` |
+| `@plingjs/vanilla` | — | `0.1.0-alpha.11` |
 
-当前包版本为 `0.1.0-alpha.8`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0-alpha.11`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
 
 ## 最小示例
 
@@ -153,7 +153,7 @@ interface VanillaPling extends VanillaHost {
   state(key: string, source: StateSource, options?: StateOptions | string): () => void;
   declareFeedback(element: Element, value: FeedbackValue | readonly FeedbackValue[]): () => void;
   declareTask(element: HTMLElement, value: TaskValue): () => void;
-  guideTarget(element: Element, id: string): () => void;
+  guideTarget(element: Element, id: string, metadata?: { label?: string; description?: string }): () => void;
   setActiveScopes(scopes: Iterable<string>): void;
   dock(options?: VanillaDockOptions): VanillaDock;
   surfaceGateway(options: VanillaSurfaceGatewayOptions): VanillaSurfaceGateway;
@@ -533,7 +533,7 @@ pling.declareTask(document.querySelector("#ask"), {
 
 ### `引导目标`
 
-人工接力时高亮一个并非动作的目标元素。
+登记只定位目标，助手可以指出位置，但不能通过该目标执行操作。
 
 **导入**
 
@@ -543,20 +543,26 @@ pling.declareTask(document.querySelector("#ask"), {
 
 ```ts
 // Vanilla JS
-pling.guideTarget(element: Element, id: string): () => void
+pling.guideTarget(element: Element, id: string, metadata?: { label?: string; description?: string }): () => void
 ```
 
 **参数与选项**
 
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `element` | `Element` | 是 | — | 人工接力步骤中要高亮的元素。 |
-| `id` | `string` | 是 | — | 被 `HandoffStep.highlight` 引用的引导目标 id。 |
+| `element` | `Element` | 是 | — | 要指给用户看的元素。注销目标前，元素应保持挂载。 |
+| `metadata` | `{ label?: string; description?: string }` | 否 | — | 可选的人类可读名称与用途说明。 |
 
-**示例 1 · 高亮人工接力目标**
+**示例 1 · 登记只定位控件**
 
 ```ts
-pling.guideTarget(document.querySelector("#captcha"), "captcha");
+const removeTarget = pling.guideTarget(addTeacherButton, "teachers.add", {
+  label: "新增老师",
+  description: "打开老师档案表单",
+});
+
+// When the button is removed:
+removeTarget();
 ```
 
 **精确契约**
@@ -842,7 +848,7 @@ interface StateOptions { description?: string }
 
 ### `AgentSetup`
 
-应用级运行时选项：模型覆盖、钩子、闸门、事件、跟踪与连续性。
+应用级运行时选项：模型覆盖、个人设置存储键、钩子、闸门、事件、跟踪与连续性。
 
 **导入**
 
@@ -854,6 +860,7 @@ interface StateOptions { description?: string }
 // Vanilla JS
 type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
   config?: AgentConfigOverrides;
+  profileStorageKey?: string;
   gate?: () => boolean;
 }
 ```
@@ -863,6 +870,9 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
 | `config` | `AgentConfigOverrides` | 否 | — | 模型与运行时的局部配置。未写的字段从 `VITE_AGENT_*` 环境变量或框架默认值读取。 |
+| `context` | `ContextOptions` | 否 | — | 设置进入模型上下文的页面信息上限，也可配置每轮读取的实时时钟。 |
+| `personalization` | `(context: AgentPersonalizationContext) => string` | 否 | — | 为每次模型请求追加应用提供的动态上下文。上下文包含当前用户消息与安全页面标签；每次请求重新读取，不要加入未声明的业务数据或密钥。 |
+| `clock` | `AgentClock` | 否 | — | 每次模型请求都附带当前时刻、用户时区和业务时区。它只提供上下文；写入仍以业务服务校验为准。 |
 | `llm` | `Llm` | 否 | — | 注入模型调用函数。可用于测试模型、服务端代理或非 OpenAI 兼容传输。 |
 | `responseLocale` | `string \| (() => string)` | 否 | — | 拼接回答语言约束时使用的语言。传函数时，每次模型请求前重新读取。 |
 | `telemetry` | `Telemetry` | 否 | — | 收集当前运行时的 token、耗时、成本与重试指标。 |
@@ -880,6 +890,7 @@ type AgentSetup = Omit<AgentRuntimeOptions, "config" | "registry" | "gate"> & {
 | `onLeaseLost` | `() => void` | 否 | — | 共享会话租约被另一个标签页或宿主接管时调用。 |
 | `continuity` | `ContinuitySetting` | 否 | — | 开启跨整页导航的有界对话连续性。`"tab"` 使用 sessionStorage；省略即关闭。 |
 | `gate` | `() => boolean` | 否 | `true` | 返回 `false` 时关闭该应用的内置确认通道。默认开启。 |
+| `profileStorageKey` | `string` | 否 | `pling:assistant-preferences:v1` | 覆盖内置记忆与自定义 Skill 面板使用的 localStorage 键。同一站点服务多个账号时，应使用稳定的用户隔离键。 |
 
 **示例 1 · 应用级助手接线**
 
@@ -1290,8 +1301,10 @@ pling.dock(options?: VanillaDockOptions): VanillaDock
 | --- | --- | --- | --- | --- |
 | `title` | `string` | 否 | — | 助手标题。 |
 | `placeholder` | `string` | 否 | — | 输入框占位文案。 |
-| `emptyHint` | `string` | 否 | — | 空状态文案。 |
-| `quick` | `readonly string[]` | 否 | — | 推荐指令。 |
+| `greeting` | `string` | 否 | — | 对话为空时显示的欢迎语。 |
+| `emptyHint` | `string` | 否 | — | `greeting` 的弃用兼容别名。 |
+| `quick` | `readonly QuickTaskItem[]` | 否 | — | 推荐操作；结构化项分别设置标题、提示词和说明。 |
+| `showActivity` | `boolean` | 否 | `true` | 是否显示“运行”页签；隐藏后事件和审计回调仍会运行。 |
 | `defaultOpen` | `boolean` | 否 | `false` | 浮窗是否默认展开。 |
 | `config` | `AgentConfigOverrides` | 否 | — | 浮窗级模型覆盖。 |
 | `llm` | `Llm` | 否 | — | 注入的模型函数。 |
@@ -1303,7 +1316,7 @@ pling.dock(options?: VanillaDockOptions): VanillaDock
 | `navigate` | `(href: string) => void` | 否 | `window.location.replace` | 任务完成后的导航实现。 |
 | `surfaceId` | `string` | 否 | `"dock"` | 注册到任务路由的界面 id，使 `pling.ask({ surface })` 能定位这个浮窗。 |
 | `layout` | `"dock" \| "sidebar" \| "inline"` | 否 | `"dock"` | 浮动角落、贴边侧边栏，或固定在页面中的常驻面板。 |
-| `sidebarMode` | `"overlay" \| "fused"` | 否 | `"overlay"` | 侧栏覆盖页面，或作为应用栅格的一列参与布局。仅对 `layout="sidebar"` 生效。 |
+| `sidebarMode` | `"overlay" \| "fused"` | 否 | `"fused"` | 侧栏覆盖页面，或作为应用栅格的一列参与布局。默认 `fused`；需要覆盖页面时显式选择 `overlay`。仅对 `layout="sidebar"` 生效。 |
 | `side` | `"left" \| "right"` | 否 | `"right"` | 侧边栏模式下的贴边方向。 |
 | `launcherPlacement` | `"bottom" \| "center"` | 否 | `"bottom"` | 侧边栏收起后启动按钮的位置。 |
 | `launcherLabel` | `string` | 否 | — | 收起状态启动按钮的自定义文案。 |
@@ -1764,7 +1777,7 @@ createPling({ shared: page });
 
 ### `inspectCoverage`
 
-扫描已挂载页面中尚未声明的交互控件。它只报告，不注册动作。
+把识别到的原生控件和 ARIA 控件分为直接声明、派生、祖先分组、只定位或缺失。它只报告、不注册动作，也无法发现任意非语义事件处理器。
 
 **导入**
 
@@ -1782,13 +1795,14 @@ pling.inspectCoverage(root?: Element | null): CoverageReport
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
 | `root` | `Element \| null` | 否 | — | 要扫描的应用根。Vue 使用挂载根；React 与原生调用方可传任意根元素。 |
-| `return.total` | `number` | 否 | — | 根元素内识别到的可操作控件总数。 |
+| `return.total` | `number` | 否 | — | 识别到的原生控件和带有受支持交互 ARIA role 的元素数。没有语义标记的自定义点击处理器无法被扫描发现。 |
 | `return.declared` | `number` | 否 | — | 有直接声明的控件数。 |
 | `return.derived` | `number` | 否 | — | 由可选 L1 派生生成的动作数。 |
 | `return.grouped` | `number` | 否 | — | 由祖先声明覆盖的控件数。需要人工复核映射关系。 |
+| `return.locatable` | `number` | 否 | — | 只登记了定位和高亮的控件数；仍由用户亲自操作。 |
 | `return.missing` | `number` | 否 | — | 祖先链上没有任何声明的可操作控件数。 |
-| `return.coveragePercent` | `number \| null` | 否 | — | 覆盖控件数除以总数；没有控件时为 `null`。 |
-| `return.targets` | `CoverageTarget[]` | 否 | — | 分组与缺失控件列表，包含标签和附近动作 id。 |
+| `return.coveragePercent` | `number \| null` | 否 | — | 有直接声明、派生、祖先分组或只定位声明的控件数除以总数。它表示声明覆盖率，不代表 Agent 可执行控件的比例；没有控件时为 `null`。 |
+| `return.targets` | `CoverageTarget[]` | 否 | — | 分组、只定位和未声明的控件列表，包含标签、目标 id 或附近动作 id。 |
 
 **示例 1 · 检查原生页面覆盖率**
 
@@ -1804,13 +1818,14 @@ console.log(report.coveragePercent, report.targets);
 
 ## 引导任务
 
-收集用户决策、按固定顺序调用已有动作，并用同一份运行快照渲染的任务层。任务目录判断当前上下文可用的任务，引导定义决定如何向用户解释当前任务；两者都不复制执行或权限逻辑。
+目标与进阶任务。目标只声明结果、边界和成功条件，字段与执行都留在真实页面。只有页面动作无法表达需求时，进阶任务才增加字段 schema、查找和固定步骤。
 
 | API | 类型 | 参考 |
 | --- | --- | --- |
 | [createTaskController](#api-createtaskcontroller) | 函数 | [参考](/zh/reference/guided-task-api) |
 | [createTaskCatalog](#api-createtaskcatalog) | 函数 | [参考](/zh/reference/guided-task-api) |
 | [TaskCatalog](#api-taskcatalog) | 接口 | [参考](/zh/reference/guided-task-api) |
+| [TaskGoalInput](#api-taskgoalinput) | 接口 | [参考](/zh/reference/guided-task-api) |
 | [GuidedTaskRegistration](#api-guidedtaskregistration) | 接口 | [参考](/zh/reference/guided-task-api) |
 | [GuidedTaskActivationOptions](#api-guidedtaskactivationoptions) | 接口 | [参考](/zh/reference/guided-task-api) |
 | [ActiveGuidedTask](#api-activeguidedtask) | 接口 | [参考](/zh/reference/guided-task-api) |
@@ -1928,7 +1943,19 @@ createTaskCatalog(options?: TaskCatalogOptions): TaskCatalog
 | `options.getPage` | `() => PageView \| undefined` | 否 | — | 页面身份覆盖。默认读取 `registry.getPage()`。 |
 | `options.actionId` | `string` | 否 | `"pling_start_task"` | 首选的模型动作 id。共享注册表时，第一个目录使用该 id，后续目录自动改用 `pling_start_task_2` 等后缀。 |
 
-**示例 1 · 为当前路由登记一个任务**
+**示例 1 · 登记一个能在弹窗关闭后继续存在的目标**
+
+```ts
+catalog.goal({
+  id: "course.create",
+  title: "创建课程",
+  goal: "打开真实表单，填写用户给出的信息，保存后回读课程库确认新课程在第一位。",
+  constraints: ["页面动作是唯一入口；封面由用户上传。"],
+  successCriteria: ["新课程出现在课程库第一位"],
+});
+```
+
+**示例 2 · 为当前路由登记一个进阶任务**
 
 ```ts
 import { createTaskCatalog, createTaskController } from "@plingjs/agent";
@@ -1959,7 +1986,7 @@ const off = catalog.define({
 
 ### `TaskCatalog`
 
-当前页面的任务目录：登记定义、查询此刻可用的任务、至多激活一个引导、转发引导命令，并通知渲染方。
+当前页面的任务目录：登记目标或进阶任务、查询此刻可用的任务、至多激活一个引导、完成目标、转发引导命令，并通知渲染方。
 
 **导入**
 
@@ -1972,6 +1999,12 @@ const off = catalog.define({
 interface TaskCatalog {
   readonly actionId: string;
   readonly updateActionId: string;
+  readonly focusActionId: string;
+  readonly reviewActionId: string;
+  readonly proposeSaveActionId: string;
+  readonly cancelActionId: string;
+  readonly completeActionId: string;
+  goal(input: TaskGoalInput): () => void;
   define(registration: GuidedTaskRegistration): () => void;
   get(id: string): GuidedTaskRegistration | undefined;
   list(): readonly GuidedTaskRegistration[];
@@ -1980,6 +2013,7 @@ interface TaskCatalog {
   activate(id: string, options?: GuidedTaskActivationOptions): ActiveGuidedTask;
   deactivate(): void;
   command(command: TaskGuideCommand): boolean;
+  complete(): boolean;
   views(): readonly GuidedTaskView[];
   refresh(): void;
   subscribe(listener: () => void): () => void;
@@ -1997,7 +2031,10 @@ interface TaskCatalog {
 | `reviewActionId` | `readonly string` | 否 | — | 打开页面只读核对的实际模型动作 id。只有 `guide.agent.review` 声明命令时才可用。 |
 | `proposeSaveActionId` | `readonly string` | 否 | — | 打开页面确认步骤的实际模型动作 id。它不执行写入；只有 `guide.agent.proposeSave` 声明命令时才可用。 |
 | `cancelActionId` | `readonly string` | 否 | — | 结束 active 引导的实际模型动作 id。只有 `guide.agent.cancel` 或 `guide.cancel` 声明命令时才可用。 |
-| `define(registration)` | `() => void` | 否 | — | 登记任务并返回注销函数。 |
+| `completeActionId` | `readonly string` | 否 | — | 把 goal-only 目标标记为完成的实际模型动作 id。它不写业务数据。 |
+| `goal(input)` | `() => void` | 否 | — | 登记最小目标任务路径并返回注销函数。它不接受字段、步骤、控制器、表单工具或业务回调。 |
+| `complete()` | `boolean` | 否 | — | 把当前 goal-only 目标标记为完成。进阶任务使用自己的完成状态，此时返回 `false`。 |
+| `define(registration)` | `() => void` | 否 | — | 登记进阶任务并返回注销函数。 |
 | `get(id)` | `GuidedTaskRegistration \| undefined` | 否 | — | 返回一个登记项，即使它当前因路由或作用域不匹配而不可用。 |
 | `list()` | `readonly GuidedTaskRegistration[]` | 否 | — | 返回该目录登记的全部任务。 |
 | `available()` | `readonly GuidedTaskRegistration[]` | 否 | — | 返回当前页面路由与作用域都匹配的登记项。 |
@@ -2022,6 +2059,95 @@ const task = catalog.activate("course.create", {
   values: { name: "瑜伽基础" },
 });
 console.log(task.startedBy); // "page"
+```
+
+**精确契约**
+
+[查看对应参考页](/zh/reference/guided-task-api)
+
+
+<a id="api-taskgoalinput"></a>
+
+### `TaskGoalInput`
+
+最小任务声明：id、标题、结果、边界、成功条件、示例，以及可选的路由/作用域连续性。它没有字段、步骤、控制器或业务回调。
+
+**导入**
+
+`@plingjs/agent`
+
+**调用方式**
+
+```ts
+// Vanilla JS
+interface TaskGoalInput {
+  id: string;
+  title: string;
+  goal: string;
+  description?: string;
+  constraints?: readonly string[];
+  successCriteria?: readonly string[];
+  examples?: readonly string[];
+  risk?: Kind;
+  route?: GuidedTaskRoute;
+  scope?: string | readonly string[];
+  keepActive?: boolean;
+  labels?: TaskGuideLabels;
+  cancelLabel?: string;
+  stepSubtitle?: string;
+}
+```
+
+**参数与选项**
+
+| 参数 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `id` | `string` | 是 | — | 稳定目标 id，在同一目录内唯一。 |
+| `title` | `string` | 是 | — | 面向人的目标名称。 |
+| `goal` | `string` | 是 | — | 要达成的结果。不能为空。 |
+| `description` | `string` | 否 | — | 目标卡或任务列表里的补充说明。默认取 `goal`。 |
+| `constraints` | `readonly string[]` | 否 | — | 模型必须守住的边界，例如“页面动作是唯一入口”。 |
+| `successCriteria` | `readonly string[]` | 否 | — | 完成前必须成立的可观察条件。 |
+| `examples` | `readonly string[]` | 否 | — | 用户可能说出的示例句子。 |
+| `risk` | `"read" \| "write" \| "danger"` | 否 | `"write"` | 目标级风险提示。动作仍执行自己的风险规则。 |
+| `route` | `GuidedTaskRoute` | 否 | — | 限制目标启动位置的精确路径、路由名、列表或判定函数。 |
+| `scope` | `string \| readonly string[]` | 否 | — | 列出的区域必须全部活跃，目标才可用。 |
+| `keepActive` | `boolean` | 否 | `true` | 显式启动的目标在路由或作用域暂时不匹配时继续保持活动。 |
+| `labels` | `TaskGuideLabels` | 否 | — | 覆盖运行中、已完成等标签。 |
+| `cancelLabel` | `string` | 否 | `"Cancel task"` | 取消按钮文案。 |
+| `stepSubtitle` | `string` | 否 | — | 紧凑目标卡的副标题。 |
+
+**示例 1 · 登记一个没有字段 schema 的目标**
+
+```ts
+const disposeGoal = pling.task.goal({
+  id: "course.create",
+  title: "创建课程",
+  goal: "打开真实表单，填写用户给出的信息，保存后回读课程库确认新课程在第一位。",
+  constraints: [
+    "页面上的动作是唯一操作入口。",
+    "封面必须由用户亲自上传。",
+  ],
+  successCriteria: [
+    "新课程出现在课程库第一位",
+    "保存动作已回读课程库并确认了这条新记录",
+  ],
+  examples: ["创建孕妇瑜伽，陈静，2 星，月卡，介绍自动填写"],
+});
+
+onBeforeUnmount(disposeGoal);
+```
+
+**示例 2 · 只在一条路由上提供目标**
+
+```ts
+catalog.goal({
+  id: "course.create",
+  title: "创建课程",
+  goal: "在课程管理里新建一门课程。",
+  route: "/courses",
+  scope: "course-catalogue",
+});
 ```
 
 **精确契约**
@@ -2164,6 +2290,7 @@ interface ActiveGuidedTask {
   controller?: TaskController;
   state: TaskGuideState;
   startedBy: "page" | "agent";
+  goal?: boolean;
 }
 ```
 
@@ -2177,6 +2304,7 @@ interface ActiveGuidedTask {
 | `controller` | `TaskController` | 否 | — | 持有快照的控制器；未提供时不存在。 |
 | `state` | `TaskGuideState` | 否 | — | 读取时由登记项返回的实时状态。 |
 | `startedBy` | `"page" \| "agent"` | 否 | — | 本次运行由页面上下文还是模型开启。 |
+| `goal` | `boolean` | 否 | — | 由 `goal()` 创建的紧凑目标为 `true`。目标没有控制器，也没有字段 schema。 |
 
 **示例 1 · 渲染当前 active 的引导**
 
@@ -2883,7 +3011,7 @@ interface TaskField {
 | `maxLength` | `number` | 否 | — | 文本值的最大长度，按去除首尾空白后的字符数计算。 |
 | `pattern` | `string` | 否 | — | 不带分隔符的正则表达式源码，用于校验文本值。需要整值匹配时请写锚点，例如 `^[1-9]\\d*$`。 |
 | `validate` | `(value, values) => string \| null \| undefined` | 否 | — | 模型建议的值写入之前执行的业务校验。返回简短的、可直接展示给用户的拒绝原因；通过时返回空。它只校验值，不应做意图分类或产生副作用。 |
-| `searchAction` | `string` | 否 | — | 为该查找暴露给模型的动作 id。默认 `search_<name>`；多个任务共用同一搜索实现时应复用同一个 id。 |
+| `searchAction` | `string` | 否 | — | 通过 `registerTaskLookupActions` 注册该查找时使用的动作 id。默认 `search_<name>`；多个任务共用同一搜索实现时应复用同一个 id。 |
 | `minChars` | `number` | 否 | `1` | 触发搜索所需的最少字符数。小于 1 的值会按 1 处理。 |
 | `agentWritable` | `boolean` | 否 | `true` | 模型是否可以通过任务更新动作写入该字段。上传、签名、验证码等页面专属值设为 `false`。 |
 
@@ -2993,7 +3121,7 @@ interface TaskLookupContext {
 
 | 参数 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
-| `signal` | `AbortSignal` | 否 | — | 用户关闭面板或新查询替换旧查询时中止。 |
+| `signal` | `AbortSignal` | 否 | — | 新查询替换当前查询，或任务面板销毁时中止。 |
 
 **示例 1 · 在异步查找中响应取消**
 
@@ -3571,18 +3699,33 @@ registerTaskLookupActions(host: Pick<VanillaHost, "registry" | "warn">, definiti
 **示例 1 · 把查找暴露成搜索动作**
 
 ```ts
-const off = registerTaskLookupActions(pling, [
-  {
-    id: "lesson.note",
-    title: "写课程备注",
-    requiresRecord: true,
-    fields: [{ name: "note", label: "备注", type: "textarea" }],
-    steps: [{ label: "保存备注", action: "update_lesson_note" }],
-  },
-]);
+const tasks: TaskDefinition[] = [{
+  id: "student.cards",
+  title: "查询学员会员卡",
+  fields: [{
+    name: "studentId",
+    label: "学员",
+    type: "lookup",
+    searchAction: "search_students",
+    lookup: async (query, { signal }) => {
+      const rows = await api.searchStudents(query, { signal });
+      return rows.map((row) => ({
+        value: row.id,
+        label: row.name,
+        description: row.phoneMasked,
+      }));
+    },
+  }],
+  steps: [{
+    label: "读取会员卡",
+    action: "get_student_cards",
+    args: (values) => ({ studentId: values.studentId }),
+  }],
+}];
 
-// The model can now call search_studentRef before a write that needs the id.
-off();
+const unregisterLookups = registerTaskLookupActions(pling, tasks);
+// The model can now call search_students and use a selected value in the task.
+// Keep this callback and call it from the page's teardown hook.
 ```
 
 **精确契约**
@@ -4098,10 +4241,10 @@ panel.destroy();
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.8` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.8` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.8` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.8` | — |
+| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
 
 | 项目 | 值 |
 | --- | --- |

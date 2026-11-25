@@ -24,7 +24,7 @@ locale: zh
 - [为什么需要能力层](/zh/about/mission/why-a-capability-layer)
 - [Pling 是什么，不是什么](/zh/about/mission/what-pling-is-and-is-not)
 - [信任、授权与审计](/zh/about/mission/trust-authority-and-audit)
-- [从单站点桥到开放协议](/zh/about/mission/from-single-site-bridge-to-open-protocol)
+- [从单一应用的私有桥接走向开放协议](/zh/about/mission/from-single-site-bridge-to-open-protocol)
 
 ## 共享概念
 
@@ -81,6 +81,7 @@ locale: zh
 - [向外部 Agent 开放选定能力](/zh/vue/exposing-selected-capabilities-to-external-agents)
 - [Nuxt 与服务端渲染](/zh/vue/nuxt-and-ssr)
 - [面向真实业务流程的引导任务](/zh/vue/guided-tasks-for-a-real-workflow)
+- [用户记忆与自定义 Skill](/zh/vue/user-memory-and-custom-skills)
 
 ## React
 
@@ -109,6 +110,7 @@ locale: zh
 - [向外部 Agent 开放选定能力](/zh/react/exposing-selected-capabilities-to-external-agents)
 - [Next.js 与 SSR](/zh/react/next-js-and-ssr)
 - [面向真实业务流程的引导任务](/zh/react/guided-tasks-for-a-real-workflow)
+- [用户记忆与自定义 Skill](/zh/react/user-memory-and-custom-skills)
 
 ## 原生 JS / jQuery
 
@@ -127,6 +129,7 @@ locale: zh
 - [在存量 jQuery 应用中接入 Pling](/zh/vanilla/add-pling-to-an-existing-jquery-app)
 - [向外部 Agent 开放选定能力](/zh/vanilla/expose-selected-capabilities-to-external-agents)
 - [面向真实业务流程的引导任务](/zh/vanilla/guided-tasks-for-a-real-workflow)
+- [用户记忆与自定义 Skill](/zh/vanilla/user-memory-and-custom-skills)
 
 ## Vue 2 Legacy
 
@@ -139,6 +142,7 @@ locale: zh
 - [测试与部署 Vue 2 应用](/zh/vue2/test-and-deploy-a-vue-2-app)
 - [从 Vue 2 迁移到 Vue 3](/zh/vue2/migrating-from-vue-2-to-vue-3)
 - [面向真实业务流程的引导任务](/zh/vue2/guided-tasks-for-a-real-workflow)
+- [用户记忆与自定义 Skill](/zh/vue2/user-memory-and-custom-skills)
 
 ## Agent Surface
 

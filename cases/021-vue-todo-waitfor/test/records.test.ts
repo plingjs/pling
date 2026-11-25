@@ -172,7 +172,7 @@ describe("演示页面：一条由「数据」驱动的任务", () => {
     const wrapper = mount(App, { attachTo: document.body, global: { plugins: [pi.plugin] } });
 
     await wrapper.find(".dock__launcher").trigger("click");
-    await wrapper.find(".dock__chat .composer input").setValue("把「给猫买猫粮」改成高优先级");
+    await wrapper.find(".dock__chat .composer textarea, .dock__chat .composer input").setValue("把「给猫买猫粮」改成高优先级");
     await wrapper.find(".dock__chat form").trigger("submit");
     await waitFor(() => wrapper.find(".dock__chat").text().includes("现在是高优先级"));
 

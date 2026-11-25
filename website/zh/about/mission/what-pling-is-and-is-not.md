@@ -1,7 +1,7 @@
 ---
 id: M-02
 title: "Pling 是什么，不是什么"
-status: reviewed
+status: draft
 release: 0.1
 prereq: "M-01"
 locale: zh

@@ -48,7 +48,7 @@ describe.skipIf(!enabled)("真模型：跨页身份", () => {
       await nextTick();
 
       await wrapper.find(".dock__launcher").trigger("click");
-      await wrapper.find(".dock__chat .composer input").setValue(
+      await wrapper.find(".dock__chat .composer textarea, .dock__chat .composer input").setValue(
         "打开 SO-1002 的详情，把状态改为已发货，然后返回订单列表。",
       );
       await wrapper.find(".dock__chat form").trigger("submit");

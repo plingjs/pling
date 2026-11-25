@@ -77,9 +77,28 @@ React.useEffect(() => {
 
 ## 任务不是脚本
 
-课程任务声明目标、约束、成功判据和字段表：
+课程任务声明目标、约束、成功判据和字段表。`lookup` 提供候选搜索函数，`searchAction` 指定模型调用的动作名；字段本身不会自动注册动作，共享运行时会用 `registerTaskLookupActions` 完成注册。任务步骤也要把表单值映射到动作参数，不能把整份任务值直接透传：
 
 ```ts
+const cardChoices = [
+  { value: "月卡", label: "月卡" },
+  { value: "私教 10 次卡", label: "私教 10 次卡" },
+  { value: "单次体验卡", label: "单次体验卡" },
+];
+
+const teacherField: TaskField = {
+  name: "teacherId",
+  label: "授课老师",
+  type: "lookup",
+  searchAction: "search_teachers",
+  lookup: (query) => service.teachers
+    .filter((teacher) => teacher.name.toLowerCase().includes(query.trim().toLowerCase()))
+    .map((teacher) => ({ value: teacher.id, label: teacher.name, description: teacher.subject })),
+  validate: (value) => service.teachers.some((teacher) => teacher.id === value)
+    ? null
+    : "请从搜索结果中选择老师。",
+};
+
 const courseTask: TaskDefinition = {
   id: "course.create",
   title: "创建课程",
@@ -91,15 +110,36 @@ const courseTask: TaskDefinition = {
   successCriteria: ["新课程出现在课程库第一位", "写入后重新读取课程列表验证成功"],
   fields: [
     { name: "name", label: "课程名称", minLength: 1, maxLength: 40 },
-    { name: "teacherId", label: "授课老师", type: "lookup", searchAction: "search_teachers" },
+    teacherField,
     { name: "cards", label: "可用卡片", type: "select", values: cardChoices },
     { name: "cover", label: "课程封面", type: "boolean", agentWritable: false },
+    { name: "difficulty", label: "难度", type: "number", optional: true, min: 1, max: 5 },
+    { name: "price", label: "价格", optional: true, pattern: "^\\d+(?:\\.\\d+)?$" },
+    { name: "deduct", label: "扣卡次数", optional: true, pattern: "^[1-9]\\d*$" },
+    { name: "intro", label: "课程介绍", type: "textarea", optional: true, maxLength: 200 },
+    { name: "note", label: "约课须知", type: "textarea", optional: true, maxLength: 200 },
   ],
-  steps: [{ id: "course.save", label: "写入课程库", action: "create_course", args: (values) => values }],
+  steps: [{
+    id: "course.save",
+    label: "写入课程库",
+    action: "create_course",
+    args: (values) => ({
+      name: values.name,
+      teacherId: values.teacherId,
+      cards: values.cards,
+      difficulty: values.difficulty ?? 3,
+      price: values.price || "200",
+      deduct: values.deduct || "1",
+      intro: values.intro,
+      note: values.note,
+    }),
+  }],
 };
 ```
 
-模型可以回答用户的问题、接收修正、暂停或在信息足够时打开核对。它不能因为“还差课程名”就把一句话塞进课程名，也不能绕过 `create_course` 的权限和回读。
+封面字段由页面上传控件提供，助手不能写入；保存动作只接收业务字段。未填写的难度、价格和扣卡次数分别使用 `3`、`200` 和 `1` 作为示例默认值，生产项目应换成自己的业务默认值。
+
+模型可以回答用户的问题、接收修正、暂停或在信息足够时打开核对。运行时会要求它只写用户明确提供或委托的字段值，不把整句话当成字段内容；这是模型指令，不是语义校验。字段类型、长度、范围和 `validate` 才由代码检查，重要业务规则仍应在动作和服务端再次验证。模型也不能绕过 `create_course` 的权限和回读路径。
 
 ## 页面掌握最后一下
 

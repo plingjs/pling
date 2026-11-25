@@ -6,7 +6,7 @@ export const CONTENT = [
     "title": "Why a capability layer",
     "titleZh": "为什么需要能力层",
     "prereq": "",
-    "status": "reviewed",
+    "status": "draft",
     "release": "0.1",
     "route": "/about/mission/why-a-capability-layer",
     "routeZh": "/zh/about/mission/why-a-capability-layer"
@@ -17,7 +17,7 @@ export const CONTENT = [
     "title": "What Pling is, and is not",
     "titleZh": "Pling 是什么，不是什么",
     "prereq": "M-01",
-    "status": "reviewed",
+    "status": "draft",
     "release": "0.1",
     "route": "/about/mission/what-pling-is-and-is-not",
     "routeZh": "/zh/about/mission/what-pling-is-and-is-not"
@@ -37,7 +37,7 @@ export const CONTENT = [
     "id": "M-04",
     "section": "M",
     "title": "From single-site bridge to open protocol",
-    "titleZh": "从单站点桥到开放协议",
+    "titleZh": "从单一应用的私有桥接走向开放协议",
     "prereq": "M-03",
     "status": "reviewed",
     "release": "0.1",
@@ -50,7 +50,7 @@ export const CONTENT = [
     "title": "How Pling works",
     "titleZh": "Pling 如何工作",
     "prereq": "M-02",
-    "status": "reviewed",
+    "status": "draft",
     "release": "0.1",
     "route": "/concepts/how-pling-works",
     "routeZh": "/zh/concepts/how-pling-works"
@@ -61,7 +61,7 @@ export const CONTENT = [
     "title": "The page capability model",
     "titleZh": "页面能力模型",
     "prereq": "C-01",
-    "status": "reviewed",
+    "status": "draft",
     "release": "0.1",
     "route": "/concepts/the-page-capability-model",
     "routeZh": "/zh/concepts/the-page-capability-model"
@@ -72,7 +72,7 @@ export const CONTENT = [
     "title": "What the agent can see",
     "titleZh": "Agent 能看到什么",
     "prereq": "C-02",
-    "status": "reviewed",
+    "status": "draft",
     "release": "0.1",
     "route": "/concepts/what-the-agent-can-see",
     "routeZh": "/zh/concepts/what-the-agent-can-see"
@@ -83,7 +83,7 @@ export const CONTENT = [
     "title": "Execution lifecycle",
     "titleZh": "执行生命周期",
     "prereq": "C-02",
-    "status": "reviewed",
+    "status": "draft",
     "release": "0.1",
     "route": "/concepts/execution-lifecycle",
     "routeZh": "/zh/concepts/execution-lifecycle"
@@ -94,7 +94,7 @@ export const CONTENT = [
     "title": "Approval and human handoff",
     "titleZh": "审批与人工接力",
     "prereq": "C-04 / M-03",
-    "status": "reviewed",
+    "status": "draft",
     "release": "0.1",
     "route": "/concepts/approval-and-human-handoff",
     "routeZh": "/zh/concepts/approval-and-human-handoff"
@@ -105,7 +105,7 @@ export const CONTENT = [
     "title": "Sensitive data and trust boundaries",
     "titleZh": "敏感数据与信任边界",
     "prereq": "C-03 / M-03",
-    "status": "reviewed",
+    "status": "draft",
     "release": "0.1",
     "route": "/concepts/sensitive-data-and-trust-boundaries",
     "routeZh": "/zh/concepts/sensitive-data-and-trust-boundaries"
@@ -562,6 +562,17 @@ export const CONTENT = [
     "routeZh": "/zh/vue/guided-tasks-for-a-real-workflow"
   },
   {
+    "id": "V3-26",
+    "section": "V3",
+    "title": "User memory and custom skills",
+    "titleZh": "用户记忆与自定义 Skill",
+    "prereq": "V3-13 / V3-17",
+    "status": "draft",
+    "release": "0.1",
+    "route": "/vue/user-memory-and-custom-skills",
+    "routeZh": "/zh/vue/user-memory-and-custom-skills"
+  },
+  {
     "id": "R-01",
     "section": "R",
     "title": "React learning path",
@@ -837,6 +848,17 @@ export const CONTENT = [
     "routeZh": "/zh/react/guided-tasks-for-a-real-workflow"
   },
   {
+    "id": "R-26",
+    "section": "R",
+    "title": "User memory and custom skills",
+    "titleZh": "用户记忆与自定义 Skill",
+    "prereq": "R-13 / R-17",
+    "status": "draft",
+    "release": "0.1",
+    "route": "/react/user-memory-and-custom-skills",
+    "routeZh": "/zh/react/user-memory-and-custom-skills"
+  },
+  {
     "id": "J-01",
     "section": "J",
     "title": "Vanilla and jQuery overview",
@@ -1002,6 +1024,17 @@ export const CONTENT = [
     "routeZh": "/zh/vanilla/guided-tasks-for-a-real-workflow"
   },
   {
+    "id": "J-16",
+    "section": "J",
+    "title": "User memory and custom skills",
+    "titleZh": "用户记忆与自定义 Skill",
+    "prereq": "J-08 / J-12",
+    "status": "draft",
+    "release": "0.1",
+    "route": "/vanilla/user-memory-and-custom-skills",
+    "routeZh": "/zh/vanilla/user-memory-and-custom-skills"
+  },
+  {
     "id": "V2-01",
     "section": "V2",
     "title": "Vue 2 support statement",
@@ -1099,6 +1132,17 @@ export const CONTENT = [
     "release": "0.1",
     "route": "/vue2/guided-tasks-for-a-real-workflow",
     "routeZh": "/zh/vue2/guided-tasks-for-a-real-workflow"
+  },
+  {
+    "id": "V2-10",
+    "section": "V2",
+    "title": "User memory and custom skills",
+    "titleZh": "用户记忆与自定义 Skill",
+    "prereq": "V2-06 / V2-07",
+    "status": "draft",
+    "release": "0.1",
+    "route": "/vue2/user-memory-and-custom-skills",
+    "routeZh": "/zh/vue2/user-memory-and-custom-skills"
   },
   {
     "id": "S-01",
@@ -2429,6 +2473,10 @@ export const EN_SIDEBAR = {
         {
           "text": "Guided tasks for a real workflow",
           "link": "/vue/guided-tasks-for-a-real-workflow"
+        },
+        {
+          "text": "User memory and custom skills",
+          "link": "/vue/user-memory-and-custom-skills"
         }
       ]
     }
@@ -2508,6 +2556,10 @@ export const EN_SIDEBAR = {
         {
           "text": "Guided tasks for a real workflow",
           "link": "/react/guided-tasks-for-a-real-workflow"
+        },
+        {
+          "text": "User memory and custom skills",
+          "link": "/react/user-memory-and-custom-skills"
         }
       ]
     },
@@ -2584,6 +2636,10 @@ export const EN_SIDEBAR = {
         {
           "text": "Guided tasks for a real workflow",
           "link": "/vanilla/guided-tasks-for-a-real-workflow"
+        },
+        {
+          "text": "User memory and custom skills",
+          "link": "/vanilla/user-memory-and-custom-skills"
         }
       ]
     },
@@ -2648,6 +2704,10 @@ export const EN_SIDEBAR = {
         {
           "text": "Guided tasks for a real workflow",
           "link": "/vue2/guided-tasks-for-a-real-workflow"
+        },
+        {
+          "text": "User memory and custom skills",
+          "link": "/vue2/user-memory-and-custom-skills"
         }
       ]
     },
@@ -3517,6 +3577,10 @@ export const ZH_SIDEBAR = {
         {
           "text": "面向真实业务流程的引导任务",
           "link": "/zh/vue/guided-tasks-for-a-real-workflow"
+        },
+        {
+          "text": "用户记忆与自定义 Skill",
+          "link": "/zh/vue/user-memory-and-custom-skills"
         }
       ]
     }
@@ -3596,6 +3660,10 @@ export const ZH_SIDEBAR = {
         {
           "text": "面向真实业务流程的引导任务",
           "link": "/zh/react/guided-tasks-for-a-real-workflow"
+        },
+        {
+          "text": "用户记忆与自定义 Skill",
+          "link": "/zh/react/user-memory-and-custom-skills"
         }
       ]
     },
@@ -3672,6 +3740,10 @@ export const ZH_SIDEBAR = {
         {
           "text": "面向真实业务流程的引导任务",
           "link": "/zh/vanilla/guided-tasks-for-a-real-workflow"
+        },
+        {
+          "text": "用户记忆与自定义 Skill",
+          "link": "/zh/vanilla/user-memory-and-custom-skills"
         }
       ]
     },
@@ -3736,6 +3808,10 @@ export const ZH_SIDEBAR = {
         {
           "text": "面向真实业务流程的引导任务",
           "link": "/zh/vue2/guided-tasks-for-a-real-workflow"
+        },
+        {
+          "text": "用户记忆与自定义 Skill",
+          "link": "/zh/vue2/user-memory-and-custom-skills"
         }
       ]
     },

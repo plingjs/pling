@@ -15,11 +15,11 @@ Open a live example first, then read its integration guide and source. The guide
 
 The public demos send model requests through a server-side gateway. The browser receives a same-origin endpoint and a model name; provider credentials stay on the server.
 
-Every tutorial chapter also has a complete runnable page. To inspect the result before reading the code, open the <a href="/demos/tutorials/" target="_blank" rel="noopener noreferrer">chapter preview gallery</a>. Each tutorial page repeats its own live preview and local command at the top.
+Every tutorial chapter also has a complete runnable page. To inspect the result before reading the code, open the <a href="https://demo.plingjs.com/demos/tutorials/" target="_blank" rel="noopener noreferrer">chapter preview gallery</a>. Each tutorial page repeats its own live preview and local command at the top.
 
-## Six classic examples
+## Classic examples and one comparison
 
-These six cover the product from different angles: the smallest working integration, a business workspace, a task that crosses client-side routes, a task that survives a full page navigation, a capability surface for an agent outside the page, and a guided task that completes a real create flow.
+The first six cover the product from different angles: the smallest working integration, a business workspace, a task that crosses client-side routes, a task that survives a full page navigation, a capability surface for an agent outside the page, and a guided task that completes a real create flow. The seventh is a directives-only comparison of that course flow. The eighth is a larger simulated merchant admin, with visible results across student, course, teacher, membership, and scheduling workflows.
 
 <DemoGallery />
 
@@ -28,6 +28,12 @@ These six cover the product from different angles: the smallest working integrat
 The guided task example starts from a business outcome instead of an empty prompt. It shows how a page collects the few choices a task cannot infer, keeps lookup results unambiguous, and reports each step as it runs.
 
 <DemoGallery group="tasks" />
+
+## Personal memory and custom skills
+
+These four examples use the same support-ticket workflow across Vue 3, React 16.3, Vanilla JS, and Vue 2.7. The user edits browser-local guidance in the assistant; it shapes model context without adding page actions or permissions.
+
+<DemoGallery group="preferences" />
 
 ## React 16.3 compatibility example
 

@@ -1,9 +1,9 @@
-# Pling 文档主目录 v1.13
+# Pling 文档主目录 v1.15
 
-> 状态：**Locked architecture**（v1.13，2026-11-04）
+> 状态：**Locked architecture**（v1.15，2026-11-22）
 > 文件角色：**章节 ID、公共 IA、标题、顺序、可见性与成熟度的唯一真相（outline of record）**。
 > 上游：`docs/TUTORIAL-BLUEPRINT.md`（读者、写作标准、评审方法）。
-> 下游：`docs/tutorial/`（内部正文工作区）、`website/`（公开文档的唯一发布面）。
+> 下游：`content/tutorial/`（教程正文与翻译）、`website/`（公开文档的发布面）。
 > 语言：英文标题是公开文档的规范标题；中文标题用于内部评审与中文站。英语为 source of truth。
 
 > **v1.0 不是产品 v1.0。** 本文件锁定的是文档架构，不代表 Pling 已稳定发布。产品成熟度以每页的 `maturity` 与包版本为准。
@@ -13,10 +13,10 @@
 Pling 的文档系统采用**双层结构**：
 
 ```text
-Public Information Architecture（读者看到的 7 个入口）
+Public Information Architecture（读者看到的 6 个入口）
         │  由本文件的 visibility + route 投影生成
         ▼
-Content Ledger（内部内容台账，176 个稳定单元）
+Content Ledger（内部内容台账，180 个稳定单元）
         │  逐章正文、翻译、验证与发布状态
         ▼
 website/（公开文档唯一真相）
@@ -25,7 +25,7 @@ website/（公开文档唯一真相）
 默认入口固定为：
 
 ```text
-Docs · Examples · Surface · Spec · Reference · Evidence · About
+Docs · Examples · Surface · Spec · Reference · About
 ```
 
 其中：
@@ -35,10 +35,11 @@ Docs · Examples · Surface · Spec · Reference · Evidence · About
 - `Surface` 负责外部 Agent 的能力、上下文与控制；
 - `Spec` 负责版本化、规范性的互操作契约；
 - `Reference` 负责穷举 API、配置、错误码与 Schema；
-- `Evidence` 负责证明有效、展示失败与说明边界；
 - `About` 负责使命、架构、安全、发布、治理与社区。
 
-首发公开约 **84 页**，但内部台账有 **176 个单元**。未被 `visibility` 选中的单元不进入导航，不以空页伪装成已完成。
+评测和限制信息归入相关页面，不单列普通用户入口。
+
+内部台账有 **180 个单元**。公开页面由 `visibility`、成熟度和正文状态共同决定；未达到发布条件的内容不进入导航，也不以空页占位。
 
 产品定位固定为一句话：
 
@@ -57,13 +58,13 @@ Docs · Examples · Surface · Spec · Reference · Evidence · About
 4. **英文标题是规范标题。** 中文标题是工作翻译，不反过来约束英文。
 5. **一页只承担一个主要职责。** Tutorial、Concept、How-to、Reference、Explanation、Spec、Troubleshooting 不混写。
 6. **未验证不发布。** `planned` 只是位置保留；`published` 必须同时有正文、链接、示例、失败路径与成熟度标记。
-7. **不制造第二套正文。** `docs/tutorial/` 是内部草稿；`website/` 是公开真相；旧页面迁移后只能重定向，不能长期并存。
+7. **不制造第二套正文。** 教程正文与译稿放在 `content/tutorial/`；`website/` 负责公开导航、页面契约与构建；旧页面迁移后只能重定向，不能长期并存。
 
 发生冲突时：
 
 - **ID、标题、顺序、可见性、成熟度**：以本文件为准。
 - **为什么这样分章、读者与写作标准**：以 `docs/TUTORIAL-BLUEPRINT.md` 为准。
-- **公开正文、最终 URL 与翻译**：以 `website/` 为准。
+- **公开导航、最终 URL 与页面契约**：以 `website/` 为准；教程正文与翻译以 `content/tutorial/` 为准。
 
 ## 2. 双层契约
 
@@ -145,7 +146,6 @@ Docs · Examples · Surface · Spec · Reference · Evidence · About
 | `Surface` | 外部 Agent 如何安全接入 | S |
 | `Spec` | 不同实现必须一致什么 | SPEC |
 | `Reference` | 参数、签名、错误码、Schema 在哪里 | REF |
-| `Evidence` | 你凭什么说有效，失败在哪里 | EV |
 | `About` | 为什么做、边界、治理与版本 | M、SITE-05 至 SITE-09 |
 
 `Docs` 下拉包含：
@@ -180,16 +180,15 @@ Why Pling · Architecture · Security · Releases · Governance · Community · 
 | Recipes | `/recipes/` | 任务型方案；每个框架独立 URL |
 | Reference | `/reference/` | 生成式 API 查询 |
 | Troubleshooting | `/troubleshooting/` | 症状排障 |
-| Evidence | `/evidence/` | Benchmark、互操作、失败与限制 |
 | About | `/about/` | 使命、架构、对比、路线 |
-| 项目面 | `/security/` `/releases/` `/governance/` `/community/` `/license/` | 信任与开源治理 |
+| 项目面 | `/security/` `/releases/` `/governance/` `/community/` `/license/` | 信任与开源治理；历史 `/evidence/` 路由重定向到 `/security/` |
 
 ### 4.3 默认阅读路径
 
 ```text
 开发者：Live demo → Quick start → Inspect a run → Concepts → Recipe
 存量项目：Existing app → First action → Coverage → Migrate → Production
-评估者：Why → Architecture → Surface → Evidence → Spec
+评估者：Why → Architecture → Security → Surface → Spec
 运维者：Operations → Gateway → Security → Support matrix → Production
 外部 Agent 开发者：Surface → describe / invoke → Client quickstart → Delegation → Conformance
 ```
@@ -221,7 +220,6 @@ Why Pling · Architecture · Security · Releases · Governance · Community · 
 | **Pling SDK** | Vue / React / Vanilla 的接入包与运行时 |
 | **Agent Surface** | 能力、上下文、控制三个平面的契约 |
 | **`pling.surface/0.1`** | Surface 的版本化协议标识；目前是 Draft |
-| **Evidence** | Benchmark、互操作、失败样本与限制 |
 | **Surface Gateway** | 企业侧的身份、委托、限流、审计与策略边界 |
 | **Surface Spec** | 规范正文；不是教程，不是产品介绍 |
 
@@ -319,10 +317,10 @@ Surface 不要求所有 Agent 换传输协议；它可以编译或适配到 MCP�
 
 | ID | Canonical title | 中文工作标题 | 前置 | 状态 | 首发 |
 | --- | --- | --- | --- | --- | --- |
-| M-01 | Why a capability layer | 为什么需要能力层 | — | reviewed | 0.1 |
-| M-02 | What Pling is, and is not | Pling 是什么，不是什么 | M-01 | reviewed | 0.1 |
+| M-01 | Why a capability layer | 为什么需要能力层 | — | drafted | 0.1 |
+| M-02 | What Pling is, and is not | Pling 是什么，不是什么 | M-01 | drafted | 0.1 |
 | M-03 | Trust, authority, and audit | 信任、授权与审计 | M-02 | reviewed | 0.1 |
-| M-04 | From single-site bridge to open protocol | 从单站点桥到开放协议 | M-03 | reviewed | 0.1 |
+| M-04 | From single-site bridge to open protocol | 从单一应用的私有桥接走向开放协议 | M-03 | reviewed | 0.1 |
 
 ## 8. Shared Concepts · 共享概念主干（C）
 
@@ -332,12 +330,12 @@ Surface 不要求所有 Agent 换传输协议；它可以编译或适配到 MCP�
 
 | ID | Canonical title | 中文工作标题 | 前置 | 状态 | 首发 |
 | --- | --- | --- | --- | --- | --- |
-| C-01 | How Pling works | Pling 如何工作 | M-02 | reviewed | 0.1 |
-| C-02 | The page capability model | 页面能力模型 | C-01 | reviewed | 0.1 |
-| C-03 | What the agent can see | Agent 能看到什么 | C-02 | reviewed | 0.1 |
-| C-04 | Execution lifecycle | 执行生命周期 | C-02 | reviewed | 0.1 |
-| C-05 | Approval and human handoff | 审批与人工接力 | C-04 / M-03 | reviewed | 0.1 |
-| C-06 | Sensitive data and trust boundaries | 敏感数据与信任边界 | C-03 / M-03 | reviewed | 0.1 |
+| C-01 | How Pling works | Pling 如何工作 | M-02 | drafted | 0.1 |
+| C-02 | The page capability model | 页面能力模型 | C-01 | drafted | 0.1 |
+| C-03 | What the agent can see | Agent 能看到什么 | C-02 | drafted | 0.1 |
+| C-04 | Execution lifecycle | 执行生命周期 | C-02 | drafted | 0.1 |
+| C-05 | Approval and human handoff | 审批与人工接力 | C-04 / M-03 | drafted | 0.1 |
+| C-06 | Sensitive data and trust boundaries | 敏感数据与信任边界 | C-03 / M-03 | drafted | 0.1 |
 | C-07 | How one agent run works | 一次 Agent 运行如何发生 | C-04 | drafted | 0.1 |
 | C-08 | Connecting external agents | 接入外部 Agent | C-01 / M-02 | drafted | later |
 | C-09 | Model access and trust boundaries | 模型访问与信任边界 | C-07 | drafted | later |
@@ -397,6 +395,7 @@ Vue 3 是首条完整学习线。其他框架复用章节结构，不复用具�
 | V3-23 | Exposing selected capabilities to external agents | 向外部 Agent 开放选定能力 | V3-19 / V3-15 | drafted | 0.1 |
 | V3-24 | Nuxt and SSR | Nuxt 与服务端渲染 | V3-12 | drafted | 0.1 |
 | V3-25 | Guided tasks for a real workflow | 面向真实业务流程的引导任务 | V3-08 / V3-13 | drafted | 0.1 |
+| V3-26 | User memory and custom skills | 用户记忆与自定义 Skill | V3-13 / V3-17 | drafted | 0.1 |
 
 ### 10.1 不进入 V3 主线的能力
 
@@ -442,6 +441,7 @@ Vue 3 是首条完整学习线。其他框架复用章节结构，不复用具�
 | R-23 | Exposing selected capabilities to external agents | 向外部 Agent 开放选定能力 | R-19 / R-15 | drafted | later |
 | R-24 | Next.js and SSR | Next.js 与 SSR | R-12 | drafted | later |
 | R-25 | Guided tasks for a real workflow | 面向真实业务流程的引导任务 | R-08 / R-13 | drafted | 0.1 |
+| R-26 | User memory and custom skills | 用户记忆与自定义 Skill | R-13 / R-17 | drafted | 0.1 |
 
 ## 12. Vanilla / jQuery · DOM 兼容路线（J）
 
@@ -466,6 +466,7 @@ jQuery 不单独造适配器；它归入 DOM 适配层，但教程必须覆盖�
 | J-13 | Add Pling to an existing jQuery app | 在存量 jQuery 应用中接入 Pling | J-03 | drafted | 0.1 |
 | J-14 | Expose selected capabilities to external agents | 向外部 Agent 开放选定能力 | J-10 / S-04 | drafted | later |
 | J-15 | Guided tasks for a real workflow | 面向真实业务流程的引导任务 | J-05 / J-08 | drafted | 0.1 |
+| J-16 | User memory and custom skills | 用户记忆与自定义 Skill | J-08 / J-12 | drafted | 0.1 |
 
 ## 13. Vue 2 Legacy · 规划位（V2）
 
@@ -484,6 +485,7 @@ jQuery 不单独造适配器；它归入 DOM 适配层，但教程必须覆盖�
 | V2-07 | Test and deploy a Vue 2 app | 测试与部署 Vue 2 应用 | V2-04 | drafted | 0.1 |
 | V2-08 | Migrating from Vue 2 to Vue 3 | 从 Vue 2 迁移到 Vue 3 | V2-07 | drafted | later |
 | V2-09 | Guided tasks for a real workflow | 面向真实业务流程的引导任务 | V2-05 / V2-06 | drafted | 0.1 |
+| V2-10 | User memory and custom skills | 用户记忆与自定义 Skill | V2-06 / V2-07 | drafted | 0.1 |
 
 ## 14. Agent Surface · 能力开放（S）
 
@@ -506,18 +508,18 @@ Surface 是与框架学习线并列的产品面，不是“高级功能”子菜
 | S-11 | Threat model and legal boundaries | 威胁模型与法律边界 | M-03 / S-09 | drafted | later |
 | S-12 | Versioning and governance | 版本与治理 | S-10 / S-11 | drafted | later |
 
-## 15. Evidence · 证据与边界（EV）
+## 15. 内部评测与证据台账（EV）
 
-Evidence 是独立产品面，不附属于营销页，也不藏在 Spec 后面。每份证据必须记录日期、commit、Spec 版本、模型、任务集、运行参数、失败样本与适用范围。
+EV 保留 Benchmark、互操作、失败样本与采用情况的内部内容记录，不作为面向普通用户的一级导航。公开的安全边界与已知限制归入 `/security/` 和相关教程；历史 `/evidence/` 路由重定向至 `/security/`。每份内部评测仍须记录日期、commit、Spec 版本、模型、任务集、运行参数、失败样本与适用范围。
 
 默认成熟度：`n/a`。
 
 | ID | Canonical title | 中文工作标题 | 前置 | 状态 | 首发 |
 | --- | --- | --- | --- | --- | --- |
-| EV-01 | Benchmark methodology and reproducibility | 基准方法与可复现性 | M-04 | drafted | 0.1 |
+| EV-01 | Benchmark methodology and reproducibility | 基准方法与可复现性 | M-04 | drafted | later |
 | EV-02 | Surface vs DOM, Playwright, and vision | Surface 与 DOM、Playwright、视觉方案对照 | EV-01 | drafted | later |
 | EV-03 | Conformance and interoperability matrix | 一致性与互操作矩阵 | S-10 | drafted | later |
-| EV-04 | Failure catalog and known limitations | 失败样本与已知限制 | EV-01 | drafted | 0.1 |
+| EV-04 | Failure catalog and known limitations | 失败样本与已知限制 | EV-01 | drafted | later |
 | EV-05 | Adoption evidence and case studies | 采用证据与案例 | EV-01 | drafted | later |
 | EV-06 | Security audits and incident history | 安全审计与事件记录 | S-11 | drafted | later |
 
@@ -634,28 +636,28 @@ Reference 负责穷举、签名、默认值、错误码和兼容性。**REF ID �
 
 ## 21. 首发切片（0.1）
 
-首发不是把 170 个单元全部做成空页，而是发布一条完整、可信的路径。预计公开约 **82 页**。
+0.1 切片定义首发核心路径，不代表所有页面已完成或上线。公开范围由章节成熟度、正文状态与站点配置共同决定；逐项状态以本大纲和站点构建为准。
 
 | 切片 | 公开 ID | 目的 |
 | --- | --- | --- |
-| `0.1-start` | M-01 至 M-04、SITE-01/02/03/04/05/06/08 | 让人先理解、先跑通、先看到证据与边界 |
+| `0.1-start` | M-01 至 M-04、SITE-01/02/03/04/05/06/08 | 让人先理解、先跑通、看见实际效果与适用边界 |
 | `0.1-concepts` | C-01 至 C-06、C-15 | 建立共享心智模型 |
-| `0.1-vue` | V3-01 至 V3-12、V3-25 | Vue 3 首条完整接入线 |
-| `0.1-react` | R-01 至 R-14、R-22、R-25 | React 平滑接入线 |
-| `0.1-vanilla` | J-01 至 J-04、J-06、J-08、J-13、J-15 | 原生 JS / jQuery 接入线 |
+| `0.1-vue` | V3-01 至 V3-12、V3-25 至 V3-26 | Vue 3 首条完整接入线 |
+| `0.1-react` | R-01 至 R-14、R-22、R-25 至 R-26 | React 平滑接入线 |
+| `0.1-vanilla` | J-01 至 J-04、J-06、J-08、J-13、J-15 至 J-16 | 原生 JS / jQuery 接入线 |
+| `0.1-vue2` | V2-01 至 V2-04、V2-06 至 V2-07、V2-09 至 V2-10 | Vue 2.7 适配器子集 |
 | `0.1-ops` | OPS-01 至 OPS-05 | 跨框架的入口、网关、生产、测试 |
 | `0.1-surface` | S-01 至 S-05、S-07 | 外部 Agent 的最小真实闭环 |
 | `0.1-spec` | SPEC-01 至 SPEC-05 | 公开最小协议，标记 Draft |
 | `0.1-recipes` | RCP-01 至 RCP-03 | 最常见业务任务 |
 | `0.1-reference` | REF-01/02/04/07/08/09/11/15 | 能查、能排障 |
 | `0.1-troubleshooting` | TS-01/02/03/05/06 | 首次接入最常见失败 |
-| `0.1-evidence` | EV-01、EV-04 | 说明已证明与未证明什么 |
 
 React / Vanilla 的公开页面随对应适配器验证完成度开放；Vue 2.7 已可用，但其文档只描述 `packages/vue2` 实际支持的子集。
 
-## 22. 旧站点迁移
+## 22. 旧路由与重定向
 
-当前 `website/` 是中文优先的 `/guide/` + `/reference/` 结构，约有 39 个 guide 源文件与 24 个 reference 源文件。新 IA 不允许长期与旧 IA 并存。
+当前站点已经采用双语新 IA。旧 `/guide/`、`/cookbook/`、`/design/` 与历史 `/evidence/` 路由按映射重定向；重定向规则维护在 `website/.vitepress/plugins/legacy-redirects.mts`。不要在旧路由下新增正文，也不要保留长期并行的旧教程。
 
 迁移规则：
 
@@ -667,7 +669,7 @@ React / Vanilla 的公开页面随对应适配器验证完成度开放；Vue 2.7
 6. `/design/*` 进入 `/about/architecture` 或 `/concepts/*`；
 7. `/examples/*` 保留为 Examples 产品面；
 8. 旧 `/reference/*` 按 API 组迁移，不保留巨型手写页；
-9. 迁移完成前不得宣称新 IA 已上线。
+9. 新增重定向时同时检查英文、中文和尾斜杠变体，避免旧链接落到 404。
 
 关键映射示例：
 
@@ -733,11 +735,11 @@ React / Vanilla 的公开页面随对应适配器验证完成度开放；Vue 2.7
 
 | # | 决策 |
 | --- | --- |
-| 1 | 公开 IA 与内容台账分层；176 个内部单元不进入同一个侧边栏 |
+| 1 | 公开 IA 与内容台账分层；180 个内部单元不进入同一个侧边栏 |
 | 2 | 首发先 Start / Demo / Quick Start，Mission 放在 About |
 | 3 | 产品身份固定为 agent capability layer；`framework` 只指宿主框架 |
-| 4 | 公共导航固定为 Docs / Examples / Surface / Spec / Reference / Evidence / About |
-| 5 | Evidence 是一级产品面，阅读顺序在 Spec 之前 |
+| 4 | 公共导航固定为 Docs / Examples / Surface / Spec / Reference / About |
+| 5 | 评测与限制材料留在相关页面或内部台账，不单列 Evidence 一级入口 |
 | 6 | Spec 与教程同站但独立版本化；0.1 只作为 Draft |
 | 7 | 框架特有内容分线；跨框架运维进入 OPS，避免四份重复 |
 | 8 | Recipes 共享任务定义，每个框架拥有独立实现 URL，不用大 Tab 混排 |
@@ -753,7 +755,7 @@ React / Vanilla 的公开页面随对应适配器验证完成度开放；Vue 2.7
 
 - 新增、删除、重命名或移动页面，先改本文件，再改正文与站点；
 - 章节 ID 一旦公开，只能弃用不能悄悄复用；
-- 每次改公共 IA，必须同步导航、搜索、重定向与 `docs/tutorial/README.md`；
+- 每次改公共 IA，必须同步 `website/` 的导航、搜索、重定向与页面契约；
 - 每次改 API 名、默认值或错误码，必须在同一改动里更新 Reference 与 `since`；
 - 每次更新 Spec 或 Evidence，必须记录日期、版本、commit 与适用范围；
 - 每次发布 Case 或 Example，必须更新示例索引，不把内部案例当作公开教程；
@@ -764,6 +766,7 @@ React / Vanilla 的公开页面随对应适配器验证完成度开放；Vue 2.7
 | 版本 | 日期 | 变化 |
 | --- | --- | --- |
 | v0.1 | 2026-10-24 | 建立唯一目录契约；收录 M / C / V3 / R / J / V2 / S / SPEC / RCP / REF / TS 共 136 个章节位；标注首批 drafted 章节与首发切片 |
+| v1.0 | 2026-10-24 | 定型双层文档架构；新增公共 IA、158 个内容单元、OPS / EV / SITE；固定 7 个一级入口；增加成熟度与 `since`；拆分多职责标题；引入 Evidence、迁移与文档门禁；解决 v0.1 的 10 个待定决策 |
 | v1.1 | 2026-10-25 | 将 Vue 3 主线细化为 24 章连续路径；拆开记录与长列表、区域与指引入口、确认与流程；把派生、钩子、投影、连续性等能力移出主线；更新内容台账与首发切片 |
 | v1.2 | 2026-10-25 | 删除独立的 Vue 3 学习线概览；学习线直接从安装、模型配置与首次渲染开始；章节位由 164 调整为 163，首发切片改为 V3-02 至 V3-12 |
 | v1.3 | 2026-10-27 | 删除独立的 React 学习线概览；React 线从安装、Provider 与首次挂载开始；章节位由 163 调整为 162，首发切片改为 R-02 至 R-07、R-10、R-17 |
@@ -777,5 +780,6 @@ React / Vanilla 的公开页面随对应适配器验证完成度开放；Vue 2.7
 | v1.11 | 2026-10-27 | R-13 助手入口、布局与任务入口进入 0.1 草稿，前置修正为 R-12；React 首发切片收缩为 R-01 至 R-13、R-22 |
 | v1.12 | 2026-10-28 | R-14 页面反馈、目标高亮与人工指引进入 0.1 草稿；前置保持 R-04，React 首发切片扩展为 R-01 至 R-14、R-22 |
 | v1.13 | 2026-11-04 | 增加 Guided Tasks 主线：共享概念、四框架接入章与任务 API 参考；内容台账由 170 调整为 176 |
-| v1.0 | 2026-10-24 | 定型双层文档架构；新增公共 IA、158 个内容单元、OPS / EV / SITE；固定 7 个一级入口；增加成熟度与 `since`；拆分多职责标题；引入 Evidence、迁移与文档门禁；解决 v0.1 的 10 个待定决策 |
+| v1.14 | 2026-11-21 | 增加用户记忆与自定义 Skill 的四框架教材及在线案例；内容台账由 176 调整为 180 |
+| v1.15 | 2026-11-22 | 公共导航移除 Evidence 一级入口；评测与失败证据保留在内部台账，公开安全边界归入 Security；对齐当前站点重定向 |
 

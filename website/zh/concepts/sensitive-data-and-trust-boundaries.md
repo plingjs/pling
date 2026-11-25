@@ -1,7 +1,7 @@
 ---
 id: C-06
 title: "敏感数据与信任边界"
-status: reviewed
+status: draft
 release: 0.1
 prereq: "C-03 / M-03"
 locale: zh

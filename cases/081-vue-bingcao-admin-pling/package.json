@@ -1,0 +1,28 @@
+{
+  "name": "@plingjs/case-081-vue-bingcao-admin-pling",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "冰草瑜伽商家后台 Pling 接入评测：与普通业务基线对照模拟课程、排课、老师、学员和会员卡业务",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "vite --config ./vite.config.ts --host 127.0.0.1 --port 5261 --strictPort",
+    "build": "vue-tsc --noEmit && vite build --config ./vite.config.ts demo",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "@plingjs/core": "workspace:*",
+    "@plingjs/vue": "workspace:*",
+    "vue": "^3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5",
+    "@vue/test-utils": "^2",
+    "jsdom": "^25",
+    "typescript": "^5",
+    "vite": "^6",
+    "vitest": "^2",
+    "vue-tsc": "^3.3.13"
+  }
+}

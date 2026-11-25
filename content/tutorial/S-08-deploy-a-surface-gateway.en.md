@@ -11,7 +11,7 @@ status: drafted
 
 A Surface gateway sits between an external agent and an open page. It carries protocol envelopes, binds a page to a user and tenant, issues a delegated agent session, and forwards requests. It does not become a second copy of the page's business state.
 
-The repository's authenticated Todo example is a reference topology, not a hosted service. In particular, `surface.plingjs.dev` is a demo endpoint, not a shared customer proxy. A production enterprise should run the same boundary at its own origin and connect it to its own identity and data systems.
+The repository's authenticated Todo example is a reference topology, not a hosted service. In particular, `surface.plingjs.com` is a demo endpoint, not a shared customer proxy. A production enterprise should run the same boundary at its own origin and connect it to its own identity and data systems.
 
 ## A workable topology
 
@@ -66,7 +66,7 @@ Never send the application's admin token to the browser, the page token to the a
 
 ## Pairing
 
-External access starts only after the user enables it. The BFF authenticates the request, creates a short-lived page session, and returns only the page token. The page opens a socket and waits for an acknowledgement. Only then can it create a one-time pairing code. The code expires quickly, is consumed once, and is exchanged server-side for an agent session whose scope is a subset of the page allowlist.
+External access starts only after the user enables it. The BFF authenticates the request, creates a page session with a defined expiry, and returns only the page token. The page opens a socket and waits for an acknowledgement. Only then can it create a one-time pairing code. The code expires quickly, is consumed once, and is exchanged server-side for an Agent session whose scope is a subset of the page allowlist. The reference gateway defaults page and Agent sessions to 24 hours and pairing codes to 2 minutes; configure these limits for the task and threat model rather than treating the defaults as a production recommendation.
 
 Pairing is not consent to every capability forever. It creates a bounded session. The page, BFF, or gateway must be able to revoke that session, and each request must re-check its state.
 

@@ -48,13 +48,15 @@ An empty key in the client is intentional, not an unfinished configuration. Putt
 The gateway receives a normal `Request` and returns a normal `Response`. This keeps it usable from Node, Bun, Deno, or a serverless adapter without introducing a second agent loop.
 
 ```ts
+const gatewayModel = process.env.PLING_GATEWAY_MODEL ?? 'server-model';
+
 const gateway = createPlingGateway({
   upstream: {
     baseUrl: process.env.PLING_UPSTREAM_BASE_URL!,
     apiKey: process.env.PLING_UPSTREAM_API_KEY!,
   },
-  model: process.env.PLING_GATEWAY_MODEL,
-  allowedModels: ['server-model'],
+  model: gatewayModel,
+  allowedModels: [gatewayModel],
   authorize: auth.authorize,
   allowAnonymous: false,
   onAudit(event) {
@@ -66,6 +68,8 @@ const gateway = createPlingGateway({
 `authorize` runs before the request body is sent upstream. Returning `false` or `{ ok: false }` rejects the request. If neither `authorize` nor `allowAnonymous: true` is present, the gateway refuses requests. Forgetting to configure authentication therefore fails closed rather than opening the endpoint to everyone.
 
 For a browser application, an HttpOnly session cookie is usually a better fit than a token stored in `localStorage`. The example also requires `SameSite=Lax` and, on HTTPS origins, `Secure`. The gateway validates the cookie on every model request; signing out revokes the session server-side.
+
+This login exists only for the demo: it uses one demo password and an in-memory session map, so restarting the process revokes every session. A real application should integrate its own identity and authorization system, and define session expiry, revocation, concurrency, and CSRF behavior. Do not treat this sample authentication as a production identity service.
 
 ## Make the server, not the page, choose the model
 

@@ -1,7 +1,7 @@
 ---
 id: M-01
 title: "Why a capability layer"
-status: reviewed
+status: draft
 release: 0.1
 prereq: ""
 locale: en

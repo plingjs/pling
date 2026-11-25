@@ -15,24 +15,24 @@ An upgrade starts by separating those two version lines and then deciding what h
 
 ## Current release line
 
-All public packages are at `0.1.0-alpha.3`. This is an alpha line: APIs may change, and security fixes are provided only for the latest published alpha. A package being published or a demo running does not mean it is production-ready.
+All public packages are at `0.1.0-alpha.11`. This is an alpha line: APIs may change, and security fixes are provided only for the latest published alpha. A package being published or a demo running does not mean it is production-ready.
 
 | Package | Responsibility | Current line |
 | --- | --- | --- |
-| `@plingjs/core` | Registry, execution, policy, and result primitives | `0.1.0-alpha.3` |
-| `@plingjs/dom` | DOM targeting, projection, scrolling, and browser primitives | `0.1.0-alpha.3` |
-| `@plingjs/agent` | Loop, context, tools, and continuity contracts | `0.1.0-alpha.3` |
-| `@plingjs/surface` | Agent Surface projection and `describe` / `invoke` | `0.1.0-alpha.3` |
-| `@plingjs/surface-browser` | Page-side Surface sessions, WebSocket transport, bridge, and reconnect lifecycle | `0.1.0-alpha.3` |
-| `@plingjs/surface-gateway` | Node transport and control plane for page sessions, pairing, MCP, scope, revocation, and audit | `0.1.0-alpha.3` |
-| `@plingjs/delegation` | Optional delegation credential lifecycle | `0.1.0-alpha.3` |
-| `@plingjs/continuity-http` | Optional remote continuity over HTTP | `0.1.0-alpha.3` |
-| `@plingjs/server` | OpenAI-compatible model gateway | `0.1.0-alpha.3` |
-| `@plingjs/ui` | Shared interface components and styles for adapters | `0.1.0-alpha.3` |
-| `@plingjs/vue` | Vue 3 adapter | `0.1.0-alpha.3` |
-| `@plingjs/react` | React adapter | `0.1.0-alpha.3` |
-| `@plingjs/vanilla` | Framework-free DOM adapter | `0.1.0-alpha.3` |
-| `@plingjs/vue2` | Vue 2.7 adapter | `0.1.0-alpha.3` |
+| `@plingjs/core` | Registry, execution, policy, and result primitives | `0.1.0-alpha.11` |
+| `@plingjs/dom` | DOM targeting, projection, scrolling, and browser primitives | `0.1.0-alpha.11` |
+| `@plingjs/agent` | Loop, context, tools, and continuity contracts | `0.1.0-alpha.11` |
+| `@plingjs/surface` | Agent Surface projection and `describe` / `invoke` | `0.1.0-alpha.11` |
+| `@plingjs/surface-browser` | Page-side Surface sessions, WebSocket transport, bridge, and reconnect lifecycle | `0.1.0-alpha.11` |
+| `@plingjs/surface-gateway` | Node transport and control plane for page sessions, pairing, MCP, scope, revocation, and audit | `0.1.0-alpha.11` |
+| `@plingjs/delegation` | Optional delegation credential lifecycle | `0.1.0-alpha.11` |
+| `@plingjs/continuity-http` | Optional remote continuity over HTTP | `0.1.0-alpha.11` |
+| `@plingjs/server` | OpenAI-compatible model gateway | `0.1.0-alpha.11` |
+| `@plingjs/ui` | Shared interface components and styles for adapters | `0.1.0-alpha.11` |
+| `@plingjs/vue` | Vue 3 adapter | `0.1.0-alpha.11` |
+| `@plingjs/react` | React adapter | `0.1.0-alpha.11` |
+| `@plingjs/vanilla` | Framework-free DOM adapter | `0.1.0-alpha.11` |
+| `@plingjs/vue2` | Vue 2.7 adapter | `0.1.0-alpha.11` |
 
 The protocol documented here is `pling.surface/0.1`, still a public draft. Version 0.1 defines only `describe` and `invoke`. It does not promise `attach`, `observe`, `handoff`, `detach`, or a mandatory transport.
 
@@ -76,11 +76,21 @@ For a gradual release, run the new build under the old capability scope with rea
 - Cross-origin iframe runtimes do not share in-memory objects; they require an explicit transport.
 - The reference delegation and continuity packages do not provide a production database, Redis, SSO, or complete audit archive.
 - In-memory adapters under `*/testing` are for tests and local reference only.
-- `surface.plingjs.dev` is an official demonstration endpoint, not a multi-tenant customer gateway.
+- `surface.plingjs.com` is an official demonstration endpoint, not a multi-tenant customer gateway.
 - There is currently no public third-party Surface conformance suite or certification mark.
 
 ## Release records
 
 Every release note should state package versions, protocol version, commit or artefact identifier, test commands, migration impact, and known limits. Benchmark or evaluation claims must point to a frozen task set and recorded model; they do not generalize to every site or provider.
+
+### 0.1.0-alpha.11 · 2026-11-22
+
+- All 14 public packages move to `0.1.0-alpha.11`. The Surface protocol remains `pling.surface/0.1`.
+- Source tag: [`v0.1.0-alpha.11`](https://github.com/plingjs/pling/tree/v0.1.0-alpha.11). The npm release includes [`@plingjs/core@0.1.0-alpha.11`](https://www.npmjs.com/package/@plingjs/core/v/0.1.0-alpha.11); all adapters and shared packages use the same version. Both `latest` and `next` point to this release.
+- Adds browser-local memory and custom Skills. Memory is off by default and captures only explicit “remember” requests. Settings autosave, and a clear can be undone briefly.
+- All four adapters add Personal settings and configurable greetings, quick suggestions, and the Activity tab. Existing integrations keep their behavior when these options are omitted.
+- Migration impact: new APIs are optional. Existing integrations need no changes. Set a user-specific `preferencesStorageKey` before enabling memory in a shared-account application.
+- Verification: package, case, and archive regressions, `pnpm build`, `pnpm pack:check`, and the website build passed. The aggregate examples typecheck still has React/Vue JSX type conflicts; individual packages and cases pass.
+- Known limits: memory and Skills stay in the current browser and do not sync across browsers or devices. Alpha APIs may change.
 
 See the [Documentation map](/roadmap) and [Upgrade Pling safely](/operations/upgrade-pling-safely) for the rest of the site and the operational procedure.

@@ -1,7 +1,7 @@
 ---
 id: C-03
 title: "What the agent can see"
-status: reviewed
+status: draft
 release: 0.1
 prereq: "C-02"
 locale: en

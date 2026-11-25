@@ -1,7 +1,7 @@
 ---
 id: C-04
 title: "执行生命周期"
-status: reviewed
+status: draft
 release: 0.1
 prereq: "C-02"
 locale: zh

@@ -73,7 +73,7 @@ The first argument is a stable key. `task_view` enters the protocol and does not
 
 The second argument is a read function. The runtime calls it for every snapshot, so filters, applied searches, additions, deletions, and completion changes appear in the next read. When React re-renders, the latest closure observes current state; the whole group does not need to be registered again.
 
-An ordinary object would be evaluated once at registration and remain at its initial value. Live data needs a read function, not a pre-built snapshot object.
+A value object is read as supplied; Pling does not derive new values from it. When it is built from React values during render, a re-render gives the hook a fresh object. But an external store can change without causing that component to re-render, leaving a pre-built object stale. Use a read function for values that should be pulled from a store at snapshot time, or subscribe to the relevant store fields in the component.
 
 `description` enters the model context. Write it for someone who cannot see the screen and explain what the values mean. “Todo state” carries very little information. The example states that this is the active filter, applied search, match count, and open and completed totals.
 

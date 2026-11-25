@@ -151,7 +151,10 @@ describe("060 · 混合框架页面", () => {
     try {
       await act(async () => {
         const field = dockInput(mixed.host);
-        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+        const prototype = field instanceof HTMLTextAreaElement
+          ? HTMLTextAreaElement.prototype
+          : HTMLInputElement.prototype;
+        const setter = Object.getOwnPropertyDescriptor(prototype, "value")!.set!;
         setter.call(field, "新增待办、批准报销，再发一条通知");
         field.dispatchEvent(new Event("input", { bubbles: true }));
         dockForm(mixed.host).dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));

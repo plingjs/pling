@@ -94,6 +94,8 @@ VITE_AGENT_API_KEY=replace-with-a-development-key
 VITE_AGENT_PROXY_TARGET=https://api.example.com
 ```
 
+This Vite proxy only avoids a cross-origin browser request; it forwards the request and does not protect or inject the provider key. If authentication is required, the browser still sends the development key. Use a disposable key here. For production, use a server gateway that holds the provider credential.
+
 ## Run the example
 
 The source is in `examples/tutorials/j-02-script-setup/`. From a repository checkout:

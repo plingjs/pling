@@ -1,7 +1,7 @@
 ---
 id: C-02
 title: "The page capability model"
-status: reviewed
+status: draft
 release: 0.1
 prereq: "C-01"
 locale: en

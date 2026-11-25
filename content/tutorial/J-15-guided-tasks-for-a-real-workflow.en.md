@@ -25,9 +25,15 @@ An unknown teacher makes the assistant stop and ask. The cover must be uploaded 
 
 ## A task is a goal, constraints, and working memory
 
-`TaskDefinition` describes **what must be true**, not what to ask next. The course field list serves both the model and the page's gap calculation:
+`TaskDefinition` describes **what must be true**, not what to ask next. The course field list serves both the model and the page's gap calculation. `lookup` supplies candidate search and `searchAction` names the action; the field does not register the action. The shared runtime calls `registerTaskLookupActions`:
 
 ```ts
+const cardChoices = [
+  { value: "Monthly card", label: "Monthly card" },
+  { value: "10-class personal training", label: "10-class personal training" },
+  { value: "Single-class trial", label: "Single-class trial" },
+];
+
 const courseTask: TaskDefinition = {
   id: "course.create",
   title: "Create a course",
@@ -45,22 +51,40 @@ const courseTask: TaskDefinition = {
       label: "Teacher",
       type: "lookup",
       searchAction: "search_teachers",
-      validate: (value) => teachers.some((teacher) => teacher.id === value) ? null : "Choose a teacher from the search results.",
+      lookup: (query) => service.teachers
+        .filter((teacher) => teacher.name.toLowerCase().includes(query.trim().toLowerCase()))
+        .map((teacher) => ({ value: teacher.id, label: teacher.name, description: teacher.subject })),
+      validate: (value) => service.teachers.some((teacher) => teacher.id === value) ? null : "Choose a teacher from the search results.",
     },
     { name: "cards", label: "Eligible cards", type: "select", values: cardChoices },
     { name: "cover", label: "Course cover", type: "boolean", agentWritable: false },
     { name: "difficulty", label: "Difficulty", type: "number", optional: true, min: 1, max: 5 },
+    { name: "price", label: "Price", type: "text", optional: true, pattern: "^\\d+(?:\\.\\d+)?$" },
+    { name: "deduct", label: "Class deduction", type: "text", optional: true, pattern: "^[1-9]\\d*$" },
+    { name: "intro", label: "Course introduction", type: "textarea", optional: true, maxLength: 200 },
+    { name: "note", label: "Booking notes", type: "textarea", optional: true, maxLength: 200 },
   ],
   steps: [
     {
       id: "course.save",
       label: "Write to the catalogue and read it back",
       action: "create_course",
-      args: (values) => values,
+      args: (values) => ({
+        name: values.name,
+        teacherId: values.teacherId,
+        cards: values.cards,
+        difficulty: values.difficulty ?? 3,
+        price: values.price || "200",
+        deduct: values.deduct || "1",
+        intro: values.intro,
+        note: values.note,
+      }),
     },
   ],
 };
 ```
+
+The page still owns the cover upload, which the model cannot write. The save action receives business fields only. The example defaults empty difficulty, price, and class deduction to `3`, `200`, and `1`; replace these with your own business defaults.
 
 Fields support `min` / `max`, `minLength` / `maxLength`, `pattern`, closed `values` sets, and a business `validate(value, values)` callback. These checks run before a value enters the task snapshot; the model can retry or rephrase, but it cannot bypass page validation.
 

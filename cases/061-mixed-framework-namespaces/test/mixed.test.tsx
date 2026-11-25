@@ -84,7 +84,10 @@ describe("061 · 动作 id 命名空间", () => {
     try {
       await act(async () => {
         const field = dockInput(mixed.host);
-        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+        const prototype = field instanceof HTMLTextAreaElement
+          ? HTMLTextAreaElement.prototype
+          : HTMLInputElement.prototype;
+        const setter = Object.getOwnPropertyDescriptor(prototype, "value")!.set!;
         setter.call(field, "三个岛各提交一条");
         field.dispatchEvent(new Event("input", { bubbles: true }));
         dockForm(mixed.host).dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));

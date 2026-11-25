@@ -77,9 +77,28 @@ The component tree gains one task slot:
 
 ## A task is not a script
 
-The course task declares a goal, constraints, success criteria, and a field list:
+The course task declares a goal, constraints, success criteria, and a field list. `lookup` supplies the candidate search function, while `searchAction` names the model-callable action. The field does not register that action by itself; the shared runtime calls `registerTaskLookupActions`. The task step must also map form values to action arguments instead of forwarding the entire task state:
 
 ```ts
+const cardChoices = [
+  { value: "Monthly card", label: "Monthly card" },
+  { value: "10-class personal training", label: "10-class personal training" },
+  { value: "Single-class trial", label: "Single-class trial" },
+];
+
+const teacherField: TaskField = {
+  name: "teacherId",
+  label: "Teacher",
+  type: "lookup",
+  searchAction: "search_teachers",
+  lookup: (query) => service.teachers
+    .filter((teacher) => teacher.name.toLowerCase().includes(query.trim().toLowerCase()))
+    .map((teacher) => ({ value: teacher.id, label: teacher.name, description: teacher.subject })),
+  validate: (value) => service.teachers.some((teacher) => teacher.id === value)
+    ? null
+    : "Choose a teacher from the search results.",
+};
+
 const courseTask: TaskDefinition = {
   id: "course.create",
   title: "Create a course",
@@ -91,15 +110,36 @@ const courseTask: TaskDefinition = {
   successCriteria: ["The new course appears first in the catalogue", "The catalogue is read back after the write"],
   fields: [
     { name: "name", label: "Course name", minLength: 1, maxLength: 40 },
-    { name: "teacherId", label: "Teacher", type: "lookup", searchAction: "search_teachers" },
+    teacherField,
     { name: "cards", label: "Eligible cards", type: "select", values: cardChoices },
     { name: "cover", label: "Course cover", type: "boolean", agentWritable: false },
+    { name: "difficulty", label: "Difficulty", type: "number", optional: true, min: 1, max: 5 },
+    { name: "price", label: "Price", optional: true, pattern: "^\\d+(?:\\.\\d+)?$" },
+    { name: "deduct", label: "Class deduction", optional: true, pattern: "^[1-9]\\d*$" },
+    { name: "intro", label: "Course introduction", type: "textarea", optional: true, maxLength: 200 },
+    { name: "note", label: "Booking notes", type: "textarea", optional: true, maxLength: 200 },
   ],
-  steps: [{ id: "course.save", label: "Write to the catalogue", action: "create_course", args: (values) => values }],
+  steps: [{
+    id: "course.save",
+    label: "Write to the catalogue",
+    action: "create_course",
+    args: (values) => ({
+      name: values.name,
+      teacherId: values.teacherId,
+      cards: values.cards,
+      difficulty: values.difficulty ?? 3,
+      price: values.price || "200",
+      deduct: values.deduct || "1",
+      intro: values.intro,
+      note: values.note,
+    }),
+  }],
 };
 ```
 
-The model may answer questions, accept corrections, pause, or open a review when the information is sufficient. It cannot turn “the course name is still missing” into a whole sentence inside the name field, and it cannot bypass the permission and read-back checks around `create_course`.
+The page's upload control supplies the cover state; the assistant cannot write it. The save action receives business fields only. The example defaults difficulty, price, and class deduction to `3`, `200`, and `1`; use your own business defaults in production.
+
+The model may answer questions, accept corrections, pause, or open a review when the information is sufficient. The runtime instructs it to write only values the person supplied or delegated, never a whole sentence as a field value; that is a model instruction, not semantic validation. Code validates types, lengths, ranges, and `validate` callbacks, while important business rules must also be checked by the action and server. The model cannot bypass the permission and read-back path around `create_course`.
 
 ## The page keeps the final move
 

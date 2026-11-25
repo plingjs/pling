@@ -143,6 +143,7 @@ function OrderRow({
     desc: copy.openDesc(order.id),
     action: "click",
     kind: "read",
+    modelVisible: false,
     run: () => onOpen(order.id),
   });
 
@@ -219,6 +220,7 @@ export function OrderFlowPanel({ locale }: { locale: DemoLocale }) {
     desc: copy.filterAllDesc,
     action: "click",
     kind: "read",
+    modelVisible: false,
     run: () => setFilter("all"),
   });
   const openFilterRef = usePlingTool<HTMLButtonElement>({
@@ -340,6 +342,7 @@ function NoteEditor({
     id: "note_input",
     action: "fill",
     desc: copy.noteDesc,
+    modelVisible: false,
   });
   const closeRef = usePlingTool<HTMLButtonElement>({
     id: "close_note_editor",
@@ -353,6 +356,7 @@ function NoteEditor({
     action: "click",
     desc: copy.saveDesc,
     kind: "write",
+    modelVisible: false,
     available: () => locked ? (copy === COPY.zh ? "保存已被锁定；先解锁再继续。" : "Saving is locked. Unlock it before continuing.") : true,
     run: onSave,
     expect: {

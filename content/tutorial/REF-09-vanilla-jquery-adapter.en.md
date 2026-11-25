@@ -47,7 +47,7 @@ const dock = pling.dock({
 | `state(key, source, options?)` | unbind | Register a read-only view |
 | `declareFeedback(element, value)` | unbind | Declare page feedback |
 | `declareTask(element, value)` | unbind | Declare a human-facing task entrance without registering an action |
-| `guideTarget(element, id)` | unbind | Mark a target for a human handoff |
+| `guideTarget(element, id, metadata?)` | unbind | Add a non-executable element to the assistant's locate list |
 | `setActiveScopes(ids)` | - | Manual activation when the observer cannot infer the layout |
 | `dock(options?)` | `VanillaDock` | Mount the shared assistant |
 | `surfaceGateway(options)` | `VanillaSurfaceGateway` | Expose allowed capabilities to external Agents |
@@ -165,20 +165,22 @@ pling.declareTask(document.querySelector("#ask-assistant")!, {
 });
 ```
 
-`declareTask()` only sends a prompt to the mounted assistant, so it never appears in the action list. `guideTarget()` only marks the place a user should look during a handoff; it also does not create an action.
+`declareTask()` only sends a prompt to the mounted assistant, so it never appears in the action list. `guideTarget()` adds a non-executable target to the locate-only list. The assistant can reveal and highlight it with `pling_locate`, but cannot activate it through this declaration.
 
 ## Assistant, model settings, and debugging
 
 ```ts
 const dock = pling.dock({
   layout: "dock",
-  quick: ["Summarize the current order"],
+  greeting: "Hi, I can help check the current order.",
+  showActivity: false,
+  quick: [{ label: "Check order", prompt: "Check whether this order is missing required information", description: "Checks only the order on this page" }],
   debug: { maxCalls: 8 },
   modelSettings: { mode: "readonly" },
 });
 ```
 
-`layout` can be `dock`, `sidebar`, or `inline`; `side` and `launcherPlacement` control the sidebar position. `debug` opens the read-only inspector in Activity and shows the page projection, actual request messages, tools, responses, and the latest call trace. `modelSettings: "readonly"` shows the application-managed endpoint; `{ mode: "byok", persist: "session" }` lets a trusted page use its own model key. `persist` supports only `memory` and `session`, not `localStorage`.
+`layout` can be `dock`, `sidebar`, or `inline`; `side` and `launcherPlacement` control the sidebar position. `greeting` controls the empty-conversation welcome text; `emptyHint` is a deprecated compatibility alias. `showActivity: false` hides Activity but leaves event callbacks active. `quick` accepts strings or `{ label, prompt, description }` items. The empty state shows the first three; long text wraps and the full list remains in the page-actions menu. `debug` opens the read-only inspector in Activity and shows the page projection, actual request messages, tools, responses, and the latest call trace. Leave Activity visible when users need the inspector. `modelSettings: "readonly"` shows the application-managed endpoint; `{ mode: "byok", persist: "session" }` lets a trusted page use its own model key. `persist` supports only `memory` and `session`, not `localStorage`.
 
 When `continuity.scope` is `browser` or `remote`, the dock also shows a Tasks tab. A person can follow another tab or device read-only, take the task over, or fork it into an independent task. A page whose continuity is local to one tab keeps the tab hidden.
 
@@ -255,7 +257,7 @@ Attach Pling after the element exists. If a plugin replaces the DOM node afterwa
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/vanilla` `0.1.0-alpha.8` |
+| Applies to | `@plingjs/vanilla` `0.1.0-alpha.11` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for builds |
 | Peer dependencies | None; jQuery is optional |

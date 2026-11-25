@@ -134,8 +134,10 @@ export async function mountMixed(options: { llm?: Llm; dock?: boolean } = {}): P
   };
 }
 
-export function dockInput(host: HTMLElement): HTMLInputElement {
-  const field = host.querySelector<HTMLInputElement>(".pling-chat form input, form input");
+export function dockInput(host: HTMLElement): HTMLInputElement | HTMLTextAreaElement {
+  const field = host.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+    ".pling-chat form textarea, .pling-chat form input, form textarea, form input",
+  );
   if (!field) throw new Error("找不到 dock 输入框");
   return field;
 }

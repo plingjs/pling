@@ -62,7 +62,7 @@ Peer range: Vue 3. The adapter does not depend on Vue Router or Pinia. Router su
 | `v-record` | `data` or a full record object | Declare a row |
 | `v-task` | `string` or `{ prompt, surface?, disabled? }` | Human task entrance; never an agent action |
 | `v-feedback` | String, array, or feedback object | Page feedback visible to the model |
-| `v-guide-target` | `{ id, label?, description? }` | Highlight a non-action target during handoff |
+| `v-guide-target` | `{ id, label?, description? }` | Add a non-executable target to the assistant's locate list |
 
 ```vue
 <template>
@@ -97,13 +97,18 @@ Peer range: Vue 3. The adapter does not depend on Vue Router or Pinia. Router su
 | `<AgentChat>` | Render the conversation without owning placement |
 | `<AgentPanel>` | Development-only snapshot view; not a production assistant |
 
-`<AgentDock>` supports `layout="dock" | "sidebar"`, `side`, `launcherPlacement`, `launcherLabel`, `quick`, `config`, `debug`, and `modelSettings`.
+`<AgentDock>` supports `layout="dock" | "sidebar"`, `side`, `launcherPlacement`, `launcherLabel`, `quick`, `greeting`, `showActivity`, `config`, `debug`, and `modelSettings`. `greeting` controls the empty-conversation welcome text; `emptyHint` remains as a deprecated alias. Set `showActivity="false"` to hide the Activity tab. Session events and audit callbacks continue to run.
+
+`quick` accepts strings or `{ label, prompt, description }` items. An empty conversation shows at most three suggestion cards; long text wraps, and descriptions are clamped to two lines. The complete list remains available from the page-actions menu. Give users a short label and keep the full request in `prompt`:
 
 ```vue
 <AgentDock
   layout="sidebar"
   side="right"
   launcher-placement="bottom"
+  greeting="Hi, I can help with the current order."
+  :show-activity="false"
+  :quick="[{ label: 'Check order status', prompt: 'Check the status of the current order', description: 'Reads only the order shown on this page' }]"
   :debug="{ maxCalls: 8 }"
   :model-settings="{ mode: 'byok', persist: 'session' }"
 />
@@ -198,7 +203,7 @@ Two rules do not move into the wrapper:
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/vue` `0.1.0-alpha.3` |
+| Applies to | `@plingjs/vue` `0.1.0-alpha.11` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Vue 3 in browsers with ES2022 modules; Node.js 20 or later for SSR and builds |
 | Peer dependencies | `vue ^3` |

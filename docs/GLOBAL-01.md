@@ -25,7 +25,7 @@ Pling 采用 **English-first**：
 | 默认 UI locale | `en-US` |
 | 中文 | 第一优先完整翻译，`/zh` |
 | npm scope / GitHub | `plingjs` / `plingjs` |
-| 官网 | `https://plingjs.dev` |
+| 官网 | `https://plingjs.com` |
 | 公开仓库边界 | 剥离 `docs/`、`archive/`、`opensource/` 与默认的 `cases/`；`cases/` 仅按需导出 |
 | 错误策略 | 见 `docs/ERRORS-01.md`：code 不翻译，message 可本地化 |
 | 公开工作目录 | `/Users/mac/Workspace/Projects/plingjs-public`（由 `scripts/export-public.mjs` 生成） |

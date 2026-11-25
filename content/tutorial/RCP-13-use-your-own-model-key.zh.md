@@ -15,7 +15,7 @@ status: drafted
 
 ## 可运行页面
 
-下面的页面使用内置 Activity 设置连接兼容模型。页面只显示端点、模型、持久策略与请求状态；密钥由运行时持有，不进入记录或页面状态。
+下面的页面使用内置“运行”页设置连接兼容模型。页面只显示端点、模型、持久策略与请求状态；密钥由运行时持有，不进入记录或页面状态。
 
 <DemoPlayground id="recipe-model-key" />
 
@@ -25,7 +25,7 @@ status: drafted
 pnpm dev:examples
 ```
 
-打开 `http://localhost:5191/demos/recipe-model-key/?lang=zh`，在助手 Activity 中填写自己的兼容端点、模型与密钥。源码在 `examples/demos/recipe-model-key/`；示例本身不包含供应商密钥。
+打开 `http://localhost:5191/demos/recipe-model-key/?lang=zh`，在助手的“运行”页填写自己的兼容端点、模型与密钥。源码在 `examples/demos/recipe-model-key/`；示例本身不包含供应商密钥。
 
 ## 先确定连接归属
 
@@ -239,7 +239,7 @@ function useConnection(config: AgentConfigOverrides) {
 pnpm dev:examples
 ```
 
-在 **Activity** 中打开模型设置。页面同时提供 `memory` 与 `session` 两种持久化选择，便于对照刷新后的行为。
+在“运行”页打开模型设置。页面同时提供 `memory` 与 `session` 两种持久化选择，便于对照刷新后的行为。
 
 逐项检查：
 

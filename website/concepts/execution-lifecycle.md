@@ -1,7 +1,7 @@
 ---
 id: C-04
 title: "Execution lifecycle"
-status: reviewed
+status: draft
 release: 0.1
 prereq: "C-02"
 locale: en

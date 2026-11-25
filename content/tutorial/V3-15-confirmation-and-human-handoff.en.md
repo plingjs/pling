@@ -33,7 +33,7 @@ Use `confirm` when the default is not quite right:
 ```ts
 const saveAction = {
   id: 'save_workspace_name',
-  desc: 'Save the shared workspace settings. This asks for confirmation once.',
+  desc: 'Save the shared workspace settings. Ask the user before execution.',
   kind: 'write',
   confirm: true,
   run: saveName,
@@ -53,11 +53,13 @@ The resolved values are:
 | Declaration | Approval | “Always allow” in this conversation |
 | --- | --- | --- |
 | `read` / `write` | `none` | Not applicable |
-| `write`, `confirm: true` | `ask` | Available |
+| `write`, `confirm: true` | `ask` | The user may choose “Always allow in this session” |
 | `danger` (including `confirm: true`) | `ask-always` | Never offered |
 | Any kind, `confirm: "always"` | `ask-always` | Never offered |
 
 `confirm: false` exists for exceptional cases, including a dangerous-looking action with an independent safety mechanism. Use it sparingly. It does not make the action safe; it only removes this gate.
+
+“Allow once” approves only the current call; the next call asks again. Only an explicit choice to always allow the action shape for the current runtime session suppresses repeat prompts. Dangerous actions never offer that choice.
 
 ## Confirmation belongs to the execution pipeline
 
@@ -77,7 +79,7 @@ The release action in this example declares a handoff:
 handoff: {
   reason: 'The user must confirm the verification code before publishing.',
   steps: [
-    { text: 'Enter 246810 in the verification-code field.', highlight: 'verification_code' },
+    { text: 'Enter the demo verification code shown on the page.', highlight: 'verification_code' },
     { text: 'Select “Publish changes” to complete the confirmation.', highlight: 'publish_changes' },
   ],
   expect: {
@@ -110,7 +112,7 @@ The two mechanisms are appropriate for different situations:
 | The agent may act, but a person should approve first | `confirm` |
 | The action is destructive and should always ask | `kind: 'danger'`, optionally `confirm: 'always'` |
 | Correct execution requires a person to enter information or use a device | `handoff` |
-| The page needs to show which field a person should operate | `v-guide-target` plus handoff steps |
+| The page needs to show which field a person should operate | `v-guide-target`; add handoff steps when the user must complete a multi-step task |
 
 If the agent must decide *what* to do, but a person must perform the final physical or legal step, use handoff. If the agent can perform everything and a person only needs to authorize it, use confirmation.
 
@@ -124,11 +126,12 @@ pnpm tutorial:dev v3-15
 
 Then:
 
-1. Ask the assistant to save the workspace settings. The first request asks for approval; after allowing it once, a later request in the same conversation can proceed.
-2. Ask it to reset the workspace. The runtime asks every time and does not offer “always allow”.
-3. Ask it to publish changes. The assistant does not click the form. It explains the handoff and highlights the verification field and publish button.
-4. Cancel a handoff. The assistant reports that the step did not complete.
-5. Enter `246810`, publish, and let the assistant continue. The verified result is returned only after the page state changes.
+1. Ask the assistant to save the workspace settings. It asks before execution.
+2. Choose “Allow once” and save again; the next call should still ask. Then choose “Always allow in this session” and save once more; the repeat prompt should be skipped for this action shape in this runtime session.
+3. Ask it to archive or reset the workspace. The runtime asks every time and does not offer “always allow”.
+4. Ask it to publish changes. The assistant does not click the form. It explains the handoff and highlights the verification field and publish button.
+5. Cancel a handoff. The assistant reports that the step did not complete.
+6. Enter the demo verification code shown on the page, publish, and let the assistant continue. The verified result is returned only after the page state changes.
 
 Run the deterministic checks with:
 

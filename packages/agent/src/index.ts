@@ -17,6 +17,7 @@ export * from "./activity";
 export * from "./task";
 export * from "./task-guide";
 export * from "./task-catalog";
+export * from "./preferences";
 export * from "./tokens";
 export * from "./trace";
 export * from "./hooks";

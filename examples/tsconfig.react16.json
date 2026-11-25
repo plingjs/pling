@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "react", "react-dom"]
+  },
+  "include": [
+    "demos/assistant-memory-skills-react16/src/**/*.ts",
+    "demos/assistant-memory-skills-react16/src/**/*.tsx",
+    "demos/course-workspace-react16/src/**/*.ts",
+    "demos/course-workspace-react16/src/**/*.tsx",
+    "demos/react16-legacy-todo/src/**/*.ts",
+    "demos/react16-legacy-todo/src/**/*.tsx"
+  ],
+  "exclude": ["node_modules"]
+}

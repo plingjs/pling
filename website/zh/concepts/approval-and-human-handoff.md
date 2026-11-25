@@ -1,7 +1,7 @@
 ---
 id: C-05
 title: "审批与人工接力"
-status: reviewed
+status: draft
 release: 0.1
 prereq: "C-04 / M-03"
 locale: zh

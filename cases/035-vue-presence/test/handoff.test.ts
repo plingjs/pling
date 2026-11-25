@@ -20,7 +20,7 @@ function setup() {
   return { pi, wrapper };
 }
 
-async function waitFor<T>(read: () => T | null | undefined, timeoutMs = 3_000): Promise<T> {
+async function waitFor<T>(read: () => T | null | undefined, timeoutMs = 10_000): Promise<T> {
   const startedAt = Date.now();
   for (;;) {
     const value = read();

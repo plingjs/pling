@@ -56,9 +56,9 @@ useAgentState(
 
 The first argument is the key used in page data. Keep it stable: `task_view` is a small protocol name, not a label that should change with the interface language. The values `all`, `active`, and `completed` are also stable codes. The visible buttons can read “All”, “Open”, and “Done”, or their Chinese equivalents, without changing what the model reads.
 
-The second argument is a function in this example, not a plain object. The runtime calls it whenever it builds a snapshot. Each call reads the current Vue values, so the result follows filter changes, applied searches, additions, removals, and completions.
+The second argument is a function in this example. The runtime calls it whenever it builds a snapshot, so each call reads the current Vue values and reflects filter changes, applied searches, additions, removals, and completions.
 
-Passing a plain object would register the object once. If that object contains `filter.value` from setup time, it will keep the old value even after the interface changes. Use a function or a ref when the value is live.
+`StateSource` also accepts a ref or an object. The runtime keeps the object reference and reads it when building each snapshot; a reactive object can therefore remain live. But an object literal such as `{ filter: filter.value }` captures the primitive value at the moment that object is created. It will not re-read `filter.value` later. Use a function for a derived multi-field view, or pass a ref when exposing one value.
 
 The description is optional, but it is part of the model's context. Write it for someone who cannot see the screen. “Todo state” says almost nothing; the description in the fixture names the filter, the applied search, the matching count, and the task totals.
 

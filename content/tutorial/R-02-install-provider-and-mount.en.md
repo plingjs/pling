@@ -120,7 +120,7 @@ VITE_AGENT_API_KEY=replace-with-a-development-key
 VITE_AGENT_PROXY_TARGET=https://api.example.com
 ```
 
-The example's Vite config forwards `/llm/*` to the target before the browser sends the request across origins.
+The example's Vite config forwards `/llm/*` to the target, so the browser no longer makes a cross-origin request. This proxy forwards the request as-is; it does not inject or hide `VITE_AGENT_API_KEY`. If the provider requires authentication, the browser still sends that development key and it can be inspected. Use a disposable key here. A production gateway must hold and inject the provider credential on the server.
 
 ## Run the example
 

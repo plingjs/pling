@@ -1,6 +1,7 @@
 import {
   createPolicy,
   createExecutor,
+  LOCATE_ACTION_ID,
   RESUME_FLOW_ACTION_ID,
   type ExecResult,
   type Llm,
@@ -37,6 +38,13 @@ export const DEFAULT_MAX_TURNS = 10;
 export const DEFAULT_LOOP_THRESHOLD = 3;
 export const DEFAULT_ERROR_BUDGET = 4;
 export const DEFAULT_MAX_NUDGES = 2;
+
+export interface AgentPersonalizationContext {
+  /** Current user request. It is used locally to select relevant preferences. */
+  userMessage: string;
+  /** Page title, route, active regions, action descriptions, and task titles only. */
+  pageText: string;
+}
 
 /** 没有页面时的空快照：循环的其余部分（协议、错误提示）不用为「无页面」写特例 */
 const EMPTY_SNAPSHOT: Snapshot = {
@@ -81,6 +89,8 @@ export interface LoopOptions {
   handoff?: HandoffGate;
   llm: Llm;
   systemPrompt?: string;
+  /** Dynamic user-controlled context, appended to the system message on every turn. */
+  personalization?: (context: AgentPersonalizationContext) => string;
   /**
    * 应用界面当前使用的语言。传回调时每轮重新读取，用户切换语言后下一条消息即生效。
    * 中文界面会在系统提示末尾追加「用中文回答」的明确约束。
@@ -116,6 +126,8 @@ export interface LoopOptions {
    * 本次 run 的第一个动作**不等**：点了按钮立刻有反应，否则会觉得「没点动」。
    */
   minActionIntervalMs?: number;
+  /** How long `pling_locate` keeps a target highlighted. 0 keeps it until the next action. */
+  locateDurationMs?: number;
   /** 睡眠实现（测试注入假实现，避免真的等） */
   sleep?: (ms: number) => Promise<void>;
   /** 返回 true 表示请求取消（在下一个安全点退出）。要打断**在飞**的请求用 `loop.abort()` */
@@ -197,6 +209,7 @@ export function createAgentLoop(options: LoopOptions): AgentLoop {
     handoff,
     llm,
     systemPrompt = registry ? DEFAULT_SYSTEM_PROMPT : DEFAULT_CHAT_SYSTEM_PROMPT,
+    personalization,
     responseLocale,
     context,
     maxTurns = DEFAULT_MAX_TURNS,
@@ -205,6 +218,7 @@ export function createAgentLoop(options: LoopOptions): AgentLoop {
     maxNudges = DEFAULT_MAX_NUDGES,
     settle = defaultSettle,
     minActionIntervalMs = 0,
+    locateDurationMs,
     sleep = defaultSleep,
     shouldStop,
     observe,
@@ -260,6 +274,7 @@ export function createAgentLoop(options: LoopOptions): AgentLoop {
           lastActionAt = now();
           await pace(controller?.signal ?? new AbortController().signal);
         },
+        ...(locateDurationMs === undefined ? {} : { locateDurationMs }),
         ...(evidence === undefined ? {} : { evidence }),
       })
     : null;
@@ -399,6 +414,60 @@ export function createAgentLoop(options: LoopOptions): AgentLoop {
       return { error: { code: "LOOP_DETECTED", message } };
     }
 
+    // Built-in locate: a read-only UI command, not a business action. It is
+    // handled before action resolution because it intentionally has no entry in
+    // `nameToId` (it is not declared by the page).
+    if (call.name === LOCATE_ACTION_ID) {
+      if (!executor) {
+        const result: ExecResult = {
+          error: {
+            code: "ACTION_NOT_FOUND",
+            message: "This session has no page capability (pure chat), so there is no target to locate. Answer in text instead.",
+          },
+        };
+        state.errors += 1;
+        emit({ type: "tool_result", id: LOCATE_ACTION_ID, tool: call.name, result });
+        return result;
+      }
+
+      const rawTarget = typeof args.targetId === "string" && args.targetId.trim()
+        ? args.targetId.trim()
+        : typeof args.actionId === "string" ? args.actionId.trim() : "";
+      const targetId = protocol.nameToId.get(rawTarget) ?? knownNames.get(rawTarget) ?? rawTarget;
+      if (!targetId) {
+        const result: ExecResult = {
+          error: {
+            code: "INVALID_PARAMS",
+            message: `Missing required parameter targetId. Copy an exact target id from the locate-only target list, or an action id from the current action list: ${listActionIds(current)}${current.guideTargets?.length ? `; locate-only targets: ${current.guideTargets.map((target) => target.id).join(" / ")}` : ""}`,
+          },
+        };
+        state.errors += 1;
+        emit({ type: "tool_result", id: LOCATE_ACTION_ID, tool: call.name, result });
+        return result;
+      }
+
+      const startedAt = now();
+      emit({ type: "tool_call", id: targetId, tool: call.name, args: { ...args, actionId: targetId } });
+      const pre = await hooks.firePreToolUse({ id: targetId, tool: call.name, args, turn });
+      if (pre.blocked) {
+        const reason = pre.reason ?? "Blocked by a hook";
+        emit({ type: "blocked", id: targetId, tool: call.name, reason });
+        telemetry.toolCall({ id: targetId, tool: call.name, status: "blocked", durationMs: now() - startedAt });
+        state.errors += 1;
+        return { error: { code: "HOOK_BLOCKED", message: `Action ${targetId} was blocked: ${reason}` } };
+      }
+
+      await pace(controller?.signal ?? new AbortController().signal);
+      let result = withActionableHint(await executor.locate(targetId), current);
+      lastActionAt = now();
+      result = await hooks.firePostToolUse({ id: targetId, tool: call.name, args, turn, result });
+      const ok = !("error" in result);
+      if (!ok) state.errors += 1;
+      telemetry.toolCall({ id: targetId, tool: call.name, status: ok ? "ok" : "error", durationMs: now() - startedAt });
+      emit({ type: "tool_result", id: targetId, tool: call.name, result });
+      return result;
+    }
+
     if (!id || !executor) {
       // 没传 registry（纯聊天）时不会有动作；真发生也走同一条「可行动」的错误路径。
       //
@@ -495,9 +564,19 @@ export function createAgentLoop(options: LoopOptions): AgentLoop {
         for (const [name, id] of protocol.nameToId) knownNames.set(name, id);
 
         // system 每轮重建：页面可能已经被上一步操作改变了
-        const pagePrompt = registry
+        const baseTurnPrompt = registry
           ? systemPrompt + renderPageContext(snapshot, context) + renderTaskContext(taskCatalog)
           : systemPrompt;
+        const pageText = [
+          snapshot.page?.title,
+          snapshot.page?.path,
+          snapshot.page?.name,
+          ...snapshot.scopes.filter((scope) => scope.active).flatMap((scope) => [scope.label, scope.description]),
+          ...snapshot.actions.flatMap((action) => [action.label, action.summary, action.description]),
+          ...(taskCatalog?.available().flatMap((task) => [task.definition.title, task.definition.description]) ?? []),
+        ].filter((part): part is string => Boolean(part?.trim())).join(" ");
+        const personalContext = personalization?.({ userMessage: input, pageText }).trim();
+        const pagePrompt = personalContext ? `${baseTurnPrompt}\n\n${personalContext}` : baseTurnPrompt;
         const language = responseLanguage();
         const turnSystem: LlmMessage = {
           role: "system",
