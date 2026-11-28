@@ -50,10 +50,8 @@ Pling 从两个来源读取反馈：
 
 可能产生反馈的输入框通过 `aria-describedby="release-status"` 指向这个元素。
 这样，用户看到的错误、浏览器的无障碍树和模型读到的上下文就是同一份内容。
-`v-feedback` 已经把消息交给 Pling，不必为了模型额外添加 `aria-live`。
-如果动态消息需要读屏播报，应按无障碍需求使用 `role="alert"`、
-`role="status"` 或 `aria-live`。同一条反馈同时走显式声明和 ARIA 自动收集时，
-应让 message、field、severity 和 scope 保持一致；注册表只有在这些值都相同时才会合并。
+不要再给这个元素加 `aria-live`：它已经通过 `v-feedback` 显式声明，ARIA
+自动收集会把同一条消息登记两遍。
 
 对象形式可以携带模型需要的细节：
 
@@ -109,7 +107,7 @@ Pling 会收集无效字段和 alert。现有组件库已经生成无障碍错�
   v-model="code"
   data-pling-field="verification_code"
   autocomplete="off"
-  v-guide-target="{ id: 'verification_code', label: '验证码', description: '填写此字段旁显示的演示验证码' }"
+  v-guide-target="{ id: 'verification_code', label: '验证码', description: '填写图片中的验证码' }"
 />
 ```
 
@@ -119,7 +117,7 @@ Pling 会收集无效字段和 alert。现有组件库已经生成无障碍错�
 handoff: {
   reason: "发布前需要本人确认验证码。",
   steps: [
-    { text: "读取页面显示的演示验证码，再由本人填写到验证码输入框。", highlight: "verification_code" },
+    { text: "在验证码输入框中填写 246810。", highlight: "verification_code" },
     { text: "点击“发布变更”完成确认。", highlight: "publish_changes" },
   ],
   expect: {

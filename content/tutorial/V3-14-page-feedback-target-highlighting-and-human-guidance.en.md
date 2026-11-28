@@ -50,12 +50,9 @@ The release panel keeps its error state in a computed value and attaches it to t
 
 The fields that can produce feedback point at this element with
 `aria-describedby="release-status"`. That keeps the visible error, the browser's
-accessibility tree, and the model's context aligned. `v-feedback` already makes
-the message available to Pling, so do not add `aria-live` solely for model
-context. Use `role="alert"`, `role="status"`, or `aria-live` when assistive
-technology should announce a dynamic message. If both explicit and automatic
-collection expose the same feedback, keep its message, field, severity, and
-scope aligned; the registry deduplicates only when those values match.
+accessibility tree, and the model's context aligned. Do not add `aria-live` as
+well: this element is already declared explicitly, and automatic ARIA collection
+would otherwise register the same message twice.
 
 The object form carries the details the model needs:
 
@@ -111,7 +108,7 @@ The verification-code input in this example is completed only by a person. Regis
   v-model="code"
   data-pling-field="verification_code"
   autocomplete="off"
-  v-guide-target="{ id: 'verification_code', label: 'Verification code', description: 'Enter the demo code shown with this field' }"
+  v-guide-target="{ id: 'verification_code', label: 'Verification code', description: 'Enter the code shown in the image' }"
 />
 ```
 
@@ -121,7 +118,7 @@ The target appears in a separate locate-only list in the model context. It does 
 handoff: {
   reason: "The user must confirm the verification code before publishing.",
   steps: [
-    { text: "Read the demo code shown on the page, then enter it in the verification-code field.", highlight: "verification_code" },
+    { text: "Enter 246810 in the verification-code field.", highlight: "verification_code" },
     { text: "Select “Publish changes” to complete the confirmation.", highlight: "publish_changes" },
   ],
   expect: {

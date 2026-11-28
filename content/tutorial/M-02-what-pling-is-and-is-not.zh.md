@@ -45,6 +45,54 @@ Pling 把观察到的结果交还给 Agent
 
 页面内助手和 Agent Surface 是使用页面能力的两种入口。它们可以共用声明和业务 handler；应用不必同时采用两者。
 
+## 按操作选择执行方式
+
+同一个应用可以混用页面控件和业务函数。开发者按操作本身选择路径，不必把所有任务改成 API，也不必让 Agent 为每次查询都点击页面。
+
+| 操作 | 声明方式 | 实际执行位置 | 适合的情况 |
+| --- | --- | --- | --- |
+| 操作已有控件 | 在按钮、输入框或行记录上声明 `v-tool`、`v-record` | 页面原控件与事件处理函数 | 需要保留页面校验、组件行为或让用户看到操作过程 |
+| 查询业务数据 | 用适配器注册窄范围只读动作，例如 `useAgentTool` | 应用已有查询函数或 BFF | 用户只想问结果，不必为了查数据跳页；输入可以是姓名或手机号，而不是内部 ID |
+| 处理跨步骤任务 | 注册 `pling.task.goal()` 或 `pling.task.define()`，并引用页面动作 | Agent 按目标调用已声明的页面动作 | 需要收集多个字段、处理歧义、跨区域继续或在保存后核对 |
+
+查询动作不是通用 `fetch`。开发者应定义明确的输入、返回字段和错误情况；后端仍按当前登录用户重新鉴权。比如学员查询动作接收姓名，应用在内部解析稳定 ID，遇到重名时返回脱敏候选；模型结果不应包含数据库行或整个 store。精确写法见[Vue 快速上手](/zh/vue/quick-start-add-pling-to-a-vue-app)和[冰草工作台案例](/zh/examples/bingcao-merchant-workflows-vue3)。
+
+下面是冰草案例中的实际动作结构。`props.api.getStudentCards()` 在应用侧按姓名或手机号查找学员；动作只把模型回答问题需要的字段放进结果：
+
+```ts
+useAgentTool({
+  id: "merchant.get_student_cards",
+  label: "查询会员卡",
+  desc: "按姓名或手机号查会员卡；重名时先确认身份。",
+  kind: "read",
+  params: [{ name: "query", label: "学员姓名或手机号", minLength: 2, maxLength: 80 }],
+  run: async ({ query }) => {
+    const result = await props.api.getStudentCards(String(query));
+    if (result.kind === "none") {
+      return { found: false, message: "没有找到学员，请核对姓名或手机号。" };
+    }
+    if (result.kind === "many") {
+      return {
+        found: false,
+        needsClarification: true,
+        candidates: result.candidates.map(({ name, phone }) => ({ name, phone })),
+      };
+    }
+    return {
+      found: true,
+      student: { name: result.student.name, phone: result.student.phone },
+      cards: result.cards.map(({ name, remaining, balance, expiresOn, status }) => ({
+        name, remaining, balance, expiresOn, status,
+      })),
+    };
+  },
+});
+```
+
+这里的三个分支是业务契约的一部分：无匹配时不继续猜；重名时只给出姓名和脱敏手机号，让用户明确选择；唯一匹配时返回卡片摘要。应用用稳定的 `studentId` 定位记录，但会在返回动作结果前去掉它。生产环境还应让服务端根据当前登录用户和门店重新鉴权，并限制查询结果字段；前端声明不能代替后端授权。
+
+任务声明也不是另一套执行器。它描述目标、边界和完成条件；实际写入仍由已声明动作及应用后端完成。若一张表单已经足够清楚，直接声明控件通常更省事，不必添加任务层。
+
 ## 对不同使用者有什么改变
 
 - **开发者**在现有控件或业务函数附近添加声明，再决定开放哪些字段和动作。原有表单、业务处理函数和后端接口可以继续使用。

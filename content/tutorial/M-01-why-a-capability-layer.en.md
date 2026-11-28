@@ -24,6 +24,19 @@ Consider the request: “Change the delivery note on SO-1002 to arrive by Friday
 
 These approaches can work together. Use browser automation when the site owner cannot provide an integration. Use an API when the job is a stable service operation. Use a dedicated tool when a business workflow is intentionally owned by that service. A capability layer is useful when the application itself should define a reusable, page-aware boundary for agent actions.
 
+## Compare them with a student lookup
+
+A user asks, “How many yoga sessions does Lin Yue have left?” The business API may accept only `studentId`. The hard part is matching “Lin Yue” to the right record and handling duplicate names. Exposing `get_student_cards({ studentId })` to a model does not solve that step.
+
+| Integration | What the lookup needs to do | What still needs attention |
+| --- | --- | --- |
+| Browser automation | Open the student page, search the name, distinguish candidates, and inspect cards | Page state and list changes affect targeting; duplicate names need disambiguation |
+| Existing API | Search for the student, then pass the selected `studentId` to the card endpoint | The integration must connect lookup, authorization, and disambiguation; users should not supply internal IDs |
+| Dedicated agent tool | Implement a server tool that accepts a name or phone number | The tool can own the lookup, but page guidance, human handoff, or another agent entry point may still need separate work |
+| Pling page capability | Declare a narrow read action that accepts a name or phone number; let the existing service resolve it and return only needed fields | The developer still writes the action adapter and verifies backend authorization; Pling does not infer business relationships automatically |
+
+The Bingcao example names this action `merchant.get_student_cards`. That is an application-defined action ID, not a built-in Pling API. It asks the user to check the query when there are no matches, shows masked phone numbers when names are ambiguous, and returns membership cards only after resolving one student. The user can complete the lookup in chat without navigating; an in-page assistant and external agent can share the declaration. See the [start page](/start/) and [Example 08](/examples/bingcao-merchant-workflows-vue3).
+
 ## What the enterprise is trying to control
 
 “Let the agent do the work” is not a sufficient requirement. The application owner needs to decide:

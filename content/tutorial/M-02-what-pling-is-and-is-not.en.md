@@ -45,6 +45,54 @@ The model proposes an action; it does not grant itself permission. Pling applies
 
 The in-page assistant and Agent Surface are different ways to reach the page capabilities. They can share declarations and business handlers; neither requires the application to adopt the other.
 
+## Choose an execution path for each operation
+
+One application can combine page controls and business functions. Choose a path for each operation; you do not have to turn every task into an API or make the agent click through the UI for every query.
+
+| Operation | Declaration | Where it executes | When it fits |
+| --- | --- | --- | --- |
+| Use an existing control | Declare `v-tool` and `v-record` on a button, input, or row | The original page control and event handler | Preserve page validation and component behavior, or let the user see the interaction |
+| Query business data | Register a narrow read action such as `useAgentTool` | An existing application query or BFF | The user needs an answer without navigating; accept a name or phone number instead of an internal ID |
+| Run a multi-step task | Register `pling.task.goal()` or `pling.task.define()` and refer to page actions | The agent invokes declared page actions to meet the goal | Collect multiple fields, resolve ambiguity, continue across regions, or verify after saving |
+
+A query action is not a generic `fetch`. Define its inputs, returned fields, and failure cases; the backend must still authorize the current signed-in user. For example, a student lookup can accept a name, resolve the stable ID inside the application, and return masked candidates when names match. The model result should not contain a database row or the entire store. See the [Vue quick start](/vue/quick-start-add-pling-to-a-vue-app) and the [Bingcao workspace example](/examples/bingcao-merchant-workflows-vue3) for working implementations.
+
+This is the query action used by the Bingcao example. `props.api.getStudentCards()` looks up a student by name or phone inside the application; the action returns only fields needed to answer the question:
+
+```ts
+useAgentTool({
+  id: "merchant.get_student_cards",
+  label: "Look up membership cards",
+  desc: "Find cards by student name or phone; confirm identity if names match.",
+  kind: "read",
+  params: [{ name: "query", label: "Student name or phone", minLength: 2, maxLength: 80 }],
+  run: async ({ query }) => {
+    const result = await props.api.getStudentCards(String(query));
+    if (result.kind === "none") {
+      return { found: false, message: "No student found. Check the name or phone number." };
+    }
+    if (result.kind === "many") {
+      return {
+        found: false,
+        needsClarification: true,
+        candidates: result.candidates.map(({ name, phone }) => ({ name, phone })),
+      };
+    }
+    return {
+      found: true,
+      student: { name: result.student.name, phone: result.student.phone },
+      cards: result.cards.map(({ name, remaining, balance, expiresOn, status }) => ({
+        name, remaining, balance, expiresOn, status,
+      })),
+    };
+  },
+});
+```
+
+These three branches are part of the business contract: do not guess when there is no match; return only names and masked phone numbers when the name is ambiguous so the user can choose; return a card summary for one match. The application uses the stable `studentId` to resolve the record, then omits it from the action result. In production, the server must still authorize the signed-in user and studio and restrict returned fields; a page declaration does not replace backend authorization.
+
+A task declaration is not a second executor. It describes the goal, boundaries, and completion condition; declared actions and the application backend still perform writes. If a form is already clear, declaring its controls is usually enough. Add a task layer only when the workflow needs it.
+
 ## What changes for each user
 
 - **Developers** add declarations near existing controls or business functions, then choose which fields and actions to expose. The form, business handler, and backend API can remain in place.
