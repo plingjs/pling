@@ -82,12 +82,19 @@ function remoteHandler() {
 function streamingEventSource(request: typeof fetch): ContinuityEventSourceFactory {
   return (url) => {
     const listeners = new Set<(event: MessageEvent<string>) => void>();
-    const abort = new AbortController();
+    let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+    let closed = false;
     void (async () => {
       try {
-        const response = await request(url, { signal: abort.signal });
-        if (!response.body) return;
-        const reader = response.body.getReader();
+        // jsdom 的 AbortSignal 与 Node Request 不一定属于同一个 realm。
+        // 直接取消真实 SSE reader，既避免跨 realm 信号，也保留服务端清理行为。
+        const response = await request(url);
+        if (!response.ok || !response.body) throw new Error(`SSE 请求失败：${response.status}`);
+        reader = response.body.getReader();
+        if (closed) {
+          await reader.cancel();
+          return;
+        }
         const decoder = new TextDecoder();
         let buffer = "";
         while (true) {
@@ -110,8 +117,8 @@ function streamingEventSource(request: typeof fetch): ContinuityEventSourceFacto
             boundary = buffer.indexOf("\n\n");
           }
         }
-      } catch {
-        // abort 是正常关闭。
+      } catch (error) {
+        if (!closed) throw error;
       }
     })();
     return {
@@ -119,8 +126,9 @@ function streamingEventSource(request: typeof fetch): ContinuityEventSourceFacto
         if (type === "continuity") listeners.add(listener);
       },
       close() {
-        abort.abort();
+        closed = true;
         listeners.clear();
+        void reader?.cancel().catch(() => undefined);
       },
     } satisfies ContinuityEventSource;
   };
@@ -133,6 +141,19 @@ afterEach(() => {
 });
 
 describe("case 069 · 跨设备任务连续性", () => {
+  it.each([false, true])("SSE 关闭会清理服务端订阅（提前关闭：%s）", async (closeEarly) => {
+    const { backend, request } = remoteHandler();
+    let receivedResponse = false;
+    const source = streamingEventSource(async (input, init) => {
+      const response = await request(input, init);
+      receivedResponse = true;
+      return response;
+    })(`${REMOTE_BASE}/events`, { withCredentials: true });
+    if (!closeEarly) await waitFor(() => backend.stats("demo").listeners === 1);
+    source.close();
+    await waitFor(() => receivedResponse && backend.stats("demo").listeners === 0);
+  });
+
   it("B 只读跟随 A 后直接输入新目标：生成独立任务，A 的 owner 与租约不变", async () => {
     const authority = createMemoryContinuityAuthority();
     const slow = hangingLlm();
