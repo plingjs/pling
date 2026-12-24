@@ -36,8 +36,8 @@ export const CONTENT = [
   {
     "id": "M-04",
     "section": "M",
-    "title": "From single-site bridge to open protocol",
-    "titleZh": "从单一应用的私有桥接走向开放协议",
+    "title": "Connect an external agent",
+    "titleZh": "连接外部 Agent",
     "prereq": "M-03",
     "status": "reviewed",
     "release": "0.1",
@@ -1268,8 +1268,8 @@ export const CONTENT = [
   {
     "id": "S-12",
     "section": "S",
-    "title": "Versioning and governance",
-    "titleZh": "版本与治理",
+    "title": "Surface compatibility in applications",
+    "titleZh": "应用中的 Surface 兼容性",
     "prereq": "S-10 / S-11",
     "status": "draft",
     "release": "later",
@@ -1378,8 +1378,8 @@ export const CONTENT = [
   {
     "id": "SPEC-10",
     "section": "SPEC",
-    "title": "Versioning and governance",
-    "titleZh": "版本与治理",
+    "title": "Wire version compatibility",
+    "titleZh": "线上版本兼容性",
     "prereq": "SPEC-09",
     "status": "draft",
     "release": "later",
@@ -1884,8 +1884,8 @@ export const CONTENT = [
   {
     "id": "SITE-07",
     "section": "SITE",
-    "title": "Governance, RFC, and community",
-    "titleZh": "治理、RFC 与社区",
+    "title": "Contributing to Pling",
+    "titleZh": "参与 Pling 开发",
     "prereq": "",
     "status": "reviewed",
     "release": "later",
@@ -1970,22 +1970,8 @@ export const EN_NAV = [
     "activeMatch": "^/(zh/)?surface/"
   },
   {
-    "text": "Spec",
-    "activeMatch": "^/(zh/)?spec/",
-    "items": [
-      {
-        "text": "Overview",
-        "link": "/spec/"
-      },
-      {
-        "text": "0.1 Draft",
-        "link": "/spec/0.1/"
-      }
-    ]
-  },
-  {
     "text": "Reference",
-    "activeMatch": "^/(zh/)?reference/",
+    "activeMatch": "^/(zh/)?(reference|spec)/",
     "items": [
       {
         "text": "Reference overview",
@@ -1994,6 +1980,10 @@ export const EN_NAV = [
       {
         "text": "API reference",
         "link": "/reference/api/"
+      },
+      {
+        "text": "Surface wire details",
+        "link": "/spec/0.1/"
       },
       {
         "text": "Vue 3 API",
@@ -2038,7 +2028,7 @@ export const EN_NAV = [
         "link": "/about/mission/trust-authority-and-audit"
       },
       {
-        "text": "Open protocol",
+        "text": "Connect an external agent",
         "link": "/about/mission/from-single-site-bridge-to-open-protocol"
       },
       {
@@ -2050,7 +2040,7 @@ export const EN_NAV = [
         "link": "/releases/"
       },
       {
-        "text": "Governance and community",
+        "text": "Contributing",
         "link": "/governance/"
       },
       {
@@ -2119,22 +2109,8 @@ export const ZH_NAV = [
     "activeMatch": "^/(zh/)?surface/"
   },
   {
-    "text": "规范",
-    "activeMatch": "^/(zh/)?spec/",
-    "items": [
-      {
-        "text": "总览",
-        "link": "/zh/spec/"
-      },
-      {
-        "text": "0.1 草案",
-        "link": "/zh/spec/0.1/"
-      }
-    ]
-  },
-  {
     "text": "参考",
-    "activeMatch": "^/(zh/)?reference/",
+    "activeMatch": "^/(zh/)?(reference|spec)/",
     "items": [
       {
         "text": "参考总览",
@@ -2143,6 +2119,10 @@ export const ZH_NAV = [
       {
         "text": "API 参考",
         "link": "/zh/reference/api/"
+      },
+      {
+        "text": "Surface 线上接口细节",
+        "link": "/zh/spec/0.1/"
       },
       {
         "text": "Vue 3 API",
@@ -2187,7 +2167,7 @@ export const ZH_NAV = [
         "link": "/zh/about/mission/trust-authority-and-audit"
       },
       {
-        "text": "开放协议",
+        "text": "连接外部 Agent",
         "link": "/zh/about/mission/from-single-site-bridge-to-open-protocol"
       },
       {
@@ -2199,7 +2179,7 @@ export const ZH_NAV = [
         "link": "/zh/releases/"
       },
       {
-        "text": "治理与社区",
+        "text": "参与开发",
         "link": "/zh/governance/"
       },
       {
@@ -2779,7 +2759,7 @@ export const EN_SIDEBAR = {
           "link": "/surface/threat-model-and-legal-boundaries"
         },
         {
-          "text": "Versioning and governance",
+          "text": "Surface compatibility in applications",
           "link": "/surface/versioning-and-governance"
         }
       ]
@@ -2787,14 +2767,14 @@ export const EN_SIDEBAR = {
   ],
   "/spec/": [
     {
-      "text": "Specification",
+      "text": "Surface implementation details",
       "items": [
         {
-          "text": "Specification overview",
+          "text": "Overview",
           "link": "/spec/"
         },
         {
-          "text": "0.1 Draft",
+          "text": "0.1 details",
           "link": "/spec/0.1/"
         }
       ]
@@ -2844,7 +2824,7 @@ export const EN_SIDEBAR = {
           "link": "/spec/0.1/conformance"
         },
         {
-          "text": "Versioning and governance",
+          "text": "Wire version compatibility",
           "link": "/spec/0.1/versioning-and-governance"
         }
       ]
@@ -3115,7 +3095,7 @@ export const EN_SIDEBAR = {
           "link": "/about/mission/trust-authority-and-audit"
         },
         {
-          "text": "Open protocol",
+          "text": "Connect an external agent",
           "link": "/about/mission/from-single-site-bridge-to-open-protocol"
         }
       ]
@@ -3132,7 +3112,7 @@ export const EN_SIDEBAR = {
           "link": "/releases/"
         },
         {
-          "text": "Governance and community",
+          "text": "Contributing",
           "link": "/governance/"
         },
         {
@@ -3194,7 +3174,7 @@ export const EN_SIDEBAR = {
           "link": "/releases/"
         },
         {
-          "text": "Governance and community",
+          "text": "Contributing",
           "link": "/governance/"
         },
         {
@@ -3221,7 +3201,7 @@ export const EN_SIDEBAR = {
           "link": "/releases/"
         },
         {
-          "text": "Governance and community",
+          "text": "Contributing",
           "link": "/governance/"
         },
         {
@@ -3248,7 +3228,7 @@ export const EN_SIDEBAR = {
           "link": "/releases/"
         },
         {
-          "text": "Governance and community",
+          "text": "Contributing",
           "link": "/governance/"
         },
         {
@@ -3275,7 +3255,7 @@ export const EN_SIDEBAR = {
           "link": "/releases/"
         },
         {
-          "text": "Governance and community",
+          "text": "Contributing",
           "link": "/governance/"
         },
         {
@@ -3302,7 +3282,7 @@ export const EN_SIDEBAR = {
           "link": "/releases/"
         },
         {
-          "text": "Governance and community",
+          "text": "Contributing",
           "link": "/governance/"
         },
         {
@@ -3883,7 +3863,7 @@ export const ZH_SIDEBAR = {
           "link": "/zh/surface/threat-model-and-legal-boundaries"
         },
         {
-          "text": "版本与治理",
+          "text": "应用中的 Surface 兼容性",
           "link": "/zh/surface/versioning-and-governance"
         }
       ]
@@ -3891,14 +3871,14 @@ export const ZH_SIDEBAR = {
   ],
   "/zh/spec/": [
     {
-      "text": "协议规范",
+      "text": "Surface 实现细节",
       "items": [
         {
-          "text": "规范总览",
+          "text": "总览",
           "link": "/zh/spec/"
         },
         {
-          "text": "0.1 草案",
+          "text": "0.1 实现细节",
           "link": "/zh/spec/0.1/"
         }
       ]
@@ -3948,7 +3928,7 @@ export const ZH_SIDEBAR = {
           "link": "/zh/spec/0.1/conformance"
         },
         {
-          "text": "版本与治理",
+          "text": "线上版本兼容性",
           "link": "/zh/spec/0.1/versioning-and-governance"
         }
       ]
@@ -4219,7 +4199,7 @@ export const ZH_SIDEBAR = {
           "link": "/zh/about/mission/trust-authority-and-audit"
         },
         {
-          "text": "开放协议",
+          "text": "连接外部 Agent",
           "link": "/zh/about/mission/from-single-site-bridge-to-open-protocol"
         }
       ]
@@ -4236,7 +4216,7 @@ export const ZH_SIDEBAR = {
           "link": "/zh/releases/"
         },
         {
-          "text": "治理与社区",
+          "text": "参与开发",
           "link": "/zh/governance/"
         },
         {
@@ -4298,7 +4278,7 @@ export const ZH_SIDEBAR = {
           "link": "/zh/releases/"
         },
         {
-          "text": "治理与社区",
+          "text": "参与开发",
           "link": "/zh/governance/"
         },
         {
@@ -4325,7 +4305,7 @@ export const ZH_SIDEBAR = {
           "link": "/zh/releases/"
         },
         {
-          "text": "治理与社区",
+          "text": "参与开发",
           "link": "/zh/governance/"
         },
         {
@@ -4352,7 +4332,7 @@ export const ZH_SIDEBAR = {
           "link": "/zh/releases/"
         },
         {
-          "text": "治理与社区",
+          "text": "参与开发",
           "link": "/zh/governance/"
         },
         {
@@ -4379,7 +4359,7 @@ export const ZH_SIDEBAR = {
           "link": "/zh/releases/"
         },
         {
-          "text": "治理与社区",
+          "text": "参与开发",
           "link": "/zh/governance/"
         },
         {
@@ -4406,7 +4386,7 @@ export const ZH_SIDEBAR = {
           "link": "/zh/releases/"
         },
         {
-          "text": "治理与社区",
+          "text": "参与开发",
           "link": "/zh/governance/"
         },
         {

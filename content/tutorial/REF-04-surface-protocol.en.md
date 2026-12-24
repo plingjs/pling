@@ -11,7 +11,7 @@ status: drafted
 
 `@plingjs/surface` implements the transport-independent boundary for `pling.surface/0.1`. It projects the existing action registry into capabilities and routes an external invocation back through the application's executor. It does not authenticate callers, choose a transport, execute DOM clicks, or maintain a second permission system.
 
-The normative semantics are in [Scope and terminology](/spec/0.1/scope-and-terminology) through [Messages and envelopes](/spec/0.1/messages-and-envelopes). This page records the exact exported API and defaults of the reference implementation.
+This page records the exported API and defaults of the current Pling implementation. Follow [describe and invoke](/surface/surface-basics-describe-and-invoke) for the integration flow.
 
 ## Public entry points
 
@@ -185,4 +185,4 @@ The adapter around this call still owns authentication, HTTP, SSE, CORS, body li
 | Peer dependencies | None |
 | Stability | Pre-1.0 alpha; package and protocol versions move independently |
 
-The package version and the protocol version are separate. A `0.1.x` package release does not by itself make `pling.surface/0.1` a stable standard, and this reference does not promise compatibility with an unlisted protocol version.
+The package version and the wire version are independent. This reference covers `pling.surface/0.1` and does not promise compatibility with other wire versions.

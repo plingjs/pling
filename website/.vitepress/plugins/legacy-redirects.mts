@@ -106,7 +106,7 @@ const exact: Record<string, string> = {
   "/reference/ui": "/reference/ui-messages-theme-locale",
   "/reference/vanilla": "/reference/vanilla-jquery-adapter",
   "/cookbook/": "/recipes/",
-  "/design/": "/about/mission/from-single-site-bridge-to-open-protocol",
+  "/design/": "/surface/",
   "/evidence/": "/security/",
   "/zh/evidence/": "/zh/security/",
 };
@@ -114,7 +114,7 @@ const exact: Record<string, string> = {
 const prefixes: Array<[string, string]> = [
   ["/guide/", "/start/"],
   ["/cookbook/", "/recipes/"],
-  ["/design/", "/about/mission/from-single-site-bridge-to-open-protocol"],
+  ["/design/", "/surface/"],
   ["/evidence/", "/security/"],
   ["/zh/evidence/", "/zh/security/"],
 ];

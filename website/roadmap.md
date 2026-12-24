@@ -15,7 +15,7 @@ Browse the public documentation by subject. If this is your first visit, start w
 - [Examples and recipes index](/recipes/)
 - [Security and trust center](/security/)
 - [Releases, support matrix, and upgrades](/releases/)
-- [Governance, RFC, and community](/governance/)
+- [Contributing to Pling](/governance/)
 - [License and trademark](/license/)
 - [Documentation for agents](/llms.txt)
 
@@ -24,7 +24,7 @@ Browse the public documentation by subject. If this is your first visit, start w
 - [Why a capability layer](/about/mission/why-a-capability-layer)
 - [What Pling is, and is not](/about/mission/what-pling-is-and-is-not)
 - [Trust, authority, and audit](/about/mission/trust-authority-and-audit)
-- [From single-site bridge to open protocol](/about/mission/from-single-site-bridge-to-open-protocol)
+- [Connect an external agent](/about/mission/from-single-site-bridge-to-open-protocol)
 
 ## Shared concepts
 
@@ -157,9 +157,9 @@ Browse the public documentation by subject. If this is your first visit, start w
 - [Revoke access and audit actions](/surface/revoke-access-and-audit-actions)
 - [Conformance and interoperability](/surface/conformance-and-interoperability)
 - [Threat model and legal boundaries](/surface/threat-model-and-legal-boundaries)
-- [Versioning and governance](/surface/versioning-and-governance)
+- [Surface compatibility in applications](/surface/versioning-and-governance)
 
-## Specification
+## Surface implementation details
 
 - [Scope and terminology](/spec/0.1/scope-and-terminology)
 - [Capability model](/spec/0.1/capability-model)
@@ -170,7 +170,7 @@ Browse the public documentation by subject. If this is your first visit, start w
 - [Transport bindings](/spec/0.1/transport-bindings)
 - [Security and privacy](/spec/0.1/security-and-privacy)
 - [Conformance](/spec/0.1/conformance)
-- [Versioning and governance](/spec/0.1/versioning-and-governance)
+- [Wire version compatibility](/spec/0.1/versioning-and-governance)
 
 ## Reference
 

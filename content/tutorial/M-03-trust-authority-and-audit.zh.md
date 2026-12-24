@@ -123,6 +123,6 @@ Pling 不定义企业 RBAC/ABAC 模型，不提供生产审批服务，不替应
 
 ## 继续阅读
 
-如果页面需要与独立客户端交换能力，下一章[从单站点集成到开放协议](/zh/about/mission/from-single-site-bridge-to-open-protocol)会说明一个私有桥何时需要变成协议。
+如需接入外部客户端，参见[连接外部 Agent](/zh/about/mission/from-single-site-bridge-to-open-protocol)。
 
 部署前的威胁清单和检查项见[安全与信任中心](/zh/security/)；页面能力与外部客户端的实现边界见[什么是 Agent Surface](/zh/surface/)。

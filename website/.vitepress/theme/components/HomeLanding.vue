@@ -225,7 +225,7 @@ const copy = {
     finalPrimary: "开始接入",
     finalSecondary: "先理解运行原理",
     footerTagline: "给页面赋予灵魂。",
-    footerLinks: ["文档", "在线案例", "协议", "许可证"],
+    footerLinks: ["文档", "在线案例", "Surface 参考", "许可证"],
   },
   en: {
     kicker: "Pling · Page Intelligence",
@@ -398,7 +398,7 @@ const copy = {
     finalPrimary: "Start building",
     finalSecondary: "See how it works",
     footerTagline: "Give every page a soul.",
-    footerLinks: ["Docs", "Cases", "Specification", "License"],
+    footerLinks: ["Docs", "Cases", "Surface reference", "License"],
   },
 } as const;
 
@@ -1086,7 +1086,7 @@ const loopTaskDescription = computed(() =>
         <nav :aria-label="locale === 'zh' ? '首页页脚' : 'Homepage footer'">
           <a :href="route('/start/')">{{ text.footerLinks[0] }}</a>
           <a :href="route('/examples/')">{{ text.footerLinks[1] }}</a>
-          <a :href="route('/spec/')">{{ text.footerLinks[2] }}</a>
+          <a :href="route('/reference/surface-protocol')">{{ text.footerLinks[2] }}</a>
           <a :href="route('/license/')">{{ text.footerLinks[3] }}</a>
         </nav>
         <span class="home-footer__meta">© 2026 Pling · Apache-2.0</span>
