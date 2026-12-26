@@ -15,7 +15,7 @@ locale: zh
 - [示例与任务索引](/zh/recipes/)
 - [安全与信任中心](/zh/security/)
 - [发布、支持矩阵与升级](/zh/releases/)
-- [治理、RFC 与社区](/zh/governance/)
+- [参与 Pling 开发](/zh/governance/)
 - [许可证与商标](/zh/license/)
 - [面向 Agent 的文档](/zh/llms.txt)
 
@@ -24,7 +24,7 @@ locale: zh
 - [为什么需要能力层](/zh/about/mission/why-a-capability-layer)
 - [Pling 是什么，不是什么](/zh/about/mission/what-pling-is-and-is-not)
 - [信任、授权与审计](/zh/about/mission/trust-authority-and-audit)
-- [从单一应用的私有桥接走向开放协议](/zh/about/mission/from-single-site-bridge-to-open-protocol)
+- [连接外部 Agent](/zh/about/mission/from-single-site-bridge-to-open-protocol)
 
 ## 共享概念
 
@@ -157,9 +157,9 @@ locale: zh
 - [撤销访问与审计操作](/zh/surface/revoke-access-and-audit-actions)
 - [一致性与互操作](/zh/surface/conformance-and-interoperability)
 - [威胁模型与法律边界](/zh/surface/threat-model-and-legal-boundaries)
-- [版本与治理](/zh/surface/versioning-and-governance)
+- [应用中的 Surface 兼容性](/zh/surface/versioning-and-governance)
 
-## 协议规范
+## Surface 实现细节
 
 - [范围与术语](/zh/spec/0.1/scope-and-terminology)
 - [能力模型](/zh/spec/0.1/capability-model)
@@ -170,7 +170,7 @@ locale: zh
 - [传输绑定](/zh/spec/0.1/transport-bindings)
 - [安全与隐私](/zh/spec/0.1/security-and-privacy)
 - [一致性](/zh/spec/0.1/conformance)
-- [版本与治理](/zh/spec/0.1/versioning-and-governance)
+- [线上版本兼容性](/zh/spec/0.1/versioning-and-governance)
 
 ## 参考
 

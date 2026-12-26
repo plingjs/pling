@@ -1,16 +1,16 @@
 ---
-title: "协议规范"
+title: "Surface 实现细节"
 status: navigation
 release: 0.1
 locale: zh
 ---
 <!-- generated:section-index -->
 
-# 协议规范
+# Surface 实现细节
 
-Surface 协议与软件包分开版本化。0.1 是当前公开草案，定义两个线上方法：describe 与 invoke。
+Pling 实现标识为 pling.surface/0.1 的两个线上方法 describe 与 invoke。请结合 Surface API 参考和实际实现查阅。
 
-从 [0.1 规范](/zh/spec/0.1/) 开始阅读。
+从 [0.1 实现细节](/zh/spec/0.1/) 开始阅读。
 
 ## 章节
 
@@ -23,4 +23,4 @@ Surface 协议与软件包分开版本化。0.1 是当前公开草案，定义�
 - [传输绑定](/zh/spec/0.1/transport-bindings)
 - [安全与隐私](/zh/spec/0.1/security-and-privacy)
 - [一致性](/zh/spec/0.1/conformance)
-- [版本与治理](/zh/spec/0.1/versioning-and-governance)
+- [线上版本兼容性](/zh/spec/0.1/versioning-and-governance)

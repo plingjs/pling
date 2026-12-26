@@ -2,16 +2,16 @@
 
 > Pling (Page Intelligence) is an open capability layer for real web applications. An agent executes explicitly declared page capabilities instead of guessing the DOM or bypassing business logic.
 
-The protocol is `pling.surface/0.1` and remains a public draft. The only methods implemented by 0.1 are `describe` and `invoke`. Business failures stay inside a successful protocol response as `result.error`; protocol failures use `ok: false`.
+The implemented wire version is `pling.surface/0.1`. The supported methods are `describe` and `invoke`. Business failures stay inside a successful protocol response as `result.error`; protocol failures use `ok: false`.
 
-Specification entry point: https://plingjs.dev/spec/0.1/. Full text: https://plingjs.dev/llms-full.txt.
+Surface reference: https://plingjs.dev/reference/surface-protocol. Full text: https://plingjs.dev/llms-full.txt.
 
 ## Mission
 
 - [Why a capability layer](https://plingjs.dev/about/mission/why-a-capability-layer)
 - [What Pling is, and is not](https://plingjs.dev/about/mission/what-pling-is-and-is-not)
 - [Trust, authority, and audit](https://plingjs.dev/about/mission/trust-authority-and-audit)
-- [From single-site bridge to open protocol](https://plingjs.dev/about/mission/from-single-site-bridge-to-open-protocol)
+- [Connect an external agent](https://plingjs.dev/about/mission/from-single-site-bridge-to-open-protocol)
 
 ## Shared concepts
 
@@ -144,9 +144,9 @@ Specification entry point: https://plingjs.dev/spec/0.1/. Full text: https://pli
 - [Revoke access and audit actions](https://plingjs.dev/surface/revoke-access-and-audit-actions)
 - [Conformance and interoperability](https://plingjs.dev/surface/conformance-and-interoperability)
 - [Threat model and legal boundaries](https://plingjs.dev/surface/threat-model-and-legal-boundaries)
-- [Versioning and governance](https://plingjs.dev/surface/versioning-and-governance)
+- [Surface compatibility in applications](https://plingjs.dev/surface/versioning-and-governance)
 
-## Specification
+## Surface implementation details
 
 - [Scope and terminology](https://plingjs.dev/spec/0.1/scope-and-terminology)
 - [Capability model](https://plingjs.dev/spec/0.1/capability-model)
@@ -157,7 +157,7 @@ Specification entry point: https://plingjs.dev/spec/0.1/. Full text: https://pli
 - [Transport bindings](https://plingjs.dev/spec/0.1/transport-bindings)
 - [Security and privacy](https://plingjs.dev/spec/0.1/security-and-privacy)
 - [Conformance](https://plingjs.dev/spec/0.1/conformance)
-- [Versioning and governance](https://plingjs.dev/spec/0.1/versioning-and-governance)
+- [Wire version compatibility](https://plingjs.dev/spec/0.1/versioning-and-governance)
 
 ## Recipes
 
@@ -215,7 +215,7 @@ Specification entry point: https://plingjs.dev/spec/0.1/. Full text: https://pli
 - [Examples and recipes index](https://plingjs.dev/recipes/)
 - [Security and trust center](https://plingjs.dev/security/)
 - [Releases, support matrix, and upgrades](https://plingjs.dev/releases/)
-- [Governance, RFC, and community](https://plingjs.dev/governance/)
+- [Contributing to Pling](https://plingjs.dev/governance/)
 - [License and trademark](https://plingjs.dev/license/)
 
 ## API reference

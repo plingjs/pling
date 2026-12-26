@@ -6,7 +6,7 @@
 
 ---
 
-This is the complete Markdown export of the documentation site. The `pling.surface/0.1` specification remains a public draft; examples and evidence in these pages do not replace an application's own security, authorization, or compliance review.
+This is the complete Markdown export of the documentation site. The implemented wire version is `pling.surface/0.1`; examples and evidence in these pages do not replace an application's own security, authorization, or compliance review.
 
 ---
 
@@ -14,7 +14,7 @@ This is the complete Markdown export of the documentation site. The `pling.surfa
 
 ---
 
-Specification entry point: https://plingjs.dev/spec/0.1/.
+Surface reference: https://plingjs.dev/reference/surface-protocol.
 
 ---
 
@@ -326,79 +326,33 @@ Pling does not define an enterprise RBAC or ABAC model, provide a production app
 
 ## Continue reading
 
-If a page must exchange capabilities with independent clients, [From a single-site integration to an open protocol](/about/mission/from-single-site-bridge-to-open-protocol) explains when a private bridge needs to become a protocol.
+To connect an external client, see [Connect an external agent](/about/mission/from-single-site-bridge-to-open-protocol).
 
 For the deployment threat list and operational checks, read the [Security and trust center](/security/). For the boundary between page capabilities and external clients, read [What is Agent Surface](/surface/).
 
 ---
 
-# From single-site bridge to open protocol
+# Connect an external agent
 
 Canonical: https://plingjs.dev/about/mission/from-single-site-bridge-to-open-protocol
 
-A page can connect one in-page assistant to its actions through a private bridge. That is often the simplest choice: one product owns both ends, and the team can change them together.
+If an in-page assistant is enough, use the existing Pling adapter. An external agent can use Agent Surface to access selected actions of an open page without a second execution engine.
 
-The design changes when the same page must serve clients built by other teams: a desktop agent, an MCP host, or an enterprise automation service. Each client needs the same answers: what the page can do, what information it may read, which session is calling, and what the result means. Copying a private bridge into every client creates multiple contracts to maintain.
+## Connect using the existing implementation
 
-A protocol is useful when independent implementations need to agree on those answers. It is not required just because an application has a backend or uses HTTP.
+1. Declare actions with the page's Vue, React or vanilla adapter and keep the application's business checks in place.
+2. Create a Surface with the existing registry and executor. Limit exposure to the necessary capabilities.
+3. Have the backend verify the user and create a scoped page session. Configure the Surface gateway to connect the page over WebSocket and the external agent over MCP.
+4. Begin with a read-only capability. Check that `describe` omits out-of-scope operations and `invoke` rejects them. Before enabling a write, verify confirmation, backend authorization, the result, and revocation.
 
-## When a bridge is enough
-
-| Situation | A private bridge is usually enough | A shared protocol starts to help |
-| --- | --- | --- |
-| Clients | One first-party assistant | Several clients or independently released agents |
-| Ownership | One team changes the page and caller together | Page and callers are owned by different teams or vendors |
-| Compatibility | Coordinated releases are practical | Callers need a stable, versioned contract |
-| Meaning | Internal function names are sufficient | Clients need shared capability, context, session, and result semantics |
-
-If the page has one caller and no need for independent integrations, keep the bridge small. A public protocol adds versioning, compatibility, security review, and support work; those costs should solve a real integration problem.
-
-## What a page protocol makes explicit
-
-A page protocol gives the page and caller a shared vocabulary:
-
-- **Capabilities:** business operations the page deliberately declares.
-- **Context:** a bounded, read-only view relevant to those operations.
-- **Session:** the verified user, agent, expiry, and allowed scope for this connection.
-- **Result:** whether the request was understood, whether execution ran, and what the page could verify afterwards.
-
-The protocol does not decide whether a business operation is permitted. The application backend still checks the user's role, record ownership, current state, and transaction rules. A capability declaration is not an authorization grant.
-
-## Keep the responsibilities separate
-
-| Part | Responsibility |
-| --- | --- |
-| Page application | Declares business capabilities and invokes the existing page executor |
-| Surface protocol | Defines the bounded `describe` and `invoke` contract and applies its session scope |
-| Transport or gateway | Authenticates the caller, delivers requests, manages connection and revocation |
-| Business backend | Makes the final authorization and transaction decision |
-| Agent runtime | Interprets the user's request and chooses whether to call a capability |
-
-This division avoids building a second business API inside the page adapter. It also makes a limitation visible: if an agent can control the same browser through CDP or another lower-level channel, a page protocol cannot prevent that bypass. It can make the declared path more precise and traceable; it cannot turn the client into a trusted process.
-
-## How Pling approaches the problem
-
-Pling's Agent Surface is a versioned page-capability protocol. The current `pling.surface/0.1` implementation supports `describe` and `invoke`; it reuses the page's existing executor rather than introducing a second execution engine. The reference `@plingjs/surface-gateway` binds that contract to MCP over HTTPS on the agent side and a WebSocket bridge to the open page.
-
-That is a working reference path, not a claim that the protocol is already a mature industry standard. The current version does not provide every possible lifecycle method, and one implementation alone does not prove interoperability across independent products. Treat the versioned specification and its conformance tests as the contract; treat the gateway as a reference transport that an application must still configure and operate.
-
-## Adopt it in small steps
-
-1. Keep existing page actions and business checks in place.
-2. Create a Surface from the existing registry and executor; choose an explicit capability allowlist for the page session.
-3. Have the application backend verify the signed-in user and create a page session with a defined expiry.
-4. Let the page connect to the gateway; pair the external agent separately to create its scoped Agent session.
-5. Start with read-only capabilities. Check that `describe` omits out-of-scope operations and that `invoke` rejects them.
-6. Add one low-risk write. Verify confirmation, backend authorization, the returned result, and revocation before expanding scope.
-
-If these steps require a second set of business handlers or a duplicate permission model, the integration boundary is in the wrong place.
+The gateway is a reference service that the application must configure and operate. Surface is not a security sandbox for clients that already have unrestricted browser access. The backend still decides whether a business operation is permitted.
 
 ## Continue reading
 
-- Read [What is Agent Surface](/surface/) for the product boundary.
-- Use the [Surface protocol reference](/reference/surface-protocol) for the current wire contract.
-- Read the [0.1 specification](/spec/0.1/) for normative protocol details and maturity limits.
-- Follow the [external-agent example](/examples/external-agent-surface) to see the reference gateway in a runnable application.
+- [Agent Surface guide](/surface/)
+- [Describe and invoke](/surface/surface-basics-describe-and-invoke)
+- [Surface API reference](/reference/surface-protocol)
+- [Runnable external-agent example](/examples/external-agent-surface)
 
 ---
 
@@ -15405,56 +15359,19 @@ See [Security and trust center](/security/) for the project-level entry point. A
 
 ---
 
-# Versioning and governance
+# Surface compatibility in applications
 
 Canonical: https://plingjs.dev/surface/versioning-and-governance
 
-A protocol becomes useful when independent implementers can tell whether they will still work together next month. That requires more than a version string. It requires a compatibility rule, a deprecation window, an evidence trail, and a process that does not silently change meaning.
+The implemented wire version is `pling.surface/0.1`. Package and wire versions are independent; check the versions actually used by the page, gateway and client.
 
-## Protocol versions
+## Upgrade an application
 
-The current protocol is `pling.surface/0.1`. It implements `describe` and `invoke`. The `0.1` label marks an early, deliberately narrow contract; it does not promise that every future experimental method is already present.
+- Use the existing `describe` and `invoke` methods; do not assume unsupported methods exist.
+- When changing an application's capability, review its ID, input, effect, approval and result. If the meaning changes, use a distinct ID instead of silently reusing the old one.
+- Test the supported path and a refused invocation, confirmation and revocation with the application and client versions you will deploy.
 
-An additive change may remain in a minor revision when an old client can ignore it safely: an optional field, a new capability, a new information-only result field. A breaking change needs a new revision: required input, envelope shape, method semantics, error meaning, or security rule. A client must never interpret an unknown failure as success.
-
-## What governance must decide
-
-- who can propose a protocol change;
-- what evidence is required before accepting it;
-- how security and privacy reviews are recorded;
-- how a revision is tested across at least two implementations;
-- how deprecation dates and migration paths are published;
-- how a capability becomes “stable” rather than merely implemented;
-- how disputes and backward-compatibility exceptions are handled.
-
-The project is still building that process. It has a specification draft, reference code, focused tests, and benchmark evidence, but it does not yet have a certified multi-vendor ecosystem. Documentation should say that plainly.
-
-## Versioning capability ids
-
-Changing a capability's meaning is a breaking change even when its transport remains valid. If “approve” starts applying a different limit or approves a different object, use a new id or a versioned application namespace. Keep old ids working through a declared migration window when external agents may depend on them.
-
-Do not version everything mechanically. A typo in a description is not a new capability. Decide whether the consumer sees a changed contract: input, effect, approval, result, or target semantics.
-
-## Governance artifacts
-
-A credible release includes:
-
-- the protocol text and schemas;
-- a changelog with compatibility classification;
-- conformance cases and observed results;
-- security notes and known limitations;
-- a migration guide for clients and hosts;
-- a named owner and review record.
-
-For a young project, the smallest honest governance is a public RFC issue, two independent reviewers for security-sensitive changes, a compatibility label, and a test artifact. Do not create a committee before there are decisions to make; do not call a closed design meeting a standard.
-
-## Relationship to licenses and standards bodies
-
-Code is licensed under Apache-2.0. Protocol text is intended to use CC-BY-4.0, with reference implementations and conformance tests under Apache-2.0. A license grants permission to use text or code; it does not certify an implementation or grant use of project trademarks. Any certification program needs its own published criteria and trademark policy.
-
-The project should seek adoption before formal standardization. A protocol with two real clients, a reproducible benchmark, and an open failure record has more standing than a logo with no implementers.
-
-See [License and trademark](/license/), [Governance and community](/governance/), and [Versioning and compatibility](/concepts/versioning-and-compatibility).
+Check the [Surface reference](/reference/surface-protocol), [wire version compatibility](/spec/0.1/versioning-and-governance) and [safe upgrade guide](/operations/upgrade-pling-safely) before upgrading.
 
 ---
 
@@ -16279,75 +16196,19 @@ When a future revision adds methods or optional fields, the suite should disting
 
 ---
 
-# Versioning and governance
+# Wire version compatibility
 
 Canonical: https://plingjs.dev/spec/0.1/versioning-and-governance
 
-A version number is a compatibility promise, not release decoration. Governance determines who may change that promise, how security boundaries are reviewed, and how implementers know whether a version is still supported.
+Pling currently implements the wire identifier `pling.surface/0.1`. This page describes the implemented version check, not a policy for future versions.
 
-## Protocol versions
+## Version check
 
-The current value is `pling.surface/0.1`. It appears in every request and response, and clients MUST match it exactly.
+`surface.handle()` checks the request protocol against `SURFACE_PROTOCOL`. An unsupported value returns `ok: false` with `PROTOCOL_VERSION_UNSUPPORTED` rather than executing the request. The package version does not imply support for another wire version.
 
-- **Patch revisions** clarify text, tests, or documentation without changing wire behavior.
-- **Minor versions** may add backward-compatible optional fields or methods.
-- **Major versions** remove fields, change semantics or default authorization, or introduce incompatible errors.
+## Check compatibility before upgrading
 
-Before 1.0 the protocol may still change. Every incompatible change MUST increment the version and cause old clients to receive `PROTOCOL_VERSION_UNSUPPORTED` or a clear method error. It MUST NOT execute silently under the old meaning.
-
-## Extensions
-
-An extension MUST:
-
-1. be safely ignorable by an old client;
-2. preserve the meaning of existing fields;
-3. not move a security decision into the client;
-4. have a distinct error code or capability marker;
-5. have test vectors and a rollback path.
-
-A deployment may use a private extension, but MUST NOT call it part of the 0.1 standard. Extensions affecting authorization, audit, or approval need public documentation especially.
-
-## Deprecation
-
-Removing a capability or field SHOULD follow:
-
-```text
-public proposal → impact and security review → compatibility path
-→ deprecation and migration guide → at least one stable period
-→ removal in a major version
-```
-
-The notice MUST state old behavior, replacement, last supported version, and migration failure modes. A code comment is not a deprecation process.
-
-## Governance
-
-Until stable adoption exists, governance should remain small and transparent:
-
-- publish change proposals and discussion records;
-- identify maintainers, decision process, and conflicts of interest;
-- review security changes with relevant expertise;
-- version protocol text, reference implementation, and conformance tests separately;
-- never describe certification, trademarks, or commercial support as requirements of the protocol itself.
-
-There is currently no independent foundation, technical steering committee, or certification body. Any future structure should be established through public documentation. It cannot retroactively turn this draft into an approved standard.
-
-## Compatibility matrix
-
-Each release SHOULD state:
-
-| Area | Record |
-| --- | --- |
-| Protocol | Supported versions and unknown-version behavior |
-| Packages | Versions, runtime and framework requirements |
-| Transport | Reference implementations and unsupported features |
-| Security | Rate-limit, replay, audit, and revocation status |
-| Evidence | Commands, fixture, date, and known gaps |
-
-A compatibility claim MUST match the evidence. Passing on one browser or an in-memory adapter is not a cross-environment guarantee.
-
-## Licensing
-
-Code uses Apache-2.0. Protocol text is intended to use CC-BY-4.0, while reference implementations and conformance tests use Apache-2.0. This separation allows broad implementation while preserving attribution for the text. A license is not security certification and does not grant rights to the Pling trademark.
+Verify the installed packages and the application-specific capability IDs, inputs, session scope, confirmation behavior and returned errors. Use the [Surface API reference](/reference/surface-protocol) and [upgrade guide](/operations/upgrade-pling-safely). Test rejected as well as successful calls; a client must not interpret a failure as success.
 
 ---
 
@@ -19340,7 +19201,7 @@ Canonical: https://plingjs.dev/reference/surface-protocol
 
 `@plingjs/surface` implements the transport-independent boundary for `pling.surface/0.1`. It projects the existing action registry into capabilities and routes an external invocation back through the application's executor. It does not authenticate callers, choose a transport, execute DOM clicks, or maintain a second permission system.
 
-The normative semantics are in [Scope and terminology](/spec/0.1/scope-and-terminology) through [Messages and envelopes](/spec/0.1/messages-and-envelopes). This page records the exact exported API and defaults of the reference implementation.
+This page records the exported API and defaults of the current Pling implementation. Follow [describe and invoke](/surface/surface-basics-describe-and-invoke) for the integration flow.
 
 ## Public entry points
 
@@ -19514,7 +19375,7 @@ The adapter around this call still owns authentication, HTTP, SSE, CORS, body li
 | Peer dependencies | None |
 | Stability | Pre-1.0 alpha; package and protocol versions move independently |
 
-The package version and the protocol version are separate. A `0.1.x` package release does not by itself make `pling.surface/0.1` a stable standard, and this reference does not promise compatibility with an unlisted protocol version.
+The package version and the wire version are independent. This reference covers `pling.surface/0.1` and does not promise compatibility with other wire versions.
 
 ---
 
@@ -23195,74 +23056,21 @@ See the [Documentation map](/roadmap) and [Upgrade Pling safely](/operations/upg
 
 ---
 
-# Governance, RFC, and community
+# Contributing to Pling
 
 Canonical: https://plingjs.dev/governance/
 
-Pling is currently maintainer-led. This page explains how decisions are made, how to propose a protocol change, and which boundaries apply when participating. It does not describe a foundation, committee, or election process that does not yet exist.
+Pling is maintained publicly on [GitHub](https://github.com/plingjs/pling). Contributions to the actual packages, documentation, examples and tests are welcome.
 
-## How decisions are made today
+## Report an issue or submit a fix
 
-- The project is maintained publicly on GitHub.
-- A small maintainer group owns code review, releases, security coordination, and protocol publication.
-- Small documentation fixes and clearly bounded defects can be resolved in a pull request.
-- Changes to capability semantics, protocol messages, authorization boundaries, or public API contracts require a written rationale, compatibility analysis, tests, and migration guidance.
-- Security fixes may be prepared privately until users have had a reasonable opportunity to upgrade.
+- Include the affected package and version, a minimal reproduction, expected behavior and observed result.
+- Keep pull requests focused and include relevant tests and documentation. Explain failures and compatibility changes, not only the successful path.
+- Follow the [contribution guide](https://github.com/plingjs/pling/blob/main/CONTRIBUTING.md) for local development and repository conventions.
 
-While the project remains small, it will not describe itself as an independent governance body. Governance claims should follow practice, not precede it.
+## Security and conduct
 
-## Proposing a protocol change
-
-Open an issue to describe the problem, then submit an implementation or specification change. A reviewable proposal answers at least:
-
-1. Which observable behaviour changes for a page, client, gateway, or independent implementation?
-2. Is this a clarification, additive change, breaking change, or security fix?
-3. Which version identifier changes, and how does an old client fail closed?
-4. Which tests establish both the new behaviour and the rejected cases?
-5. How does an operator migrate without widening access or losing audit correlation?
-6. What is the rollback path if one implementation cannot upgrade immediately?
-
-A working reference implementation is not enough. The specification text, type definitions, error registry, conformance cases, and migration notes must describe the same behaviour.
-
-## Decisions and records
-
-Maintainers record the decision and main rationale in the issue or pull request, including reasons for rejection. Security-sensitive work may remain private during the remediation window; other protocol discussion should be publicly inspectable.
-
-There is currently no numbered RFC archive and no independent protocol committee. Changes to public behaviour still require public discussion and review. The absence of a formal archive is not a reason for an undocumented change.
-
-If the project later adds technical steering or a governance body, its members, selection method, term, decision scope, and removal process must be published before it is described as independent. No such body exists today.
-
-## Maintainer responsibilities
-
-People who contribute consistently and with high quality to code review, documentation, interoperability, or security may be given maintenance responsibilities. Each new role should publish the person, scope, and reason so that permissions can be inspected rather than guessed from repository access.
-
-Maintainer status is not an endorsement of an organization or commercial relationship. Technical judgment should rest on reproducible evidence, compatibility consequences, and security boundaries.
-
-## Conflicts of interest
-
-Maintainers, reviewers, and proposal authors should disclose financial, employment, or commercial interests that could reasonably affect a protocol decision. A person with a material conflict should not be the sole decision-maker for that proposal. Disclosure and recusal should be recorded in the relevant review.
-
-The same rule applies to model providers, hosting providers, automation vendors, and customer organizations. Technical evidence outweighs the proposer's title or commercial position.
-
-## Security reports
-
-Do not disclose exploit details, real credentials, customer data, or private prompts in a public issue. Use the repository's private **Security → Report a vulnerability** channel. The boundary is described in the [Security and trust center](/security/).
-
-## Contributing
-
-- Open an issue before changing public behaviour, protocol semantics, security boundaries, or package structure.
-- Keep pull requests focused. Behavioural changes need tests and corresponding reference or tutorial updates.
-- Explain compatibility and failure behaviour, not only the successful path.
-- Contributions are accepted under Apache-2.0 unless a file states otherwise.
-- There is no guaranteed response time, and not every contribution will be accepted.
-
-See [Contributing](https://github.com/plingjs/pling/blob/main/CONTRIBUTING.md) and [Security](https://github.com/plingjs/pling/blob/main/SECURITY.md) for development commands and submission requirements.
-
-## Community conduct
-
-Participation should be specific, evidence-based, and respectful. Harassment, discrimination, disclosure of private data, and pressure to weaken a security boundary are not accepted. Maintainers may close or remove contributions that violate these expectations and will state the reason when doing so does not create a security risk.
-
-Protocol disagreement is expected. Critique the claim, the evidence, and the compatibility consequence; do not turn review into a contest over affiliation or status.
+Do not disclose exploit details, credentials, customer data or private prompts in a public issue. Follow the [security policy](https://github.com/plingjs/pling/blob/main/SECURITY.md) and [security guide](/security/) instead. Keep discussion respectful and evidence-based. Reviewers assess the actual change and its impact on users. Contributions follow the repository license unless a file states otherwise.
 
 ---
 

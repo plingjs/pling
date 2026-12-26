@@ -1,16 +1,16 @@
 ---
-title: "Specification"
+title: "Surface implementation details"
 status: navigation
 release: 0.1
 locale: en
 ---
 <!-- generated:section-index -->
 
-# Specification
+# Surface implementation details
 
-The Surface protocol is versioned independently of the packages. Version 0.1 is the current public draft and defines two wire methods: describe and invoke.
+Pling implements two wire methods, describe and invoke, under the identifier pling.surface/0.1. Use these notes alongside the Surface API reference and the actual implementation.
 
-Start with the [0.1 specification](/spec/0.1/).
+Start with the [0.1 implementation details](/spec/0.1/).
 
 ## Chapters
 
@@ -23,4 +23,4 @@ Start with the [0.1 specification](/spec/0.1/).
 - [Transport bindings](/spec/0.1/transport-bindings)
 - [Security and privacy](/spec/0.1/security-and-privacy)
 - [Conformance](/spec/0.1/conformance)
-- [Versioning and governance](/spec/0.1/versioning-and-governance)
+- [Wire version compatibility](/spec/0.1/versioning-and-governance)

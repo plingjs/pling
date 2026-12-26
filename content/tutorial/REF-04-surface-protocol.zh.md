@@ -11,7 +11,7 @@ status: drafted
 
 `@plingjs/surface` 实现 `pling.surface/0.1` 与传输无关的协议边界。它把已有的动作注册表投影成能力，再把外部调用交回应用现有的执行器。它不负责身份验证、传输选择、DOM 点击，也不维护第二套权限系统。
 
-规范语义见[范围与术语](/zh/spec/0.1/scope-and-terminology)至[消息与包络](/zh/spec/0.1/messages-and-envelopes)。本页只记录参考实现实际导出的接口、默认值与边界。
+本页记录 Pling 当前实现导出的接口、默认值与边界。接入流程见 [describe 与 invoke](/zh/surface/surface-basics-describe-and-invoke)。
 
 ## 公开入口
 
@@ -185,4 +185,4 @@ const response = await surface.handle({
 | Peer 依赖 | 无 |
 | 稳定性 | 1.0 之前的 alpha；包版本与协议版本独立演进 |
 
-包版本与协议版本是两件事。`0.1.x` 的包发布不会自动让 `pling.surface/0.1` 成为稳定标准；本参考也不承诺兼容未列出的协议版本。
+包版本与线上版本相互独立。本参考覆盖 `pling.surface/0.1`，不承诺兼容其他线上版本。

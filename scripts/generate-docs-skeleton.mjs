@@ -19,7 +19,7 @@ const SECTION_META = {
   J: { en: "Vanilla / jQuery", zh: "原生 JS / jQuery", prefix: "/vanilla/" },
   V2: { en: "Vue 2 Legacy", zh: "Vue 2 Legacy", prefix: "/vue2/" },
   S: { en: "Agent Surface", zh: "Agent Surface", prefix: "/surface/" },
-  SPEC: { en: "Specification", zh: "协议规范", prefix: "/spec/0.1/" },
+  SPEC: { en: "Surface implementation details", zh: "Surface 实现细节", prefix: "/spec/0.1/" },
   RCP: { en: "Recipes", zh: "实战方案", prefix: "/recipes/" },
   REF: { en: "Reference", zh: "参考", prefix: "/reference/" },
   TS: { en: "Troubleshooting", zh: "排障", prefix: "/troubleshooting/" },
@@ -38,6 +38,10 @@ const STATUS_META = {
 };
 
 const ROUTE_OVERRIDES = {
+  // Preserve bookmarked URLs after retiring the initiative framing.
+  "M-04": "/about/mission/from-single-site-bridge-to-open-protocol",
+  "S-12": "/surface/versioning-and-governance",
+  "SPEC-10": "/spec/0.1/versioning-and-governance",
   "SITE-01": "/", "SITE-02": "/start/", "SITE-03": "/examples/", "SITE-04": "/recipes/",
   "SITE-05": "/security/", "SITE-06": "/releases/", "SITE-07": "/governance/", "SITE-08": "/license/",
   "SITE-09": "/llms.txt", "V3-01": "/vue/", "V3-03": "/vue/quick-start-add-pling-to-a-vue-app", "V3-26": "/vue/user-memory-and-custom-skills", "R-01": "/react/", "R-26": "/react/user-memory-and-custom-skills", "J-01": "/vanilla/", "J-16": "/vanilla/user-memory-and-custom-skills", "V2-01": "/vue2/", "V2-10": "/vue2/user-memory-and-custom-skills", "S-01": "/surface/",
@@ -210,11 +214,11 @@ const DRAFT_FILES = {
 };
 
 const SECTION_INDEXES = [
-  { route: "/about/", section: "M", en: "About Pling", zh: "关于 Pling", introEn: "Evaluating Pling? Start with [the product overview](/start/). These pages move from the problem and alternatives to Pling's responsibilities, trust boundaries, and the decision to adopt a shared protocol.", introZh: "正在了解 Pling？先看[产品概览](/zh/start/)。这里从问题与方案取舍讲起，再说明 Pling 的职责、信任边界，以及什么时候需要采用共享协议。" },
+  { route: "/about/", section: "M", en: "About Pling", zh: "关于 Pling", introEn: "Evaluating Pling? Start with [the product overview](/start/). These pages move from the problem and alternatives to Pling's responsibilities, trust boundaries, and connecting external agents.", introZh: "正在了解 Pling？先看[产品概览](/zh/start/)。这里从问题与方案取舍讲起，再说明 Pling 的职责、信任边界与外部 Agent 接入方式。" },
   { route: "/concepts/", section: "C", en: "Shared concepts", zh: "共享概念", introEn: "The shared model behind every adapter: declarations, context, execution, approval, failure, continuity, and the boundary between the page and an external agent.", introZh: "所有适配器共享的模型：声明、上下文、执行、确认、失败、连续性，以及页面与外部 Agent 之间的边界。" },
   { route: "/operations/", section: "OPS", en: "Operations", zh: "跨框架运维", introEn: "Cross-framework guides for mounting the assistant, connecting a model gateway, testing capabilities, and operating a production deployment.", introZh: "跨框架的操作指南：挂载助手、连接模型网关、测试能力，并维护生产部署。" },
-  { route: "/spec/", section: "SPEC", en: "Specification", zh: "协议规范", introEn: "The Surface protocol is versioned independently of the packages. Version 0.1 is the current public draft and defines two wire methods: describe and invoke.", introZh: "Surface 协议与软件包分开版本化。0.1 是当前公开草案，定义两个线上方法：describe 与 invoke。" },
-  { route: "/spec/0.1/", section: "SPEC", en: "Specification 0.1", zh: "协议规范 0.1", introEn: "Version 0.1 defines how a page projects capabilities, how a caller obtains bounded context, and how one capability is invoked. Read the chapters in order; later chapters refine errors, transport, security, conformance, and versioning.", introZh: "0.1 定义页面如何投影能力、调用方如何取得有界上下文，以及如何调用一个能力。建议按顺序阅读；后续章节进一步说明错误、传输、安全、一致性与版本。" },
+  { route: "/spec/", section: "SPEC", en: "Surface implementation details", zh: "Surface 实现细节", introEn: "Pling implements two wire methods, describe and invoke, under the identifier pling.surface/0.1. Use these notes alongside the Surface API reference and the actual implementation.", introZh: "Pling 实现标识为 pling.surface/0.1 的两个线上方法 describe 与 invoke。请结合 Surface API 参考和实际实现查阅。" },
+  { route: "/spec/0.1/", section: "SPEC", en: "Surface implementation details 0.1", zh: "Surface 实现细节 0.1", introEn: "Version 0.1 defines how a page projects capabilities, how a caller obtains bounded context, and how one capability is invoked. Read the chapters in order; later chapters refine errors, transport, security, conformance, and versioning.", introZh: "0.1 定义页面如何投影能力、调用方如何取得有界上下文，以及如何调用一个能力。建议按顺序阅读；后续章节进一步说明错误、传输、安全、一致性与版本。" },
   { route: "/reference/", section: "REF", en: "Reference", zh: "精确参考", introEn: "Exact declarations, options, defaults, protocol shapes, error codes, and adapter behavior. Use these pages when you need the precise contract rather than a guided path.", introZh: "精确的声明、选项、默认值、协议结构、错误码与适配器行为。需要核对契约而不是跟着教程操作时，从这里查阅。" },
   { route: "/evidence/", section: "EV", en: "Evidence", zh: "证据与边界", introEn: "What has been measured, how the benchmarks can be reproduced, what failed, and which limits remain. Claims in this section stop where the evidence stops.", introZh: "记录已经测量了什么、基准如何复现、哪些路径失败，以及仍然存在的限制。这一区的结论只覆盖证据能够支持的范围。" },
   { route: "/troubleshooting/", section: "TS", en: "Troubleshooting", zh: "症状排障", introEn: "Start with the symptom you can observe. Each page narrows the cause, identifies the boundary that rejected the action, and gives a repair path without weakening authorization.", introZh: "从能够观察到的症状开始。每页会缩小原因范围、指出在哪个边界拒绝了动作，并给出不削弱授权的修复路径。" },
@@ -283,7 +287,7 @@ function makeSidebars(entries, locale) {
   const trust = [{ text: label("Project and trust", "项目与信任"), items: [
     item2("Security and trust center", "安全与信任中心", "/security/"),
     item2("Releases and support", "发布与支持", "/releases/"),
-    item2("Governance and community", "治理与社区", "/governance/"),
+    item2("Contributing", "参与开发", "/governance/"),
     item2("License and trademark", "许可证与商标", "/license/"),
     item2("Documentation map", "文档索引", "/roadmap"),
   ] }];
@@ -306,7 +310,7 @@ function makeSidebars(entries, locale) {
     [p("/vanilla/")]: groups("J"),
     [p("/vue2/")]: groups("V2"),
     [p("/surface/")]: groups("S"),
-    [p("/spec/")]: [{ text: label("Specification", "协议规范"), items: [item2("Specification overview", "规范总览", "/spec/"), item2("0.1 Draft", "0.1 草案", "/spec/0.1/")] }, ...groups("SPEC")],
+    [p("/spec/")]: [{ text: label("Surface implementation details", "Surface 实现细节"), items: [item2("Overview", "总览", "/spec/"), item2("0.1 details", "0.1 实现细节", "/spec/0.1/")] }, ...groups("SPEC")],
     [p("/reference/")]: [
       { text: label("Reference", "参考"), items: [item2("Reference overview", "参考总览", "/reference/")] },
       ...groups("REF"),
@@ -319,7 +323,7 @@ function makeSidebars(entries, locale) {
         item2("Why Pling", "为什么做 Pling", "/about/mission/why-a-capability-layer"),
         item2("What Pling is, and is not", "Pling 是什么，不是什么", "/about/mission/what-pling-is-and-is-not"),
         item2("Trust and audit", "信任与审计", "/about/mission/trust-authority-and-audit"),
-        item2("Open protocol", "开放协议", "/about/mission/from-single-site-bridge-to-open-protocol"),
+        item2("Connect an external agent", "连接外部 Agent", "/about/mission/from-single-site-bridge-to-open-protocol"),
       ] },
       { text: label("Project", "项目"), items: [
         ...trust[0].items,
@@ -356,13 +360,10 @@ function makeNav(locale) {
       { text: label("Recipes", "实战方案"), link: p("/recipes/") },
     ] },
     { text: "Surface", link: p("/surface/"), activeMatch: "^/(zh/)?surface/" },
-    { text: label("Spec", "规范"), activeMatch: "^/(zh/)?spec/", items: [
-      { text: label("Overview", "总览"), link: p("/spec/") },
-      { text: label("0.1 Draft", "0.1 草案"), link: p("/spec/0.1/") },
-    ] },
-    { text: label("Reference", "参考"), activeMatch: "^/(zh/)?reference/", items: [
+    { text: label("Reference", "参考"), activeMatch: "^/(zh/)?(reference|spec)/", items: [
       { text: label("Reference overview", "参考总览"), link: p("/reference/") },
       { text: label("API reference", "API 参考"), link: p("/reference/api/") },
+      { text: label("Surface wire details", "Surface 线上接口细节"), link: p("/spec/0.1/") },
       ...apiPageLinks(locale).slice(1).map((page) => ({ text: page.title, link: page.route })),
     ] },
     { text: label("About", "关于"), activeMatch: "^/(zh/)?(about|security|releases|governance|community|license|roadmap)/", items: [
@@ -370,10 +371,10 @@ function makeNav(locale) {
       { text: label("Why a capability layer", "为什么需要能力层"), link: p("/about/mission/why-a-capability-layer") },
       { text: label("What Pling is", "Pling 是什么"), link: p("/about/mission/what-pling-is-and-is-not") },
       { text: label("Trust and audit", "信任与审计"), link: p("/about/mission/trust-authority-and-audit") },
-      { text: label("Open protocol", "开放协议"), link: p("/about/mission/from-single-site-bridge-to-open-protocol") },
+      { text: label("Connect an external agent", "连接外部 Agent"), link: p("/about/mission/from-single-site-bridge-to-open-protocol") },
       { text: label("Security", "安全"), link: p("/security/") },
       { text: label("Releases", "发布"), link: p("/releases/") },
-      { text: label("Governance and community", "治理与社区"), link: p("/governance/") },
+      { text: label("Contributing", "参与开发"), link: p("/governance/") },
       { text: label("License", "许可证"), link: p("/license/") },
       { text: label("Documentation map", "文档索引"), link: p("/roadmap") },
     ] },
@@ -493,16 +494,16 @@ function sectionIndex(config, entries, locale) {
     return `- [${pageTitle}](${link})`;
   });
   const aboutQuestions = config.route !== "/about/" ? "" : isZh
-    ? `\n\n## 按问题阅读\n\n| 你想了解…… | 阅读…… |\n| --- | --- |\n| 应用为什么可能需要能力层 | [为什么需要能力层](/zh/about/mission/why-a-capability-layer) |\n| Pling 提供什么，哪些仍由应用负责 | [Pling 是什么，不是什么](/zh/about/mission/what-pling-is-and-is-not) |\n| 身份、同意、确认、授权与审计有什么区别 | [信任、授权与审计](/zh/about/mission/trust-authority-and-audit) |\n| 私有桥接层什么时候需要升级为有版本的协议 | [从单一应用的私有桥接走向开放协议](/zh/about/mission/from-single-site-bridge-to-open-protocol) |\n\n[Surface 指南](/zh/surface/)介绍如何向外部 Agent 开放选定的页面能力；[规范](/zh/spec/0.1/)定义协议要求；[API 参考](/zh/reference/)用于查询具体参数。`
-    : `\n\n## Choose by question\n\n| If you want to know… | Read… |\n| --- | --- |\n| Why an application may need a capability layer | [Why a capability layer](/about/mission/why-a-capability-layer) |\n| What Pling provides and what remains the application's responsibility | [What Pling is, and is not](/about/mission/what-pling-is-and-is-not) |\n| How identity, consent, confirmation, authorization, and audit differ | [Trust, authority, and audit](/about/mission/trust-authority-and-audit) |\n| When a private bridge should become a versioned protocol | [From single-site bridge to open protocol](/about/mission/from-single-site-bridge-to-open-protocol) |\n\nThe [Surface guide](/surface/) explains how to expose selected page capabilities to external agents. The [Spec](/spec/0.1/) defines protocol requirements; the [Reference](/reference/) is for exact API details.`;
+    ? `\n\n## 按问题阅读\n\n| 你想了解…… | 阅读…… |\n| --- | --- |\n| 应用为什么可能需要能力层 | [为什么需要能力层](/zh/about/mission/why-a-capability-layer) |\n| Pling 提供什么，哪些仍由应用负责 | [Pling 是什么，不是什么](/zh/about/mission/what-pling-is-and-is-not) |\n| 身份、同意、确认、授权与审计有什么区别 | [信任、授权与审计](/zh/about/mission/trust-authority-and-audit) |\n| 如何接入外部 Agent | [连接外部 Agent](/zh/about/mission/from-single-site-bridge-to-open-protocol) |\n\n[Surface 指南](/zh/surface/)介绍如何向外部 Agent 开放选定的页面能力；[Surface 参考](/zh/reference/surface-protocol)用于查询实际接口和参数。`
+    : `\n\n## Choose by question\n\n| If you want to know… | Read… |\n| --- | --- |\n| Why an application may need a capability layer | [Why a capability layer](/about/mission/why-a-capability-layer) |\n| What Pling provides and what remains the application's responsibility | [What Pling is, and is not](/about/mission/what-pling-is-and-is-not) |\n| How identity, consent, confirmation, authorization, and audit differ | [Trust, authority, and audit](/about/mission/trust-authority-and-audit) |\n| How to connect an external agent | [Connect an external agent](/about/mission/from-single-site-bridge-to-open-protocol) |\n\nThe [Surface guide](/surface/) explains how to expose selected page capabilities to external agents. The [Surface reference](/reference/surface-protocol) records the current API and parameters.`;
   const chapterSection = config.route === "/about/"
     ? aboutQuestions
     : `\n\n${isZh ? "## 章节" : "## Chapters"}\n\n${items.join("\n")}`;
-  const specLink = config.route === "/spec/" && !isZh ? "\n\nStart with the [0.1 specification](/spec/0.1/)." : config.route === "/spec/" && isZh ? "\n\n从 [0.1 规范](/zh/spec/0.1/) 开始阅读。" : "";
+  const specLink = config.route === "/spec/" && !isZh ? "\n\nStart with the [0.1 implementation details](/spec/0.1/)." : config.route === "/spec/" && isZh ? "\n\n从 [0.1 实现细节](/zh/spec/0.1/) 开始阅读。" : "";
   const apiSection = config.route === "/reference/" ? `\n\n${apiReferenceMarkdown(locale, "##")}` : "";
   const projectLinks = config.route !== "/about/" ? "" : isZh
-    ? "\n\n## 项目与信任\n\n- [安全与信任中心](/zh/security/)\n- [发布、支持矩阵与升级](/zh/releases/)\n- [治理与社区](/zh/governance/)\n- [许可证与商标](/zh/license/)\n- [文档索引](/zh/roadmap)"
-    : "\n\n## Project and trust\n\n- [Security and trust center](/security/)\n- [Releases, support matrix, and upgrades](/releases/)\n- [Governance and community](/governance/)\n- [License and trademark](/license/)\n- [Documentation map](/roadmap)";
+    ? "\n\n## 项目与信任\n\n- [安全与信任中心](/zh/security/)\n- [发布、支持矩阵与升级](/zh/releases/)\n- [参与开发](/zh/governance/)\n- [许可证与商标](/zh/license/)\n- [文档索引](/zh/roadmap)"
+    : "\n\n## Project and trust\n\n- [Security and trust center](/security/)\n- [Releases, support matrix, and upgrades](/releases/)\n- [Contributing](/governance/)\n- [License and trademark](/license/)\n- [Documentation map](/roadmap)";
   const body = `---\ntitle: ${yaml(title)}\nstatus: navigation\nrelease: 0.1\nlocale: ${locale}\n---\n\n# ${title}\n\n${intro}${specLink}${chapterSection}${projectLinks}${apiSection}\n`;
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, placeMarker(body, "<!-- generated:section-index -->"), "utf8");
@@ -529,8 +530,8 @@ function llmsText(entries, locale) {
     return `## ${label}\n\n${items.join("\n")}`;
   }).filter(Boolean).join("\n\n");
   const intro = isZh
-    ? ["# Pling 文档", "", "> Pling（页灵）是面向真实 Web 应用的开放能力层。Agent 从页面显式声明的能力中执行操作，而不是猜 DOM 或绕过业务逻辑。", "", "协议版本为 `pling.surface/0.1`，当前是公开草案；0.1 已实现的方法只有 `describe` 与 `invoke`。业务失败放在成功协议响应的 `result.error` 中，协议失败使用 `ok: false`。", "", `规范入口：${SITE_ORIGIN}/zh/spec/0.1/。完整正文：${SITE_ORIGIN}/zh/llms-full.txt。`]
-    : ["# Pling documentation", "", "> Pling (Page Intelligence) is an open capability layer for real web applications. An agent executes explicitly declared page capabilities instead of guessing the DOM or bypassing business logic.", "", "The protocol is `pling.surface/0.1` and remains a public draft. The only methods implemented by 0.1 are `describe` and `invoke`. Business failures stay inside a successful protocol response as `result.error`; protocol failures use `ok: false`.", "", `Specification entry point: ${SITE_ORIGIN}/spec/0.1/. Full text: ${SITE_ORIGIN}/llms-full.txt.`];
+    ? ["# Pling 文档", "", "> Pling（页灵）是面向真实 Web 应用的开放能力层。Agent 从页面显式声明的能力中执行操作，而不是猜 DOM 或绕过业务逻辑。", "", "当前实现的线上版本为 `pling.surface/0.1`，支持的方法只有 `describe` 与 `invoke`。业务失败放在成功协议响应的 `result.error` 中，协议失败使用 `ok: false`。", "", `Surface 参考：${SITE_ORIGIN}/zh/reference/surface-protocol。完整正文：${SITE_ORIGIN}/zh/llms-full.txt。`]
+    : ["# Pling documentation", "", "> Pling (Page Intelligence) is an open capability layer for real web applications. An agent executes explicitly declared page capabilities instead of guessing the DOM or bypassing business logic.", "", "The implemented wire version is `pling.surface/0.1`. The supported methods are `describe` and `invoke`. Business failures stay inside a successful protocol response as `result.error`; protocol failures use `ok: false`.", "", `Surface reference: ${SITE_ORIGIN}/reference/surface-protocol. Full text: ${SITE_ORIGIN}/llms-full.txt.`];
   const pages = apiPageLinks(locale);
   const pageLines = pages.map((page, index) => {
     const title = index === 0 ? (isZh ? "总览" : "Overview") : page.title;
@@ -580,8 +581,8 @@ function llmsFullText(entries, locale) {
     blocks.push(`# ${page.title}\n\nCanonical: ${SITE_ORIGIN}${page.route}\n\n${body}`);
   }
   const header = isZh
-    ? ["# Pling 文档全文", "", "这是文档站的完整 Markdown 导出版。规范正文 `pling.surface/0.1` 仍是公开草案；各页面中的示例与证据不能替代应用自身的安全、权限和合规审查。", "", `规范入口：${SITE_ORIGIN}/zh/spec/0.1/。`]
-    : ["# Pling documentation — full text", "", "This is the complete Markdown export of the documentation site. The `pling.surface/0.1` specification remains a public draft; examples and evidence in these pages do not replace an application's own security, authorization, or compliance review.", "", `Specification entry point: ${SITE_ORIGIN}/spec/0.1/.`];
+    ? ["# Pling 文档全文", "", "这是文档站的完整 Markdown 导出版。当前实现的线上版本为 `pling.surface/0.1`；各页面中的示例与证据不能替代应用自身的安全、权限和合规审查。", "", `Surface 参考：${SITE_ORIGIN}/zh/reference/surface-protocol。`]
+    : ["# Pling documentation — full text", "", "This is the complete Markdown export of the documentation site. The implemented wire version is `pling.surface/0.1`; examples and evidence in these pages do not replace an application's own security, authorization, or compliance review.", "", `Surface reference: ${SITE_ORIGIN}/reference/surface-protocol.`];
   return `${[...header, ...blocks].join("\n\n---\n\n")}\n`;
 }
 

@@ -1,6 +1,6 @@
 ---
 id: SITE-07
-title: "Governance, RFC, and community"
+title: "Contributing to Pling"
 status: reviewed
 release: later
 prereq: ""
@@ -8,6 +8,6 @@ locale: en
 ---
 <!-- generated:skeleton -->
 
-# Governance, RFC, and community
+# Contributing to Pling
 
 <!-- @include: ../../content/tutorial/SITE-07-governance-rfc-and-community.en.md -->

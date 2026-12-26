@@ -123,6 +123,6 @@ Pling does not define an enterprise RBAC or ABAC model, provide a production app
 
 ## Continue reading
 
-If a page must exchange capabilities with independent clients, [From a single-site integration to an open protocol](/about/mission/from-single-site-bridge-to-open-protocol) explains when a private bridge needs to become a protocol.
+To connect an external client, see [Connect an external agent](/about/mission/from-single-site-bridge-to-open-protocol).
 
 For the deployment threat list and operational checks, read the [Security and trust center](/security/). For the boundary between page capabilities and external clients, read [What is Agent Surface](/surface/).

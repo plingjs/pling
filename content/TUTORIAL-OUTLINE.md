@@ -25,7 +25,7 @@ website/（公开文档唯一真相）
 默认入口固定为：
 
 ```text
-Docs · Examples · Surface · Spec · Reference · About
+Docs · Examples · Surface · Reference · About
 ```
 
 其中：
@@ -33,9 +33,8 @@ Docs · Examples · Surface · Spec · Reference · About
 - `Docs` 负责首次成功与框架接入；
 - `Examples` 负责“先看见它真的能工作”；
 - `Surface` 负责外部 Agent 的能力、上下文与控制；
-- `Spec` 负责版本化、规范性的互操作契约；
 - `Reference` 负责穷举 API、配置、错误码与 Schema；
-- `About` 负责使命、架构、安全、发布、治理与社区。
+- `About` 负责产品定位、架构、安全、发布与贡献。
 
 评测和限制信息归入相关页面，不单列普通用户入口。
 
@@ -44,7 +43,7 @@ Docs · Examples · Surface · Spec · Reference · About
 产品定位固定为一句话：
 
 > **Pling is the agent capability layer for web apps.**
-> 它由 Vue / React / Vanilla SDK、浏览器运行时、Agent Surface 与版本化规范组成；不是一个宿主应用框架。
+> 它由 Vue / React / Vanilla SDK、浏览器运行时、Agent Surface 与当前实现的接口参考组成；不是一个宿主应用框架。
 
 ## 1. 这份文件为什么存在
 
@@ -146,7 +145,7 @@ Docs · Examples · Surface · Spec · Reference · About
 | `Surface` | 外部 Agent 如何安全接入 | S |
 | `Spec` | 不同实现必须一致什么 | SPEC |
 | `Reference` | 参数、签名、错误码、Schema 在哪里 | REF |
-| `About` | 为什么做、边界、治理与版本 | M、SITE-05 至 SITE-09 |
+| `About` | 产品定位、边界、贡献与版本 | M、SITE-05 至 SITE-09 |
 
 `Docs` 下拉包含：
 
@@ -176,19 +175,19 @@ Why Pling · Architecture · Security · Releases · Governance · Community · 
 | 共享运维 | `/operations/` | 网关、主题、测试、生产、升级 |
 | 框架线 | `/vue/` `/react/` `/vanilla/` `/vue2/` | 各技术栈独立学习线 |
 | Surface | `/surface/` | 外部 Agent 接入 |
-| Spec | `/spec/0.1/` | 版本化规范；未来 `/spec/0.2/` |
+| Surface 实现细节 | `/spec/0.1/` | 当前实现参考；保留原 URL |
 | Recipes | `/recipes/` | 任务型方案；每个框架独立 URL |
 | Reference | `/reference/` | 生成式 API 查询 |
 | Troubleshooting | `/troubleshooting/` | 症状排障 |
 | About | `/about/` | 使命、架构、对比、路线 |
-| 项目面 | `/security/` `/releases/` `/governance/` `/community/` `/license/` | 信任与开源治理；历史 `/evidence/` 路由重定向到 `/security/` |
+| 项目面 | `/security/` `/releases/` `/governance/` `/community/` `/license/` | 信任与开源贡献；历史 `/evidence/` 路由重定向到 `/security/` |
 
 ### 4.3 默认阅读路径
 
 ```text
 开发者：Live demo → Quick start → Inspect a run → Concepts → Recipe
 存量项目：Existing app → First action → Coverage → Migrate → Production
-评估者：Why → Architecture → Security → Surface → Spec
+评估者：Why → Architecture → Security → Surface → Reference
 运维者：Operations → Gateway → Security → Support matrix → Production
 外部 Agent 开发者：Surface → describe / invoke → Client quickstart → Delegation → Conformance
 ```
@@ -219,9 +218,9 @@ Why Pling · Architecture · Security · Releases · Governance · Community · 
 | **Pling** | Agent capability layer for web apps；中文名「页灵」 |
 | **Pling SDK** | Vue / React / Vanilla 的接入包与运行时 |
 | **Agent Surface** | 能力、上下文、控制三个平面的契约 |
-| **`pling.surface/0.1`** | Surface 的版本化协议标识；目前是 Draft |
+| **`pling.surface/0.1`** | Surface 当前实现的线上版本标识 |
 | **Surface Gateway** | 企业侧的身份、委托、限流、审计与策略边界 |
-| **Surface Spec** | 规范正文；不是教程，不是产品介绍 |
+| **Surface 实现细节** | 当前线上接口参考；保留原路由 |
 
 `framework` 只用来指宿主框架，例如 Vue、React、jQuery。不得写 `Pling Framework`；Pling 是 capability layer，不是另一个应用框架。
 
@@ -234,25 +233,12 @@ Agent Surface                  是 Web 应用允许 Agent 做什么的业务契�
 
 Surface 不要求所有 Agent 换传输协议；它可以编译或适配到 MCP、HTTP/SSE、postMessage 或未来的浏览器能力。它永远不提供 `click(selector)`、`eval(script)` 这类通用逃逸口。
 
-### 5.3 标准化路线
+### 5.3 当前实现与使用边界
 
-```text
-可运行参考实现
-  → 单站点真实证据
-  → 两个独立实现
-  → Spec 0.1 Draft
-  → 中立技术委员会
-  → 基金会 / 认证 / 长期治理
-```
-
-在这些门槛完成前：
-
-- 不把 `pling.surface/0.1` 称为行业标准；
-- 不把认证标志当作营销徽章；
-- 不把参考实现称为生产系统；
+- 以实际软件包、示例和测试记录描述 `pling.surface/0.1` 的行为；不对未实现的接口或其他版本作兼容性承诺。
+- 参考服务必须由应用按自身环境配置与运行；不把参考实现称为生产系统。
 - 不承诺 Pling 能阻止所有恶意 Agent（CDP 与宿主环境仍可能绕过页面层）。
 
-站点级 `Agent Access Manifest` 是一个有价值的未来扩展方向，但**不属于 0.1**；只有在协议、授权和后端执行边界明确后才进入公开规范。
 
 ## 6. 写作与排序规则
 
@@ -311,7 +297,7 @@ Surface 不要求所有 Agent 换传输协议；它可以编译或适配到 MCP�
 
 ## 7. Mission · 使命与定位（M）
 
-回答为什么需要能力层、Pling 是什么、信任边界在哪里、如何走向开放协议。不写 API 教程。
+回答为什么需要能力层、Pling 是什么、信任边界在哪里、如何接入外部 Agent。不写 API 教程。
 
 默认成熟度：`n/a`。首发：全部 `0.1`。
 
@@ -320,7 +306,7 @@ Surface 不要求所有 Agent 换传输协议；它可以编译或适配到 MCP�
 | M-01 | Why a capability layer | 为什么需要能力层 | — | drafted | 0.1 |
 | M-02 | What Pling is, and is not | Pling 是什么，不是什么 | M-01 | drafted | 0.1 |
 | M-03 | Trust, authority, and audit | 信任、授权与审计 | M-02 | reviewed | 0.1 |
-| M-04 | From single-site bridge to open protocol | 从单一应用的私有桥接走向开放协议 | M-03 | reviewed | 0.1 |
+| M-04 | Connect an external agent | 连接外部 Agent | M-03 | reviewed | 0.1 |
 
 ## 8. Shared Concepts · 共享概念主干（C）
 
@@ -506,7 +492,7 @@ Surface 是与框架学习线并列的产品面，不是“高级功能”子菜
 | S-09 | Revoke access and audit actions | 撤销访问与审计操作 | S-04 / S-08 | drafted | later |
 | S-10 | Conformance and interoperability | 一致性与互操作 | S-05 | drafted | later |
 | S-11 | Threat model and legal boundaries | 威胁模型与法律边界 | M-03 / S-09 | drafted | later |
-| S-12 | Versioning and governance | 版本与治理 | S-10 / S-11 | drafted | later |
+| S-12 | Surface compatibility in applications | 应用中的 Surface 兼容性 | S-10 / S-11 | drafted | later |
 
 ## 15. 内部评测与证据台账（EV）
 
@@ -523,11 +509,11 @@ EV 保留 Benchmark、互操作、失败样本与采用情况的内部内容记�
 | EV-05 | Adoption evidence and case studies | 采用证据与案例 | EV-01 | drafted | later |
 | EV-06 | Security audits and incident history | 安全审计与事件记录 | S-11 | drafted | later |
 
-## 16. Protocol Specification · 协议规范（SPEC）
+## 16. Surface implementation details · Surface 实现细节（SPEC）
 
-规范区回答“什么是真的”，不是教程。使用版本化 URL、规范性语言、机器可读 Schema、错误码注册表和一致性测试向量。
+本区使用既有章节 ID 与 URL 记录当前实现的线上接口、Schema、错误码与测试边界，不再推进独立规范倡议。
 
-默认成熟度：`draft`；`since: 0.1`。0.1 公开时只发布 `SPEC-01` 至 `SPEC-05`。
+默认成熟度：`draft`；以实际实现与已验证行为为准。
 
 | ID | Canonical title | 中文工作标题 | 前置 | 状态 | 首发 |
 | --- | --- | --- | --- | --- | --- |
@@ -540,7 +526,7 @@ EV 保留 Benchmark、互操作、失败样本与采用情况的内部内容记�
 | SPEC-07 | Transport bindings | 传输绑定 | SPEC-05 | drafted | later |
 | SPEC-08 | Security and privacy | 安全与隐私 | SPEC-04 / SPEC-07 | drafted | later |
 | SPEC-09 | Conformance | 一致性 | SPEC-05 / SPEC-06 / SPEC-07 / SPEC-08 | drafted | later |
-| SPEC-10 | Versioning and governance | 版本与治理 | SPEC-09 | drafted | later |
+| SPEC-10 | Wire version compatibility | 线上版本兼容性 | SPEC-09 | drafted | later |
 
 ## 17. Recipes · 任务型方案（RCP）
 
@@ -622,7 +608,7 @@ Reference 负责穷举、签名、默认值、错误码和兼容性。**REF ID �
 | SITE-04 | Examples and recipes index | 示例与任务索引 | `/recipes/` | drafted | 0.1 |
 | SITE-05 | Security and trust center | 安全与信任中心 | `/security/` | reviewed | 0.1 |
 | SITE-06 | Releases, support matrix, and upgrades | 发布、支持矩阵与升级 | `/releases/` | reviewed | 0.1 |
-| SITE-07 | Governance, RFC, and community | 治理、RFC 与社区 | `/governance/` | reviewed | later |
+| SITE-07 | Contributing to Pling | 参与 Pling 开发 | `/governance/` | reviewed | later |
 | SITE-08 | License and trademark | 许可证与商标 | `/license/` | reviewed | 0.1 |
 | SITE-09 | Documentation for agents | 面向 Agent 的文档 | `/llms.txt` | drafted | later |
 
@@ -630,7 +616,7 @@ Reference 负责穷举、签名、默认值、错误码和兼容性。**REF ID �
 
 `SITE-06` 必须包含：SDK 版本、浏览器支持、Vue/React/Node 支持矩阵、升级路径、弃用策略、已知不兼容。
 
-`SITE-07` 必须包含：公开 RFC、技术指导委员会的产生方式、商标与认证规则、行为准则、贡献流程和利益冲突说明。
+`SITE-07` 说明现有贡献流程、安全报告方式和交流要求。
 
 `SITE-09` 至少生成 `llms.txt`、完整 Markdown 导出与可引用的稳定锚点；这是 Agent 时代文档站的基础能力，不替代人工可读页面。
 
@@ -648,7 +634,7 @@ Reference 负责穷举、签名、默认值、错误码和兼容性。**REF ID �
 | `0.1-vue2` | V2-01 至 V2-04、V2-06 至 V2-07、V2-09 至 V2-10 | Vue 2.7 适配器子集 |
 | `0.1-ops` | OPS-01 至 OPS-05 | 跨框架的入口、网关、生产、测试 |
 | `0.1-surface` | S-01 至 S-05、S-07 | 外部 Agent 的最小真实闭环 |
-| `0.1-spec` | SPEC-01 至 SPEC-05 | 公开最小协议，标记 Draft |
+| `0.1-spec` | SPEC-01 至 SPEC-05 | 核对当前 Surface 接口细节 |
 | `0.1-recipes` | RCP-01 至 RCP-03 | 最常见业务任务 |
 | `0.1-reference` | REF-01/02/04/07/08/09/11/15 | 能查、能排障 |
 | `0.1-troubleshooting` | TS-01/02/03/05/06 | 首次接入最常见失败 |
@@ -738,7 +724,7 @@ React / Vanilla 的公开页面随对应适配器验证完成度开放；Vue 2.7
 | 1 | 公开 IA 与内容台账分层；180 个内部单元不进入同一个侧边栏 |
 | 2 | 首发先 Start / Demo / Quick Start，Mission 放在 About |
 | 3 | 产品身份固定为 agent capability layer；`framework` 只指宿主框架 |
-| 4 | 公共导航固定为 Docs / Examples / Surface / Spec / Reference / About |
+| 4 | 公共导航固定为 Docs / Examples / Surface / Reference / About |
 | 5 | 评测与限制材料留在相关页面或内部台账，不单列 Evidence 一级入口 |
 | 6 | Spec 与教程同站但独立版本化；0.1 只作为 Draft |
 | 7 | 框架特有内容分线；跨框架运维进入 OPS，避免四份重复 |

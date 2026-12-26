@@ -2,16 +2,16 @@
 
 > Pling（页灵）是面向真实 Web 应用的开放能力层。Agent 从页面显式声明的能力中执行操作，而不是猜 DOM 或绕过业务逻辑。
 
-协议版本为 `pling.surface/0.1`，当前是公开草案；0.1 已实现的方法只有 `describe` 与 `invoke`。业务失败放在成功协议响应的 `result.error` 中，协议失败使用 `ok: false`。
+当前实现的线上版本为 `pling.surface/0.1`，支持的方法只有 `describe` 与 `invoke`。业务失败放在成功协议响应的 `result.error` 中，协议失败使用 `ok: false`。
 
-规范入口：https://plingjs.dev/zh/spec/0.1/。完整正文：https://plingjs.dev/zh/llms-full.txt。
+Surface 参考：https://plingjs.dev/zh/reference/surface-protocol。完整正文：https://plingjs.dev/zh/llms-full.txt。
 
 ## 使命与定位
 
 - [为什么需要能力层](https://plingjs.dev/zh/about/mission/why-a-capability-layer)
 - [Pling 是什么，不是什么](https://plingjs.dev/zh/about/mission/what-pling-is-and-is-not)
 - [信任、授权与审计](https://plingjs.dev/zh/about/mission/trust-authority-and-audit)
-- [从单一应用的私有桥接走向开放协议](https://plingjs.dev/zh/about/mission/from-single-site-bridge-to-open-protocol)
+- [连接外部 Agent](https://plingjs.dev/zh/about/mission/from-single-site-bridge-to-open-protocol)
 
 ## 共享概念
 
@@ -144,9 +144,9 @@
 - [撤销访问与审计操作](https://plingjs.dev/zh/surface/revoke-access-and-audit-actions)
 - [一致性与互操作](https://plingjs.dev/zh/surface/conformance-and-interoperability)
 - [威胁模型与法律边界](https://plingjs.dev/zh/surface/threat-model-and-legal-boundaries)
-- [版本与治理](https://plingjs.dev/zh/surface/versioning-and-governance)
+- [应用中的 Surface 兼容性](https://plingjs.dev/zh/surface/versioning-and-governance)
 
-## 协议规范
+## Surface 实现细节
 
 - [范围与术语](https://plingjs.dev/zh/spec/0.1/scope-and-terminology)
 - [能力模型](https://plingjs.dev/zh/spec/0.1/capability-model)
@@ -157,7 +157,7 @@
 - [传输绑定](https://plingjs.dev/zh/spec/0.1/transport-bindings)
 - [安全与隐私](https://plingjs.dev/zh/spec/0.1/security-and-privacy)
 - [一致性](https://plingjs.dev/zh/spec/0.1/conformance)
-- [版本与治理](https://plingjs.dev/zh/spec/0.1/versioning-and-governance)
+- [线上版本兼容性](https://plingjs.dev/zh/spec/0.1/versioning-and-governance)
 
 ## 实战方案
 
@@ -215,7 +215,7 @@
 - [示例与任务索引](https://plingjs.dev/zh/recipes/)
 - [安全与信任中心](https://plingjs.dev/zh/security/)
 - [发布、支持矩阵与升级](https://plingjs.dev/zh/releases/)
-- [治理、RFC 与社区](https://plingjs.dev/zh/governance/)
+- [参与 Pling 开发](https://plingjs.dev/zh/governance/)
 - [许可证与商标](https://plingjs.dev/zh/license/)
 
 ## API 参考
