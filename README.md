@@ -2,30 +2,46 @@
 
 [简体中文](./README.zh-CN.md)
 
-Pling is an open capability layer for web applications. A page declares what an
-agent may inspect and do; the agent executes those operations through the same
-controls and business logic people use. Validation, authorization, state, and
-final authority remain in the application.
+Pling adds an AI assistant to an existing web application. Declare the actions,
+records, and state you want the assistant to use; it calls your application's
+own controls and business logic. Your application still owns validation,
+authorization, and the final outcome.
 
-Pling is not a browser agent, a replacement for backend APIs, or a generic click
-layer. It provides a bounded, auditable interface between a web application and
-an agent runtime. An action being visible never means it is authorized.
+> Status: `0.1.0-alpha.11` (preview). APIs can change. Check the
+> [release notes and support matrix](https://plingjs.dev/releases/) before production use.
 
-> Status: `0.1.0-alpha.11`. Package APIs and the Surface protocol may still change.
-> Check [releases](https://plingjs.dev/releases/) before relying on a production deployment.
+## Try it
 
-## What it provides
+- [Live Todo example](https://plingjs.dev/examples/quickstart): add a task and
+  mark an existing one complete. The hosted demo uses the site’s model gateway.
+- [Vue 3 quick start](https://plingjs.dev/vue/quick-start-add-pling-to-a-vue-app)
+- [React quick start](https://plingjs.dev/react/quick-start-add-pling-to-a-react-app)
+- [Vanilla JavaScript and jQuery](https://plingjs.dev/vanilla/)
 
-- **Declared capabilities.** Actions, records, regions, and read-only state are
-  named by the application instead of guessed from selectors.
-- **Page-native execution.** An agent runs the same handlers, validation, and
-  confirmation gates as a person using the interface.
-- **Bounded context.** The model receives only the records, fields, regions, and
-  view state needed for the current task.
-- **Human authority.** Confirmation, handoff, delegated access, and audit remain
-  explicit boundaries rather than model decisions.
-- **An external-agent contract.** `pling.surface/0.1` defines `describe` and
-  `invoke` for controlled access from an agent outside the page.
+Install the adapter for your application (choose one):
+
+```bash
+npm install @plingjs/vue
+# or: npm install @plingjs/react
+# or: npm install @plingjs/vanilla
+```
+
+Follow the corresponding guide to register a few page actions and connect a
+model. You do not need to rewrite your backend or expose every page control.
+Keep model keys on your server.
+
+## What you can build
+
+- **In-app assistant.** Expose selected actions, records, regions, and read-only state.
+- **Page-native execution.** Reuse the same handlers, validation, and confirmation gates as a person.
+- **Task context.** Give the model the relevant records and state, not the whole application store.
+- **External agent integration.** Use Pling's Agent Surface and reference gateway
+  to let an authorized external agent discover and invoke selected capabilities.
+- **Human control.** The application decides which actions need confirmation;
+  handoff, delegation, and audit are explicit when configured.
+
+Pling is not a general browser automation agent and does not replace backend
+authorization. Declaring a capability does not grant permission to execute it.
 
 ## Packages
 
@@ -35,7 +51,7 @@ an agent runtime. An action being visible never means it is authorized.
 | `@plingjs/ui` | Shared locale, message, theme, and class-name contracts |
 | `@plingjs/dom` | DOM targeting, visibility, scrolling, and browser primitives |
 | `@plingjs/agent` | Agent loop, context assembly, confirmation, continuity, and telemetry |
-| `@plingjs/surface` | Agent Surface projection and the `describe` / `invoke` protocol |
+| `@plingjs/surface` | Agent Surface implementation for `describe` and `invoke` |
 | `@plingjs/surface-browser` | Page-side Surface sessions, WebSocket transport, bridge, and reconnect lifecycle |
 | `@plingjs/surface-gateway` | Reference Node transport and control plane for page sessions, pairing, MCP, scope, revocation, and audit |
 | `@plingjs/delegation` | Delegation contracts and web-standard handlers |
@@ -51,11 +67,8 @@ an agent runtime. An action being visible never means it is authorized.
 English is served from the root, Chinese from `/zh`:
 
 - [Documentation](https://plingjs.dev/start/)
-- [Vue quick start](https://plingjs.dev/vue/quick-start-add-pling-to-a-vue-app)
-- [React quick start](https://plingjs.dev/react/quick-start-add-pling-to-a-react-app)
-- [Vanilla JavaScript and jQuery](https://plingjs.dev/vanilla/)
 - [Agent Surface](https://plingjs.dev/surface/)
-- [Specification 0.1](https://plingjs.dev/spec/0.1/)
+- [Surface integration reference](https://plingjs.dev/reference/surface-protocol)
 
 ## Development
 
@@ -69,7 +82,9 @@ pnpm dev:docs
 Open `http://localhost:5190/`. Workspace packages resolve through their built
 `dist/` directories, so run `pnpm build` once after cloning. Tutorial previews
 are generated assets, so run `pnpm tutorial:build` once as well. The introductory
-examples use a deterministic scripted model and do not require a provider key.
+tutorial previews use a deterministic scripted model and do not require a provider key.
+For the live examples, configure the local model gateway as described in
+[examples/GATEWAY.md](examples/GATEWAY.md).
 
 To build one tutorial fixture against locally packed packages:
 
