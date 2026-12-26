@@ -19,6 +19,10 @@ your own server.
 The host names are examples. Every name can be replaced through `deploy/.env`
 without changing application code.
 
+Prefer managed hosting over running Docker and Caddy yourself? See
+[floo.md](floo.md) for the same stack deployed on Floo, with each service as
+its own app and the same environment variables.
+
 ## Configure
 
 ```bash
