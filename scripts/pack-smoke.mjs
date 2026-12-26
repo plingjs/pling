@@ -1,12 +1,13 @@
-import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { ALL_PACKAGES, buildAndPackPackages, run } from "./lib/pack-packages.mjs";
 
 const repo = resolve(import.meta.dirname, "..");
 const temp = await mkdtemp(join(tmpdir(), "pling-pack-smoke-"));
 const tarballs = await buildAndPackPackages({ root: repo, temp });
+const gatewayVersion = JSON.parse(await readFile(join(repo, "packages/surface-gateway/package.json"), "utf8")).version;
 
 const app = join(temp, "app");
 await mkdir(join(app, "src"), { recursive: true });
@@ -218,7 +219,7 @@ try {
   });
   const response = await fetch(new URL("/health", running.baseUrl));
   const health = await response.json();
-  if (!response.ok || health.service !== "pling-surface-gateway" || health.version !== "0.1.0-alpha.11") {
+  if (!response.ok || health.service !== "pling-surface-gateway" || health.version !== ${JSON.stringify(gatewayVersion)}) {
     throw new Error("surface-gateway CLI health check failed: " + response.status + " " + JSON.stringify(health));
   }
 } finally {
@@ -584,6 +585,16 @@ console.log("✓ React 16.3 legacy runtime smoke passed");
 );
 run("node", ["runtime-smoke.mjs"], { cwd: react16App });
 console.log("✓ React 16.3 legacy 发布包冒烟通过：install / typecheck / Vite build / runtime");
+// Release automation retains the exact tarballs that passed every smoke.
+const releasePackDir = process.env.PLING_RELEASE_PACK_DIR;
+if (releasePackDir) {
+  const output = resolve(releasePackDir);
+  await mkdir(output); // Refuse an existing directory; never overwrite a release bundle.
+  for (const file of Object.values(tarballs)) {
+    await copyFile(file, join(output, basename(file)));
+  }
+  console.log(`✓ Verified release tarballs saved to ${output}`);
+}
 await rm(temp, { recursive: true, force: true });
 
 async function freePort() {

@@ -1,0 +1,138 @@
+name: npm release
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/npm-release.json]
+  workflow_dispatch:
+
+concurrency:
+  group: pling-npm-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: github.repository == 'plingjs/pling' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.11.2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - id: plan
+        run: node scripts/npm-release.mjs plan
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm release:check
+      - run: pnpm pack:check
+        env:
+          PLING_RELEASE_PACK_DIR: ${{ runner.temp }}/pling-release
+      - run: node scripts/npm-release.mjs bundle "${{ runner.temp }}/pling-release"
+      - run: node scripts/test-npm-release.cjs "${{ runner.temp }}/pling-release"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-release-tarballs
+          path: ${{ runner.temp }}/pling-release/
+          if-no-files-found: error
+          retention-days: 14
+
+  gate:
+    needs: prepare
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 60
+    steps:
+      - name: Require full CI success for this exact main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 56); do
+            result=$(gh api "repos/plingjs/pling/actions/workflows/ci.yml/runs?event=push&head_sha=$GITHUB_SHA"               --jq '.workflow_runs | sort_by(.created_at) | last // {} | [.status, .conclusion, .id] | @tsv')
+            IFS=$'\t' read -r status conclusion run_id <<< "$result"
+            if [ "$status" = completed ]; then
+              echo "CI run $run_id concluded $conclusion for $GITHUB_SHA"
+              [ "$conclusion" = success ] && exit 0
+              exit 1
+            fi
+            sleep 60
+          done
+          echo "Full CI not verified for this release commit"
+          exit 1
+
+  publish:
+    needs: [prepare, gate]
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm install --global npm@11.21.3 --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-release-tarballs
+          path: ${{ runner.temp }}/pling-release
+      - run: node scripts/npm-release.mjs publish "${{ runner.temp }}/pling-release"
+
+  verify:
+    needs: [prepare, publish]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-release-tarballs
+          path: ${{ runner.temp }}/pling-release
+      - run: node scripts/npm-release.mjs verify "${{ runner.temp }}/pling-release"
+
+  promote:
+    needs: [prepare, publish, verify]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: npm install --global npm@11.21.3 --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-release-tarballs
+          path: ${{ runner.temp }}/pling-release
+      - run: node scripts/npm-release.mjs promote "${{ runner.temp }}/pling-release"

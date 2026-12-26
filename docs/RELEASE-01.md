@@ -117,6 +117,33 @@ Cloudflare 边缘，国内用户直接访问阿里云 VPS。
 - 发现错误时发布新的补丁版并移动 dist-tag；不依赖 `npm unpublish` 修正问题。
 - npm 账号启用 2FA；`@plingjs` scope 的发布权限只授予必要账号。
 
+### GitHub Actions 可信发布（npm OIDC）
+
+`.github/workflows/npm-release.yml` 只在主分支上的 `.github/npm-release.json`
+变更或手动触发时运行，默认 `publish: false`，仅打包、测试并保存 14 个包的
+实际 tarball 与 SHA-512 校验清单，不写 npm。发布准备好后，在同一 PR 中更新统一包版本、
+对应 changelog、网关版本与 API 参考，并将发布计划中的 `version`、`previousVersion`
+与 `publish: true` 设置为已确认的新版本、当前发布版本和正式发布意图。
+
+由 npm 包维护者在每个 @plingjs 包的 Settings → Trusted publishing 中绑定：
+
+- Provider：GitHub Actions
+- Organization/user：`plingjs`；Repository：`pling`
+- Workflow filename：`npm-release.yml`（只填文件名）
+- Environment：留空（本工作流没有指定 environment）
+- 允许 `npm publish` 和 `npm dist-tag`（两个权限独立；后者用于验证全组后同步 `next` 与 `latest`）。
+
+不要在工作流落地、候选版本可以发布之前提前配置：新绑定须在两天内首次成功发布。
+保留已有合法的绑定与权限设置，不需要长期 npm token，不将密码或 OTP 写入仓库。
+参见 [npm 官方可信发布文档](https://docs.npmjs.com/trusted-publishers/)。
+
+正式发布先等待同一 main 提交的完整 CI 成功，再使用通过 pack smoke 的同一批 tarball，先发布到独立
+`candidate-<version>` 标签，再以公开 npm registry 进行全组完整性与新目录安装/导入检查。
+验证成功后才更新 `next` 与 `latest`，逐包检查实际标签。OIDC 写权限只在发布和标签
+更新两个 job 中开放，候选消费者测试没有此权限。npm 不提供跨包原子发布；
+若中途失败，停止并核对已发布版本的校验值与标签，不覆盖版本、不盲目重试或回退。
+同一批 tarball 校验值一致时才允许明确恢复。工作流目前默认干跑，不代表已获 npm 权限。
+
 ## 4. 执行顺序
 
 ### 第 1 步：公开工作区清理
