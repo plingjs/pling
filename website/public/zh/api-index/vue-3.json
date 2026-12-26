@@ -4,7 +4,7 @@
   "page": "vue3",
   "route": "/zh/reference/api/vue-3",
   "package": "@plingjs/vue",
-  "version": "0.1.0-alpha.11",
+  "version": "0.1.0-alpha.12",
   "since": "0.1.0-alpha.2",
   "stability": "preview",
   "compatibility": null,

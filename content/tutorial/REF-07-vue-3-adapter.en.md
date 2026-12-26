@@ -203,7 +203,7 @@ Two rules do not move into the wrapper:
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/vue` `0.1.0-alpha.11` |
+| Applies to | `@plingjs/vue` `0.1.0-alpha.12` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Vue 3 in browsers with ES2022 modules; Node.js 20 or later for SSR and builds |
 | Peer dependencies | `vue ^3` |

@@ -18680,7 +18680,7 @@ This is the difference between “the model can click a button” and “the mod
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/core` `0.1.0-alpha.11` |
+| Applies to | `@plingjs/core` `0.1.0-alpha.12` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
 | Peer dependencies | None |
@@ -19005,7 +19005,7 @@ Traces are opt-in and bounded. They are diagnostic data, not an audit log, and t
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/agent` `0.1.0-alpha.11` |
+| Applies to | `@plingjs/agent` `0.1.0-alpha.12` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
 | Peer dependencies | None |
@@ -19191,7 +19191,7 @@ Do not send the whole application translation catalog into the model context. Th
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/ui` `0.1.0-alpha.11` |
+| Applies to | `@plingjs/ui` `0.1.0-alpha.12` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
 | Peer dependencies | None |
@@ -19374,7 +19374,7 @@ The adapter around this call still owns authentication, HTTP, SSE, CORS, body li
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/surface` `0.1.0-alpha.11` |
+| Applies to | `@plingjs/surface` `0.1.0-alpha.12` |
 | Protocol | `pling.surface/0.1` (Draft) |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
@@ -19536,7 +19536,7 @@ Reference implementations cover credentials, revocation, multi-instance invalida
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/delegation` `0.1.0-alpha.11` |
+| Applies to | `@plingjs/delegation` `0.1.0-alpha.12` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later on the server |
 | Peer dependencies | None; the application supplies the store, event bus, and identity adapter |
@@ -19704,7 +19704,7 @@ The gateway is not a policy engine, secret vault, cost-accounting service, or pr
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/server` `0.1.0-alpha.11` |
+| Applies to | `@plingjs/server` `0.1.0-alpha.12` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Node.js 20 or later |
 | Peer dependencies | None |
@@ -19912,7 +19912,7 @@ Two rules do not move into the wrapper:
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/vue` `0.1.0-alpha.11` |
+| Applies to | `@plingjs/vue` `0.1.0-alpha.12` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Vue 3 in browsers with ES2022 modules; Node.js 20 or later for SSR and builds |
 | Peer dependencies | `vue ^3` |
@@ -20136,7 +20136,7 @@ The legacy entry exposes feedback, guide targets, and task entrances through its
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/react` `0.1.0-alpha.11` |
+| Applies to | `@plingjs/react` `0.1.0-alpha.12` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | React 16.8+ for the Hooks entry; React 16.3+ for the legacy entry; browsers with ES2022 modules; Node.js 20 or later for SSR and builds |
 | Peer dependencies | `react >=16.3` |
@@ -20398,7 +20398,7 @@ Attach Pling after the element exists. If a plugin replaces the DOM node afterwa
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/vanilla` `0.1.0-alpha.11` |
+| Applies to | `@plingjs/vanilla` `0.1.0-alpha.12` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for builds |
 | Peer dependencies | None; jQuery is optional |
@@ -20589,7 +20589,7 @@ Do not infer Vue 3 parity from the shared directive names. Compare the [Vue 3 ad
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/vue2` `0.1.0-alpha.11` |
+| Applies to | `@plingjs/vue2` `0.1.0-alpha.12` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Vue 2.7 in browsers with ES2022 modules; Node.js 20 or later for builds |
 | Peer dependencies | `vue ^2.7.0` |
@@ -20709,7 +20709,7 @@ Do not map codes to adapter-specific strings in business code. Use `describePlin
 
 | Item | Value |
 | --- | --- |
-| Applies to | Runtime and adapter error surfaces in `@plingjs/*` `0.1.0-alpha.11` |
+| Applies to | Runtime and adapter error surfaces in `@plingjs/*` `0.1.0-alpha.12` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
 | Peer dependencies | Those of the adapter being used |
@@ -20880,7 +20880,7 @@ Relevant examples cover MPA continuity, Shadow DOM projection, same-origin ifram
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/continuity-http` `0.1.0-alpha.11` |
+| Applies to | `@plingjs/continuity-http` `0.1.0-alpha.12` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for the HTTP backend |
 | Peer dependencies | None |
@@ -21025,7 +21025,7 @@ A future public conformance kit may exist, but until it is versioned, published,
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/surface` `0.1.0-alpha.11` |
+| Applies to | `@plingjs/surface` `0.1.0-alpha.12` |
 | Protocol | `pling.surface/0.1` (Draft) |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
@@ -21166,7 +21166,7 @@ If these artifacts are added later, they must be generated from the same types a
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/surface` `0.1.0-alpha.11` |
+| Applies to | `@plingjs/surface` `0.1.0-alpha.12` |
 | Protocol | `pling.surface/0.1` (Draft) |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
@@ -21865,7 +21865,7 @@ Unknown task ids, unknown fields, duplicate definitions, a missing bound record,
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/agent`, `@plingjs/vanilla`, `@plingjs/surface` `0.1.0-alpha.11` |
+| Applies to | `@plingjs/agent`, `@plingjs/vanilla`, `@plingjs/surface` `0.1.0-alpha.12` |
 | Introduced | `0.1.0-alpha.6` |
 | `goal()` introduced | `0.1.0-alpha.9` |
 | Runtime | Browsers with ES2022 modules; the task controller runs in Node.js 20 or later |
@@ -23141,7 +23141,7 @@ Choose the framework you are integrating. Each page contains only that framework
 
 The parameter tables are the main contract here. Look up a field's type, required status, default, and applicable scenario on the current framework page; follow the linked reference only when you need field-level semantics or error codes.
 
-There are **5** API pages covering **10** capability groups; the current version is `0.1.0-alpha.11` with **preview** stability.
+There are **5** API pages covering **10** capability groups; the current version is `0.1.0-alpha.12` with **preview** stability.
 
 ## Choose by framework
 
@@ -23162,10 +23162,10 @@ Runtime, page continuity, testing, and diagnostic APIs share one implementation:
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
 
 | Item | Value |
 | --- | --- |
@@ -23202,9 +23202,9 @@ This page lists only `@plingjs/vue` entry points, plus the shared-package types 
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/vue` | vue ^3 | `0.1.0-alpha.11` |
+| `@plingjs/vue` | vue ^3 | `0.1.0-alpha.12` |
 
-The current package version is `0.1.0-alpha.11`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0-alpha.12`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
 ## Minimal example
 
@@ -27429,10 +27429,10 @@ interface GuideActionItem {
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
 
 | Item | Value |
 | --- | --- |
@@ -27458,11 +27458,11 @@ This page lists only `@plingjs/react` entry points, plus the shared-package type
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/react` | react >=16.3 | `0.1.0-alpha.11` |
+| `@plingjs/react` | react >=16.3 | `0.1.0-alpha.12` |
 
 The Hooks API on this page requires React 16.8+. React 16.3–16.7 use `@plingjs/react/legacy`, a class/render-prop entry documented in the [React adapter reference](/reference/react-adapter#react-163-167-legacy-entry).
 
-The current package version is `0.1.0-alpha.11`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0-alpha.12`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
 ## Minimal example
 
@@ -31447,10 +31447,10 @@ card.current?.open("lesson.note", {}, {
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
 
 | Item | Value |
 | --- | --- |
@@ -31476,9 +31476,9 @@ This page lists only `@plingjs/vue2` entry points, plus the shared-package types
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/vue2` | vue ^2.7.0 | `0.1.0-alpha.11` |
+| `@plingjs/vue2` | vue ^2.7.0 | `0.1.0-alpha.12` |
 
-The current package version is `0.1.0-alpha.11`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0-alpha.12`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
 ## Minimal example
 
@@ -34734,10 +34734,10 @@ interface GuideActionItem {
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
 
 | Item | Value |
 | --- | --- |
@@ -34763,9 +34763,9 @@ This page lists only `@plingjs/vanilla` entry points, plus the shared-package ty
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/vanilla` | — | `0.1.0-alpha.11` |
+| `@plingjs/vanilla` | — | `0.1.0-alpha.12` |
 
-The current package version is `0.1.0-alpha.11`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0-alpha.12`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
 ## Minimal example
 
@@ -38988,10 +38988,10 @@ panel.destroy();
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
 
 | Item | Value |
 | --- | --- |
@@ -39017,9 +39017,9 @@ This page covers public APIs in `@plingjs/core`, `@plingjs/agent`, `@plingjs/dom
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/core` | — | `0.1.0-alpha.11` |
+| `@plingjs/core` | — | `0.1.0-alpha.12` |
 
-The current package version is `0.1.0-alpha.11`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0-alpha.12`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
 
 ## Minimal example
 
@@ -43394,10 +43394,10 @@ const config = resolveAgentConfig({
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
 
 | Item | Value |
 | --- | --- |

@@ -7,7 +7,7 @@ records, and state you want the assistant to use; it calls your application's
 own controls and business logic. Your application still owns validation,
 authorization, and the final outcome.
 
-> Status: `0.1.0-alpha.11` (preview). APIs can change. Check the
+> Source version: `0.1.0-alpha.12` (preview). APIs can change. Check the
 > [release notes and support matrix](https://plingjs.dev/releases/) before production use.
 
 ## Try it

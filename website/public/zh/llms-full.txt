@@ -18617,7 +18617,7 @@ useAgentState("task_view", () => ({
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/core` `0.1.0-alpha.11` |
+| 适用版本 | `@plingjs/core` `0.1.0-alpha.12` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；Node 侧使用需 Node.js 20 或更高版本 |
 | Peer 依赖 | 无 |
@@ -18942,7 +18942,7 @@ Trace 需要显式开启且有数量上限。它是诊断数据，不是审计�
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/agent` `0.1.0-alpha.11` |
+| 适用版本 | `@plingjs/agent` `0.1.0-alpha.12` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；Node 侧使用需 Node.js 20 或更高版本 |
 | Peer 依赖 | 无 |
@@ -19128,7 +19128,7 @@ Vue 2.7 使用共享原生 Dock，因此也暴露同一套 `ui` 控制器与语�
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/ui` `0.1.0-alpha.11` |
+| 适用版本 | `@plingjs/ui` `0.1.0-alpha.12` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；Node 侧使用需 Node.js 20 或更高版本 |
 | Peer 依赖 | 无 |
@@ -19311,7 +19311,7 @@ const response = await surface.handle({
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/surface` `0.1.0-alpha.11` |
+| 适用版本 | `@plingjs/surface` `0.1.0-alpha.12` |
 | 协议 | `pling.surface/0.1`（Draft） |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；Node 侧使用需 Node.js 20 或更高版本 |
@@ -19473,7 +19473,7 @@ await assertDelegationEventBusConformance(productionEvents);
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/delegation` `0.1.0-alpha.11` |
+| 适用版本 | `@plingjs/delegation` `0.1.0-alpha.12` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；服务端需 Node.js 20 或更高版本 |
 | Peer 依赖 | 无；存储、事件总线和身份适配器由应用提供 |
@@ -19641,7 +19641,7 @@ true
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/server` `0.1.0-alpha.11` |
+| 适用版本 | `@plingjs/server` `0.1.0-alpha.12` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | Node.js 20 或更高版本 |
 | Peer 依赖 | 无 |
@@ -19845,7 +19845,7 @@ const surface = computed(() => gateway.surface.value);
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/vue` `0.1.0-alpha.11` |
+| 适用版本 | `@plingjs/vue` `0.1.0-alpha.12` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器中的 Vue 3；SSR 与构建需 Node.js 20 或更高版本 |
 | Peer 依赖 | `vue ^3` |
@@ -20069,7 +20069,7 @@ legacy 入口通过 render-prop 组件提供页面反馈、分步指引和任务
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/react` `0.1.0-alpha.11` |
+| 适用版本 | `@plingjs/react` `0.1.0-alpha.12` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | Hooks 入口要求 React 16.8+，legacy 入口支持 React 16.3+；浏览器需支持 ES2022 模块；SSR 与构建需 Node.js 20 或更高版本 |
 | Peer 依赖 | `react >=16.3` |
@@ -20331,7 +20331,7 @@ $("#add").on("click", addTask);
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/vanilla` `0.1.0-alpha.11` |
+| 适用版本 | `@plingjs/vanilla` `0.1.0-alpha.12` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；构建需 Node.js 20 或更高版本 |
 | Peer 依赖 | 无；jQuery 为可选项 |
@@ -20524,7 +20524,7 @@ Dock 是共享的原生界面。它支持与其他适配器一致的会话、确
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/vue2` `0.1.0-alpha.11` |
+| 适用版本 | `@plingjs/vue2` `0.1.0-alpha.12` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器中的 Vue 2.7；构建需 Node.js 20 或更高版本 |
 | Peer 依赖 | `vue ^2.7.0` |
@@ -20644,7 +20644,7 @@ const text = describePlingError(
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/*` `0.1.0-alpha.11` 的运行时与适配器错误码 |
+| 适用版本 | `@plingjs/*` `0.1.0-alpha.12` 的运行时与适配器错误码 |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；Node 侧使用需 Node.js 20 或更高版本 |
 | Peer 依赖 | 取决于所用适配器 |
@@ -20815,7 +20815,7 @@ await assertContinuityBackendConformance(productionBackend, {
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/continuity-http` `0.1.0-alpha.11` |
+| 适用版本 | `@plingjs/continuity-http` `0.1.0-alpha.12` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；HTTP 后端需 Node.js 20 或更高版本 |
 | Peer 依赖 | 无 |
@@ -20960,7 +20960,7 @@ MCP 客户端应看到每项投影能力对应一个工具，schema 来自 `desc
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/surface` `0.1.0-alpha.11` |
+| 适用版本 | `@plingjs/surface` `0.1.0-alpha.12` |
 | 协议 | `pling.surface/0.1`（Draft） |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；Node 侧使用需 Node.js 20 或更高版本 |
@@ -21101,7 +21101,7 @@ SESSION_REVOKED
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/surface` `0.1.0-alpha.11` |
+| 适用版本 | `@plingjs/surface` `0.1.0-alpha.12` |
 | 协议 | `pling.surface/0.1`（Draft） |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；Node 侧使用需 Node.js 20 或更高版本 |
@@ -21800,7 +21800,7 @@ Surface 任务解释能力之间怎样配合。它不授予能力、不扩大会
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/agent`、`@plingjs/vanilla`、`@plingjs/surface` `0.1.0-alpha.11` |
+| 适用版本 | `@plingjs/agent`、`@plingjs/vanilla`、`@plingjs/surface` `0.1.0-alpha.12` |
 | 引入版本 | `0.1.0-alpha.6` |
 | `goal()` 引入版本 | `0.1.0-alpha.9` |
 | 运行环境 | 支持 ES2022 模块的浏览器；任务控制器在 Node.js 20 或更高版本可用 |
@@ -23088,7 +23088,7 @@ Canonical: https://plingjs.dev/zh/reference/api/
 
 参数表是这里的重点。遇到某个选项时，先查它在当前框架页中的类型、必填性、默认值与适用场景；需要字段级语义或错误码时，再进入对应参考页。
 
-共 **5** 个 API 页面，覆盖 **10** 类能力；当前版本 `0.1.0-alpha.11`，稳定性为 **preview**。
+共 **5** 个 API 页面，覆盖 **10** 类能力；当前版本 `0.1.0-alpha.12`，稳定性为 **preview**。
 
 ## 按框架查阅
 
@@ -23109,10 +23109,10 @@ Canonical: https://plingjs.dev/zh/reference/api/
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
 
 | 项目 | 值 |
 | --- | --- |
@@ -23149,9 +23149,9 @@ Vue 3 的完整 API：应用初始化、指令、组合式函数、组件，以�
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/vue` | vue ^3 | `0.1.0-alpha.11` |
+| `@plingjs/vue` | vue ^3 | `0.1.0-alpha.12` |
 
-当前包版本为 `0.1.0-alpha.11`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0-alpha.12`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
 
 ## 最小示例
 
@@ -27376,10 +27376,10 @@ interface GuideActionItem {
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
 
 | 项目 | 值 |
 | --- | --- |
@@ -27405,11 +27405,11 @@ React Hooks 的完整 API：Provider、声明 Hook、组件，以及它们使用
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/react` | react >=16.3 | `0.1.0-alpha.11` |
+| `@plingjs/react` | react >=16.3 | `0.1.0-alpha.12` |
 
 本页的 Hooks API 要求 React 16.8+。React 16.3–16.7 使用 `@plingjs/react/legacy`，这是一套 class/render-prop 入口，详见 [React 适配器参考](/zh/reference/react-adapter#react-163-167-legacy-entry)。
 
-当前包版本为 `0.1.0-alpha.11`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0-alpha.12`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
 
 ## 最小示例
 
@@ -31394,10 +31394,10 @@ card.current?.open("lesson.note", {}, {
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
 
 | 项目 | 值 |
 | --- | --- |
@@ -31423,9 +31423,9 @@ Vue 2.7 适配器沿用 DOM 运行时，提供指令与共享的 DOM 问答入�
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/vue2` | vue ^2.7.0 | `0.1.0-alpha.11` |
+| `@plingjs/vue2` | vue ^2.7.0 | `0.1.0-alpha.12` |
 
-当前包版本为 `0.1.0-alpha.11`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0-alpha.12`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
 
 ## 最小示例
 
@@ -34681,10 +34681,10 @@ interface GuideActionItem {
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
 
 | 项目 | 值 |
 | --- | --- |
@@ -34710,9 +34710,9 @@ Canonical: https://plingjs.dev/zh/reference/api/vanilla
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/vanilla` | — | `0.1.0-alpha.11` |
+| `@plingjs/vanilla` | — | `0.1.0-alpha.12` |
 
-当前包版本为 `0.1.0-alpha.11`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0-alpha.12`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
 
 ## 最小示例
 
@@ -38935,10 +38935,10 @@ panel.destroy();
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
 
 | 项目 | 值 |
 | --- | --- |
@@ -38964,9 +38964,9 @@ Canonical: https://plingjs.dev/zh/reference/api/shared
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/core` | — | `0.1.0-alpha.11` |
+| `@plingjs/core` | — | `0.1.0-alpha.12` |
 
-当前包版本为 `0.1.0-alpha.11`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0-alpha.12`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
 
 ## 最小示例
 
@@ -43341,10 +43341,10 @@ const config = resolveAgentConfig({
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.11` | `vue ^3` |
-| `@plingjs/react` | `0.1.0-alpha.11` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.11` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.11` | — |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
 
 | 项目 | 值 |
 | --- | --- |
