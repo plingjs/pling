@@ -9,27 +9,29 @@ const props = defineProps<{ locale: Locale }>();
 const copy = {
   zh: {
     kicker: "Pling · 页灵 / Page Intelligence",
-    titleLead: "让应用能力",
-    titleAccent: "变成可控资产。",
-    lede: "Pling 是 Web 应用的 Agent 能力层：把已有操作变成可发现、可调用、可授权、可审计的能力资产。",
+    titleLead: "让 Agent",
+    titleAccent: "操作你的应用。",
+    lede: "Pling 让 Agent 发现并调用 Web 应用已有的页面操作，校验和授权仍由你的应用负责。",
     aside: "不用重写应用，也不让 Agent 靠截图猜下一步。",
-    primaryCta: "5 分钟接入",
-    secondaryCta: "运行一个真实案例",
+    primaryCta: "接入指南",
+    secondaryCta: "在线 Todo（使用模型网关）",
     trust: ["Apache-2.0", "Vue · React · Vanilla", "Agent Surface 0.1"],
-    traceTitle: "一次可核验的操作",
-    traceLive: "实时轨迹",
-    traceRun: "重新运行",
-    traceRunning: "正在运行",
+    traceTitle: "流程示意 · 不调用模型",
+    traceIdle: "流程示意",
+    traceRun: "重播示意",
+    traceRunning: "正在重播示意",
     traceTask: "任务",
     tracePrompt: "把「预约设计评审」标记完成",
     pageLabel: "页面",
     pageTitle: "待办工作台",
     pageCount: "3 条记录",
-    pageSummary: "2 项未完成",
+    pageSummary: (count: number) => `${count} 项未完成`,
+    pageOpenState: "未完成",
+    pageDoneState: "已完成",
     pageTasks: [
-      { text: "检查发布清单", state: "未完成" },
-      { text: "预约设计评审", state: "未完成", target: true },
-      { text: "跟进客户", state: "已完成", done: true },
+      { text: "检查发布清单", done: false, target: false },
+      { text: "预约设计评审", done: false, target: true },
+      { text: "跟进客户", done: true, target: false },
     ],
     pageCapabilities: "当前开放 3 个动作",
     agentLabel: "Agent",
@@ -38,11 +40,11 @@ const copy = {
     actionName: "toggle",
     actionArg: '{ record: "t2" }',
     actionNote: "已声明的记录级动作",
-    resultLabel: "页面已核验",
+    resultLabel: "页面返回结果（示意）",
     resultValue: "open → completed",
-    resultNote: "返回的是一条执行证据，而不是一句“完成”。",
+    resultNote: "示意执行前后的变化，可在真实案例中查看页面结果。",
     bridgeLabel: "Pling",
-    bridgeItems: ["describe", "invoke", "verify"],
+    bridgeItems: ["describe", "invoke"],
     traceSteps: ["读取能力", "选择动作", "页面执行", "核验结果"],
     traceMetrics: ["1 个区域", "3 条记录", "3 个动作"],
     valueEyebrow: "谁最需要 · 得到什么",
@@ -155,7 +157,7 @@ const copy = {
     benefitSurfaceBody: "页面内助手和页面外客户端使用同一组声明。外部 Agent 不接触 DOM、密钥或底层实现。",
     benefitSurfaceClients: ["页面助手", "Codex", "Claude / Hermes"],
     surfaceEyebrow: "Agent Surface",
-    surfaceTitle: "把界面能力变成可治理的应用资产。",
+    surfaceTitle: "让外部 Agent 调用页面声明的能力。",
     surfaceBody:
       "不是把整个应用交给 Agent。应用先决定哪些能力可以被发现、被谁调用、在什么条件下调用；协议只定义 describe 与 invoke，不提供选择器点击或脚本执行。",
     surfacePoints: ["按身份与场景限制暴露范围", "风险动作保留确认与人工接力", "委托、撤销与调用记录可供审计"],
@@ -221,7 +223,7 @@ const copy = {
     ],
     finalEyebrow: "从第一个动作开始",
     finalTitle: "给页面一份 Agent 真正能读懂的能力面。",
-    finalBody: "十分钟内，让模型在一个真实页面上完成一次可验证的操作。",
+    finalBody: "从一个已有页面动作开始，接入后用真实案例检查执行结果。",
     finalPrimary: "开始接入",
     finalSecondary: "先理解运行原理",
     footerTagline: "给页面赋予灵魂。",
@@ -229,27 +231,29 @@ const copy = {
   },
   en: {
     kicker: "Pling · Page Intelligence",
-    titleLead: "App actions,",
-    titleAccent: "governed as assets.",
-    lede: "Pling is the Agent capability layer for web applications: existing operations become capabilities a model can discover, invoke, authorize, and audit.",
+    titleLead: "Let agents",
+    titleAccent: "operate your app.",
+    lede: "Pling lets agents discover and call existing actions in web applications. Your application retains control of validation and authorization.",
     aside: "Keep the application. Remove the guessing.",
-    primaryCta: "Get started in 5 minutes",
-    secondaryCta: "Run a real example",
+    primaryCta: "Integration guide",
+    secondaryCta: "Live Todo (model gateway)",
     trust: ["Apache-2.0", "Vue · React · Vanilla", "Agent Surface 0.1"],
-    traceTitle: "One verified operation",
-    traceLive: "Live trace",
-    traceRun: "Run again",
-    traceRunning: "Running",
+    traceTitle: "Illustrated flow · no model call",
+    traceIdle: "Illustrated flow",
+    traceRun: "Replay walkthrough",
+    traceRunning: "Replaying walkthrough",
     traceTask: "Task",
     tracePrompt: "Mark “Design review” as complete",
     pageLabel: "Page",
     pageTitle: "Todo workspace",
     pageCount: "3 records",
-    pageSummary: "2 open",
+    pageSummary: (count: number) => `${count} open`,
+    pageOpenState: "open",
+    pageDoneState: "done",
     pageTasks: [
-      { text: "Check the release list", state: "open" },
-      { text: "Design review", state: "open", target: true },
-      { text: "Follow up with the customer", state: "done", done: true },
+      { text: "Check the release list", done: false, target: false },
+      { text: "Design review", done: false, target: true },
+      { text: "Follow up with the customer", done: true, target: false },
     ],
     pageCapabilities: "3 actions exposed",
     agentLabel: "Agent",
@@ -258,11 +262,11 @@ const copy = {
     actionName: "toggle",
     actionArg: '{ record: "t2" }',
     actionNote: "declared record action",
-    resultLabel: "Verified by the page",
+    resultLabel: "Illustrated page result",
     resultValue: "open → completed",
-    resultNote: "The result is evidence, not merely the word “done”.",
+    resultNote: "This illustrates the before/after change. Inspect the page result in the real example.",
     bridgeLabel: "Pling",
-    bridgeItems: ["describe", "invoke", "verify"],
+    bridgeItems: ["describe", "invoke"],
     traceSteps: ["Read", "Choose", "Execute", "Verify"],
     traceMetrics: ["1 region", "3 records", "3 actions"],
     valueEyebrow: "Who needs it · What changes",
@@ -359,7 +363,7 @@ const copy = {
     benefitSurfaceBody: "The in-page assistant and external clients share the same declarations. External agents never receive the DOM, provider keys, or implementation details.",
     benefitSurfaceClients: ["In-page", "Codex", "Claude / Hermes"],
     surfaceEyebrow: "Agent Surface",
-    surfaceTitle: "Turn interface capability into a governed application asset.",
+    surfaceTitle: "Expose declared page actions to external agents.",
     surfaceBody:
       "This is not handing the whole application to an agent. The application decides which capabilities can be discovered, by whom, and under what conditions. The protocol defines describe and invoke—not selector clicks or script execution.",
     surfacePoints: ["Expose by identity and context", "Keep confirmation and handoff for risky actions", "Make delegation, revocation, and invocation records auditable"],
@@ -394,7 +398,7 @@ const copy = {
     ],
     finalEyebrow: "Start with one action",
     finalTitle: "Give your interface a capability surface agents can actually read.",
-    finalBody: "In ten minutes, let a model complete one verified operation on a real page.",
+    finalBody: "Start with an existing page action, then inspect the result in a real example.",
     finalPrimary: "Start building",
     finalSecondary: "See how it works",
     footerTagline: "Give every page a soul.",
@@ -438,6 +442,8 @@ onUnmounted(() => {
 
 const traceStage = ref(4);
 const tracePlaying = ref(false);
+const isTaskDone = (task: { done: boolean; target: boolean }) => task.done || (task.target && traceStage.value >= 3);
+const pageSummary = computed(() => text.value.pageSummary(text.value.pageTasks.filter(task => !isTaskDone(task)).length));
 const traceTimers: number[] = [];
 
 function runTrace(): void {
@@ -458,7 +464,7 @@ function runTrace(): void {
 const traceStatus = computed(() => {
   if (tracePlaying.value) return text.value.traceRunning;
   if (traceStage.value >= 4) return text.value.resultLabel;
-  return text.value.traceLive;
+  return text.value.traceIdle;
 });
 
 const codeTab = ref<CodeTab>("vue");
@@ -567,7 +573,7 @@ const loopTaskDescription = computed(() =>
                 <span class="trace__live-dot" aria-hidden="true" />
                 <span>{{ text.traceTitle }}</span>
               </div>
-              <button class="trace__run" type="button" @click="runTrace">
+              <button class="trace__run" type="button" :aria-label="text.traceRun" @click="runTrace">
                 <svg viewBox="0 0 16 16" aria-hidden="true">
                   <path d="M13 8a5 5 0 1 1-1.5-3.55M13 3.5v3h-3" />
                 </svg>
@@ -581,7 +587,7 @@ const loopTaskDescription = computed(() =>
             </div>
 
             <div class="trace__canvas">
-              <article class="app-node" :class="{ 'is-targeting': traceStage >= 2, 'is-complete': traceStage >= 4 }">
+              <article class="app-node" :class="{ 'is-targeting': traceStage >= 2, 'is-complete': traceStage >= 3 }">
                 <div class="app-node__bar">
                   <span>{{ text.pageLabel }}</span>
                   <span class="app-node__count">{{ text.pageCount }}</span>
@@ -589,7 +595,7 @@ const loopTaskDescription = computed(() =>
                 <div class="app-node__surface">
                   <div class="app-node__heading">
                     <strong>{{ text.pageTitle }}</strong>
-                    <span>{{ text.pageSummary }}</span>
+                    <span>{{ pageSummary }}</span>
                   </div>
                   <div class="task-list">
                     <div
@@ -598,16 +604,16 @@ const loopTaskDescription = computed(() =>
                       class="task-row"
                       :class="{
                         'task-row--target': task.target && traceStage >= 2,
-                        'task-row--done': task.done || (task.target && traceStage >= 4),
+                        'task-row--done': isTaskDone(task),
                       }"
                     >
                       <span class="task-row__check" aria-hidden="true">
-                        <svg v-if="task.done || (task.target && traceStage >= 4)" viewBox="0 0 12 12">
+                        <svg v-if="isTaskDone(task)" viewBox="0 0 12 12">
                           <path d="m2.4 6.2 2.1 2.1 5-5" />
                         </svg>
                       </span>
                       <span class="task-row__text">{{ task.text }}</span>
-                      <span class="task-row__state">{{ task.state }}</span>
+                      <span class="task-row__state">{{ isTaskDone(task) ? text.pageDoneState : text.pageOpenState }}</span>
                       <span v-if="task.target" class="task-row__id">t{{ index + 1 }}</span>
                     </div>
                   </div>
