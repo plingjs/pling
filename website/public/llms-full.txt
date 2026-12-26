@@ -6479,12 +6479,13 @@ interface Task {
   done: boolean;
 }
 
+const MAX_TASKS = 8;
 const [tasks, setTasks] = useState<Task[]>(seedTasks);
 const [draft, setDraft] = useState("");
 
 function addTask(): void {
   const text = draft.trim();
-  if (!text) return;
+  if (!text || tasks.length >= MAX_TASKS) return;
   setTasks((current) => [{ id: nextId(), text, done: false }, ...current]);
   setDraft("");
 }
@@ -6529,11 +6530,13 @@ The region gives the model a stable name for “the Todo module”. It also prov
 
 The input already controls `draft`; the form already calls `addTask`. Attach refs to those elements:
 
-```tsx{1,6-11,17-21,31-33}
-import { usePlingScope, usePlingTool } from "@plingjs/react";
+```tsx
+import { usePlingTool } from "@plingjs/react";
 
 export function App() {
+  const [tasks, setTasks] = useState<Task[]>(seedTasks);
   const [draft, setDraft] = useState("");
+  // Keep MAX_TASKS and addTask from the business-state excerpt above.
 
   const composerRef = usePlingTool<HTMLInputElement>({
     id: "composer_text",
@@ -6545,7 +6548,10 @@ export function App() {
   const submitRef = usePlingTool<HTMLButtonElement>({
     id: "composer_submit",
     desc: copy.composerSubmitDesc,
-    available: () => draft.trim() ? true : copy.submitReason,
+    available: () => {
+      if (tasks.length >= MAX_TASKS) return copy.submitFullReason;
+      return draft.trim() ? true : copy.submitReason;
+    },
   });
 
   return (
@@ -6556,7 +6562,7 @@ export function App() {
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
       />
-      <button ref={submitRef} type="submit" disabled={!draft.trim()}>
+      <button ref={submitRef} type="submit" disabled={!draft.trim() || tasks.length >= MAX_TASKS}>
         {copy.addTask}
       </button>
     </form>
@@ -6566,9 +6572,9 @@ export function App() {
 
 `action: "fill"` tells Pling this is not a button to click but a field to populate. The parameter name and label become part of the tool contract the model sees.
 
-The submit action is unavailable while the input is empty. The disabled state and the `available` callback express the same business rule; the callback gives the model a useful reason instead of silently removing the action. Filling the input re-renders the component and makes the submit action available.
+The submit action is unavailable while the input is empty. The disabled state and the `available` callback express the same business rule; the callback gives the model a useful reason instead of silently removing the action. Filling the input re-renders the component and makes the submit action available when there is room in the list.
 
-The example also caps the list at eight tasks. When the list is full, submit remains unavailable even if the input contains text, and the callback returns a clear reason rather than advertising an action that cannot run.
+The example caps the list at eight total tasks, including completed tasks. When the list is full, the capacity check takes priority over the empty-input check, and submit remains unavailable even after a task is marked complete. The same guard in `addTask` protects the form handler. This lesson does not implement deletion.
 
 These are still two steps. The agent fills the page's own field, then invokes the page's own submit path. A later chapter can replace that pair with one business-level action when the application has a better command for it.
 
@@ -6678,7 +6684,7 @@ The deterministic test for this chapter also verifies the intended surface direc
 | React warns about changing hook order | A Pling hook is called conditionally or from a dynamic `.map()` in one component | Move row hooks into a child component and keep hooks at the top level |
 | A ref is attached to a wrapper instead of the real control | The element that receives the ref is not the input or button | Inspect the DOM and attach the ref to the actionable element |
 | Filling the input does not reveal submit | The button remains disabled, or `available` still returns a reason | Check the controlled input state and the disabled expression |
-| Submit stays unavailable when the list is full | The example caps the list at eight tasks | Delete or complete a task before adding another |
+| Submit stays unavailable when the list is full | The example caps the list at eight total tasks | Expected: completed tasks still count, and this lesson has no delete action |
 | A row action affects the wrong task | The action id does not use the stable task id | Build the id from the same id used in `key` and the record |
 | The assistant cannot see a delete button | It was not declared | Expected; expose it only when the business wants that capability |
 | The record shows stale fields | The record reads a copied snapshot instead of the current row object | Keep the record tied to current React data |

@@ -6423,12 +6423,13 @@ interface Task {
   done: boolean;
 }
 
+const MAX_TASKS = 8;
 const [tasks, setTasks] = useState<Task[]>(seedTasks);
 const [draft, setDraft] = useState("");
 
 function addTask(): void {
   const text = draft.trim();
-  if (!text) return;
+  if (!text || tasks.length >= MAX_TASKS) return;
   setTasks((current) => [{ id: nextId(), text, done: false }, ...current]);
   setDraft("");
 }
@@ -6473,11 +6474,13 @@ export function App() {
 
 输入框原本就在更新 `draft`，表单原本就在调用 `addTask`。把 ref 交给这两个元素：
 
-```tsx{1,6-11,17-21,31-33}
-import { usePlingScope, usePlingTool } from "@plingjs/react";
+```tsx
+import { usePlingTool } from "@plingjs/react";
 
 export function App() {
+  const [tasks, setTasks] = useState<Task[]>(seedTasks);
   const [draft, setDraft] = useState("");
+  // 沿用上文业务状态示例中的 MAX_TASKS 和 addTask。
 
   const composerRef = usePlingTool<HTMLInputElement>({
     id: "composer_text",
@@ -6489,7 +6492,10 @@ export function App() {
   const submitRef = usePlingTool<HTMLButtonElement>({
     id: "composer_submit",
     desc: copy.composerSubmitDesc,
-    available: () => draft.trim() ? true : copy.submitReason,
+    available: () => {
+      if (tasks.length >= MAX_TASKS) return copy.submitFullReason;
+      return draft.trim() ? true : copy.submitReason;
+    },
   });
 
   return (
@@ -6500,7 +6506,7 @@ export function App() {
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
       />
-      <button ref={submitRef} type="submit" disabled={!draft.trim()}>
+      <button ref={submitRef} type="submit" disabled={!draft.trim() || tasks.length >= MAX_TASKS}>
         {copy.addTask}
       </button>
     </form>
@@ -6510,9 +6516,9 @@ export function App() {
 
 `action: "fill"` 明确这是要填写的字段，而不是要点击的按钮。参数名和标签会进入模型看到的工具契约。
 
-输入框为空时，提交动作不可用。按钮的 `disabled` 和 `available` 回调表达同一条业务规则；回调还能给模型一个可理解的原因，而不是让动作悄悄消失。填入内容后，组件重新渲染，提交动作随之可用。
+输入框为空时，提交动作不可用。按钮的 `disabled` 和 `available` 回调表达同一条业务规则；回调还能给模型一个可理解的原因，而不是让动作悄悄消失。填入内容后，组件重新渲染；列表未满时，提交动作随之可用。
 
-示例还限制最多 8 条待办。列表已满时，即使输入框里有内容，提交动作也会返回“列表已满”的原因；否则模型会看到一个实际无法执行的动作。
+示例限制总共最多 8 条待办，包含已完成的待办。列表已满时，容量判断优先于输入为空的判断，即使把待办标记为完成，提交动作仍然不可用。`addTask` 中的同一判断也保护表单处理函数。本课没有实现删除动作。
 
 这仍然是两步操作。Agent 先填写页面自己的输入框，再调用页面自己的提交路径。后续章节可以在应用确实拥有更合适的业务命令时，把两步合并成一个动作。
 
@@ -6622,7 +6628,7 @@ pnpm tutorial:dev r-03
 | React 警告 hook 顺序变化 | Pling hook 被有条件调用，或写在动态 `.map()` 中 | 把行级 hook 移入子组件，并保持在顶层调用 |
 | ref 挂在包装元素上 | 收到 ref 的元素不是实际输入框或按钮 | 检查 DOM，把 ref 交给真正可操作的元素 |
 | 填入内容后提交仍不可用 | 输入是受控状态但值未更新，或 `available` 仍返回原因 | 检查受控输入和禁用条件 |
-| 列表已满时提交仍不可用 | 示例的列表上限是 8 条 | 先删除或完成一条待办，再新增 |
+| 列表已满时提交仍不可用 | 示例的列表总上限是 8 条 | 这是预期行为：已完成的待办也计入上限，本课没有删除动作 |
 | 行内动作影响了错误任务 | 动作 id 没有使用稳定任务 id | 让 id、`key` 和记录使用同一个 id |
 | 助手看不到删除按钮 | 没有声明该动作 | 这是预期行为；业务确实需要时再开放 |
 | 记录字段不更新 | 记录绑定在复制出来的旧快照上 | 让记录读取当前行数据 |

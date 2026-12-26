@@ -97,8 +97,11 @@ describe("R-03 · a usable React Todo agent", () => {
     expect(pling.registry.snapshot().records.find((record) => record.id === "t1")?.fields.status).toBe("open");
   });
 
-  it("reports a full list instead of advertising a submit that cannot run", async () => {
-    const { executor, pling } = await mountApp();
+  it.each([
+    { locale: "en" as const, reason: "The list has eight tasks, including completed tasks. This example does not support deletion.", complete: "completed", empty: "The input is empty." },
+    { locale: "zh" as const, reason: "待办列表已满（8 条，包含已完成的待办）。本示例不支持删除。", complete: "已完成", empty: "输入框是空的" },
+  ])("keeps a full list unavailable after completion ($locale)", async ({ locale, reason, complete, empty }) => {
+    const { executor, pling } = await mountApp(locale);
 
     for (let index = 1; index <= 5; index += 1) {
       await act(async () => {
@@ -110,14 +113,37 @@ describe("R-03 · a usable React Todo agent", () => {
       });
     }
 
+    const assertFull = () => {
+      const snapshot = pling.registry.snapshot();
+      expect(snapshot.records).toHaveLength(8);
+      expect(document.querySelectorAll(".task")).toHaveLength(8);
+      expect(document.querySelector<HTMLButtonElement>(".composer button")?.disabled).toBe(true);
+      expect(snapshot.actions.map((action) => action.id)).not.toContain("composer_submit");
+      const unavailableReason = snapshot.unavailable.find((action) => action.id === "composer_submit")?.reason;
+      expect(unavailableReason).toContain(reason);
+      expect(unavailableReason).not.toContain(empty);
+    };
+    assertFull(); // The full-list reason takes priority even when the input is empty.
+
     await act(async () => {
       await expect(executor.execute("composer_text", JSON.stringify({ text: "One too many" })))
         .resolves.toMatchObject({ result: { ok: true } });
     });
+    assertFull();
 
-    const snapshot = pling.registry.snapshot();
-    expect(snapshot.actions.map((action) => action.id)).not.toContain("composer_submit");
-    expect(snapshot.unavailable.find((action) => action.id === "composer_submit")?.reason)
-      .toContain("The task list is full. Delete a task before adding another.");
+    await act(async () => {
+      await expect(executor.execute("toggle@t1", "{}")).resolves.toMatchObject({ result: { ok: true } });
+    });
+    expect(pling.registry.snapshot().records.find((record) => record.id === "t1")?.fields.status).toBe(complete);
+    assertFull();
+
+    // Direct form submission must also respect capacity, not just disabled/tool state.
+    await act(async () => {
+      document.querySelector(".composer")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    assertFull();
+    expect(document.querySelector<HTMLInputElement>("#new-task")?.value).toBe("One too many");
+    expect(Array.from(document.querySelectorAll(".task__text")).map((node) => node.textContent))
+      .not.toContain("One too many");
   });
 });
