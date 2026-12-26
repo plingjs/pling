@@ -51,7 +51,7 @@ const COPY: Record<DemoLocale, DemoCopy> = {
     composerSubmitDesc: "Add the text in the new-task field to the task list.",
     toggleDesc: (text, done) => done ? `Mark “${text}” as open.` : `Mark “${text}” as completed.`,
     submitReason: "The input is empty. Fill in a task first.",
-    submitFullReason: "The task list is full. Delete a task before adding another.",
+    submitFullReason: "The list has eight tasks, including completed tasks. This example does not support deletion.",
     seedTasks: [
       { text: "Review the launch checklist", done: false },
       { text: "Book the design review", done: false },
@@ -79,7 +79,7 @@ const COPY: Record<DemoLocale, DemoCopy> = {
     composerSubmitDesc: "把新待办输入框中的文字加入待办列表。",
     toggleDesc: (text, done) => done ? `将“${text}”标记为未完成。` : `将“${text}”标记为已完成。`,
     submitReason: "输入框是空的，先填写待办内容。",
-    submitFullReason: "待办列表已满。先删除一条待办，再添加新的内容。",
+    submitFullReason: "待办列表已满（8 条，包含已完成的待办）。本示例不支持删除。",
     seedTasks: [
       { text: "检查发布清单", done: false },
       { text: "预约设计评审", done: false },
