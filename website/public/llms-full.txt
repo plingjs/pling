@@ -22974,32 +22974,32 @@ These checks reduce packaging mistakes. They do not prove that every transitive 
 
 Canonical: https://plingjs.dev/releases/
 
-Pling packages use semantic versioning. The Surface capability protocol uses its own version string. A package release can contain fixes without changing `pling.surface/0.1`; a protocol change can affect independent implementations even when no npm dependency changes.
+Pling packages use semantic versioning. The implemented Surface interface uses its own version string, so a package release may contain fixes without changing `pling.surface/0.1`.
 
 An upgrade starts by separating those two version lines and then deciding what has to change.
 
 ## Current release line
 
-All public packages are at `0.1.0-alpha.11`. This is an alpha line: APIs may change, and security fixes are provided only for the latest published alpha. A package being published or a demo running does not mean it is production-ready.
+All public packages are at `0.1.0-alpha.12`. This is an alpha line: APIs may change, and security fixes are provided only for the latest published alpha. A package being published or a demo running does not mean it is production-ready.
 
 | Package | Responsibility | Current line |
 | --- | --- | --- |
-| `@plingjs/core` | Registry, execution, policy, and result primitives | `0.1.0-alpha.11` |
-| `@plingjs/dom` | DOM targeting, projection, scrolling, and browser primitives | `0.1.0-alpha.11` |
-| `@plingjs/agent` | Loop, context, tools, and continuity contracts | `0.1.0-alpha.11` |
-| `@plingjs/surface` | Agent Surface projection and `describe` / `invoke` | `0.1.0-alpha.11` |
-| `@plingjs/surface-browser` | Page-side Surface sessions, WebSocket transport, bridge, and reconnect lifecycle | `0.1.0-alpha.11` |
-| `@plingjs/surface-gateway` | Node transport and control plane for page sessions, pairing, MCP, scope, revocation, and audit | `0.1.0-alpha.11` |
-| `@plingjs/delegation` | Optional delegation credential lifecycle | `0.1.0-alpha.11` |
-| `@plingjs/continuity-http` | Optional remote continuity over HTTP | `0.1.0-alpha.11` |
-| `@plingjs/server` | OpenAI-compatible model gateway | `0.1.0-alpha.11` |
-| `@plingjs/ui` | Shared interface components and styles for adapters | `0.1.0-alpha.11` |
-| `@plingjs/vue` | Vue 3 adapter | `0.1.0-alpha.11` |
-| `@plingjs/react` | React adapter | `0.1.0-alpha.11` |
-| `@plingjs/vanilla` | Framework-free DOM adapter | `0.1.0-alpha.11` |
-| `@plingjs/vue2` | Vue 2.7 adapter | `0.1.0-alpha.11` |
+| `@plingjs/core` | Registry, execution, policy, and result primitives | `0.1.0-alpha.12` |
+| `@plingjs/dom` | DOM targeting, projection, scrolling, and browser primitives | `0.1.0-alpha.12` |
+| `@plingjs/agent` | Loop, context, tools, and continuity contracts | `0.1.0-alpha.12` |
+| `@plingjs/surface` | Agent Surface projection and `describe` / `invoke` | `0.1.0-alpha.12` |
+| `@plingjs/surface-browser` | Page-side Surface sessions, WebSocket transport, bridge, and reconnect lifecycle | `0.1.0-alpha.12` |
+| `@plingjs/surface-gateway` | Node transport and control plane for page sessions, pairing, MCP, scope, revocation, and audit | `0.1.0-alpha.12` |
+| `@plingjs/delegation` | Optional delegation credential lifecycle | `0.1.0-alpha.12` |
+| `@plingjs/continuity-http` | Optional remote continuity over HTTP | `0.1.0-alpha.12` |
+| `@plingjs/server` | OpenAI-compatible model gateway | `0.1.0-alpha.12` |
+| `@plingjs/ui` | Shared interface components and styles for adapters | `0.1.0-alpha.12` |
+| `@plingjs/vue` | Vue 3 adapter | `0.1.0-alpha.12` |
+| `@plingjs/react` | React adapter | `0.1.0-alpha.12` |
+| `@plingjs/vanilla` | Framework-free DOM adapter | `0.1.0-alpha.12` |
+| `@plingjs/vue2` | Vue 2.7 adapter | `0.1.0-alpha.12` |
 
-The protocol documented here is `pling.surface/0.1`, still a public draft. Version 0.1 defines only `describe` and `invoke`. It does not promise `attach`, `observe`, `handoff`, `detach`, or a mandatory transport.
+The Surface interface implemented by Pling is `pling.surface/0.1`: `describe` and `invoke`. No other methods or mandatory transport are implied.
 
 ## Support matrix
 
@@ -23047,6 +23047,14 @@ For a gradual release, run the new build under the old capability scope with rea
 ## Release records
 
 Every release note should state package versions, protocol version, commit or artefact identifier, test commands, migration impact, and known limits. Benchmark or evaluation claims must point to a frozen task set and recorded model; they do not generalize to every site or provider.
+
+### 0.1.0-alpha.12 · 2026-12-27 (UTC+8)
+
+- All 14 public packages are published at `0.1.0-alpha.12`; both `latest` and `next` point to this version. The implemented Surface interface remains `pling.surface/0.1`.
+- [Source commit `0655abf`](https://github.com/plingjs/pling/commit/0655abfcf28dbfd24811fef4902f4656a36656d0), [npm package](https://www.npmjs.com/package/@plingjs/core/v/0.1.0-alpha.12), and [successful release workflow](https://github.com/plingjs/pling/actions/runs/51962283282).
+- The bilingual README, homepage and integration docs prioritise the existing implementation. The React tutorial matches its task capacity; a Node 24 SSE test fixture compatibility issue is fixed.
+- Migration: no new framework APIs or migration steps.
+- Verification: full CI, pack smoke, all 14 registry integrities and both tags, fresh frontend and backend registry installs and imports passed. The docs site and tutorial previews built successfully; this does not establish live deployment or model execution.
 
 ### 0.1.0-alpha.11 · 2026-11-22
 

@@ -88,13 +88,32 @@ async function inspectPublished(entries) {
     assertIntegrity(entry, info);
   }
 }
-async function waitPublished(entry) {
-  for (let i = 0; i < 8; i++) {
+// npm may acknowledge a publish or tag update several minutes before its
+// public packument reflects the change. Poll only; never retry a mutation.
+const registryWaitMs = 6 * 60 * 1000;
+const registryPollMs = 5000;
+async function waitForRegistry(entry, ready, pending) {
+  const deadline = performance.now() + registryWaitMs;
+  for (;;) {
     const info = await registryInfo(entry.name);
-    if (info.version) { assertIntegrity(entry, info); return; }
-    await new Promise((done) => setTimeout(done, 2000));
+    assertBaseline(entry.name, info.tags);
+    if (info.version) assertIntegrity(entry, info);
+    if (ready(info)) return;
+    const remaining = deadline - performance.now();
+    if (remaining <= 0) {
+      throw new Error(`${entry.name}: ${pending}; stop and reconcile before retry`);
+    }
+    await new Promise((done) => setTimeout(done, Math.min(registryPollMs, remaining)));
   }
-  throw new Error(`${entry.name}: published version not visible; stop and reconcile before retry`);
+}
+async function waitPublished(entry) {
+  await waitForRegistry(entry, (info) => Boolean(info.version) && info.tags[tag] === config.version,
+    "published version or candidate tag not visible");
+}
+async function waitPromoted(entry) {
+  await waitForRegistry(entry, (info) => Boolean(info.version) &&
+    info.tags.latest === config.version && info.tags.next === config.version,
+    "default tags not visible");
 }
 
 if (mode === "plan") {
@@ -122,7 +141,9 @@ if (mode === "plan") {
       const info = await registryInfo(entry.name);
       assertBaseline(entry.name, info.tags);
       if (info.version) assertIntegrity(entry, info);
-      state.push({ entry, exists: Boolean(info.version) });
+      const advertised = [info.tags[tag], info.tags.latest, info.tags.next].includes(config.version);
+      if (!info.version && advertised) await waitPublished(entry);
+      state.push({ entry, exists: Boolean(info.version) || advertised });
     }
     for (const { entry, exists } of state) {
       if (!exists) {
@@ -141,6 +162,7 @@ if (mode === "plan") {
       for (const [label, adapters] of [
         ["modern", ["@plingjs/vue", "@plingjs/react", "@plingjs/vanilla"]],
         ["vue2", ["@plingjs/vue2"]],
+        ["backend", ["@plingjs/server", "@plingjs/surface-gateway", "@plingjs/continuity-http", "@plingjs/delegation"]],
       ]) {
         const cwd = join(scratch, label);
         await mkdir(cwd);
@@ -148,10 +170,22 @@ if (mode === "plan") {
         run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", "--save-exact",
           "--registry", registry, ...adapters.map((name) => `${name}@${config.version}`)], { cwd });
         const lock = JSON.parse(await readFile(join(cwd, "package-lock.json"), "utf8"));
+        for (const name of adapters) {
+          if (lock.packages?.[""]?.dependencies?.[name] !== config.version ||
+              lock.packages?.[`node_modules/${name}`]?.version !== config.version) {
+            throw new Error(`Missing exact consumer dependency: ${name}`);
+          }
+        }
         for (const [path, pkg] of Object.entries(lock.packages ?? {})) {
           if (path.includes("node_modules/@plingjs/") && pkg.version !== config.version) throw new Error(`Wrong Pling dependency: ${path}`);
         }
-        run("node", ["--input-type=module", "-e", `for (const name of ${JSON.stringify(adapters)}) { await import(name); console.log("Imported", name); }`], { cwd });
+        const factories = label === "backend" ? {
+          "@plingjs/server": "createPlingGateway",
+          "@plingjs/surface-gateway": "createSurfaceGateway",
+          "@plingjs/continuity-http": "createContinuityHandler",
+          "@plingjs/delegation": "createMemoryDelegationStore",
+        } : {};
+        run("node", ["--input-type=module", "-e", `const factories = ${JSON.stringify(factories)}; for (const name of ${JSON.stringify(adapters)}) { const module = await import(name); if (factories[name] && typeof module[factories[name]] !== "function") throw new Error("Missing factory: " + factories[name]); console.log("Imported", name); }`], { cwd });
       }
     } finally {
       await rm(scratch, { recursive: true, force: true });
@@ -169,11 +203,7 @@ if (mode === "plan") {
         }
       }
     }
-    for (const entry of entries) {
-      const info = await registryInfo(entry.name);
-      assertIntegrity(entry, info);
-      if (info.tags.latest !== config.version || info.tags.next !== config.version) throw new Error(`Tag verification pending for ${entry.name}`);
-    }
+    for (const entry of entries) await waitPromoted(entry);
     console.log(`Confirmed ${entries.length} packages: latest and next = ${config.version}`);
   }
 } else {
