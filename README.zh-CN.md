@@ -72,15 +72,19 @@ pnpm dev:docs
 
 打开 `http://localhost:5190/`。工作区包通过各自的 `dist/` 解析，所以新检出的
 仓库要先执行一次 `pnpm build`；教程预览同样是生成产物，再执行一次
-`pnpm tutorial:build`。入门教程预览使用确定性的脚本模型，不需要模型密钥。
+`pnpm tutorial:build`。官网章节预览使用站点模型网关，无需个人模型密钥，
+但交互回复可能发起模型请求。首页的动作流程示意不请求模型。
 本地真实模型案例需按 [examples/GATEWAY.md](examples/GATEWAY.md) 配置模型网关。
 
-单独构建并检查一个教程夹具：
+用本地打包产物打开一个教程，或运行确定性的自动检查：
 
 ```bash
 pnpm tutorial:dev v3-03
 pnpm tutorial:check v3-03
 ```
+
+本地交互教程在未配置模型时也能渲染；想获得回复需要按该章说明配置连接。
+自动化 `tutorial:check` 使用脚本回放，不调用真实模型服务。
 
 ## 仓库结构
 

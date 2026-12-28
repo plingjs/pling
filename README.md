@@ -81,17 +81,24 @@ pnpm dev:docs
 
 Open `http://localhost:5190/`. Workspace packages resolve through their built
 `dist/` directories, so run `pnpm build` once after cloning. Tutorial previews
-are generated assets, so run `pnpm tutorial:build` once as well. The introductory
-tutorial previews use a deterministic scripted model and do not require a provider key.
-For the live examples, configure the local model gateway as described in
+are generated assets, so run `pnpm tutorial:build` once as well. The hosted
+chapter previews use the site's model gateway: no personal provider key is
+required, but interactive replies can make model requests. The homepage's
+illustrated action trace makes no model request.
+For local live examples, configure the model gateway as described in
 [examples/GATEWAY.md](examples/GATEWAY.md).
 
-To build one tutorial fixture against locally packed packages:
+To open a tutorial against locally packed packages, or run its deterministic
+automated check:
 
 ```bash
 pnpm tutorial:dev v3-03
 pnpm tutorial:check v3-03
 ```
+
+The local interactive tutorial renders before model setup; replies require a
+configured connection. Follow that chapter's model setup notes. The automated
+`tutorial:check` uses scripted replay, not a real provider.
 
 ## Repository layout
 

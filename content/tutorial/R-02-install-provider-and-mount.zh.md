@@ -29,7 +29,7 @@ status: drafted
 
 需要直接看运行结果时，可以打开 [React 16.3 兼容 Todo](/zh/examples/react16-legacy-todo)；它使用真实的 `react@16.3.0`，包含完整源码与本地运行命令。若要继续看 legacy 入口如何承载业务任务，可以打开 [React 16.3 课程管理后台](/zh/examples/course-workspace-react16)。
 
-本章示例使用 Vite。适配器本身不依赖 Vite；换用其他构建工具时，只要应用在浏览器中渲染，安装和 Provider 的写法不变。模型配置不再自动读取 `VITE_AGENT_*`，需要按“配置模型”一节显式传入。
+本章示例使用 Vite。适配器本身不依赖 Vite；换用其他构建工具时，只要应用在浏览器中渲染，安装和 Provider 的写法不变。在 Vite 里，模型配置会读取 `VITE_AGENT_*`；其他构建工具请按“配置模型”一节显式传入。优先使用同源服务端模型网关，将模型凭证保留在服务端。
 
 ## 建立唯一的运行时
 
