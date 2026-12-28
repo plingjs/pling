@@ -152,6 +152,14 @@ Why: an operation should be one tool when its business meaning is one operation.
 This reduces model errors, keeps traces readable, and prevents an agent from
 leaving a dialog half-open.
 
+The result reports the normalized value saved in the order, not the submitted
+text. For example, `"  周五回电  "` becomes `"周五回电"`. The open
+detail field follows that saved value. Setting the same value again succeeds
+with `data.changed: false`; a failed or rejected request is a different outcome.
+Check the executor's record diff and the saved row as well as the action trace.
+The test uses the real mounted component and executor without a model; it does
+not call a provider or test a remote MCP connection.
+
 The note field and manual Save button are intentionally not separately exposed
 as agent tools. They remain human UI. This is also why `diagnostics: false` is
 set in this example: not every interactable control is meant to be an agent
@@ -243,6 +251,8 @@ Manual checks:
 2. `/` allows every manual operation before the assistant is used.
 3. Ask “把 Globex 的备注改成‘客户确认周五回电’” and inspect Activity. The trace
    should show one `orders.set_note` call, not a sequence of DOM clicks.
+   Compare the returned note with the actual row. Repeat the same note and
+   verify the record stays unchanged; clear it and inspect the row again.
 4. Ask to delete an order. The confirmation gate should identify it as a
    danger action and show the exact order id.
 5. Open the detail dialog, then ask the assistant to change another order's

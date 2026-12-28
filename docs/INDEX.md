@@ -190,7 +190,7 @@ scripts/    仓库守卫脚本           边界检查：框架不碰业务、业
 | 路径 | 是什么 | 关键点 |
 | --- | --- | --- |
 | `examples/apps/retrofit-starter/` | Daylist Todo 的普通 Vue baseline + Pling 改造版，两个入口共用业务函数、文案与样式 | 最小可用改造：namespace、scope、action、record、只读 state、AgentDock；README 记录逐段改造理由与验证 |
-| `examples/apps/retrofit-full/` | Northstar 订单工作台的普通 Vue baseline + Pling 改造版，含窄化外部 Surface | 一个 `orders.set_note` 业务工具、弹窗作用域、变更证据；外部只开放 6 项能力，批准/重开/删除不可见 |
+| `examples/apps/retrofit-full/` | Northstar 订单工作台的普通 Vue baseline + Pling 改造版，含窄化外部 Surface | 一个 `orders.set_note` 业务工具，返回实存备注、同值重试无变更、回执与记录/弹窗一致；外部只开放 6 项能力，批准/重开/删除不可见 |
 | `examples/demos/course-workspace*/` | 课程工作台的共享业务与五种运行形态：Vanilla、Vue 3、React 19、React 16.3、Vue 2.7 | 进阶 Guided Tasks、lookup 与 `searchAction`、行级 `TaskBinding`、`requiresRecord`、API-backed 读写与 read-after-write；五端共用任务定义和业务服务 |
 | `examples/demos/course-create-directives-vue3/` | 创建课程的指令版对照 | 只用 `v-scope` / `v-record` / `v-tool`；弹窗初始关闭，助手自己点真实新建按钮；不引入任务层 |
 | `examples/demos/course-workspace-vue3/` | 创建课程的持久目标版 | `pling.task.goal()` 只声明目标、约束和成功条件；字段与执行仍走真实页面动作；弹窗关闭后目标继续存在 |

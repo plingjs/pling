@@ -99,6 +99,54 @@ describe("Northstar retrofit contract", () => {
     ).toHaveLength(1);
   });
 
+  it.each(["en", "zh"] as const)("returns the saved note and distinguishes a no-op (%s)", async (locale) => {
+    const { pling, wrapper } = setup(locale);
+    await nextTick();
+    const row = (id: string) => wrapper.findAll(".order-row").find((item) => item.text().includes(id))!;
+    const field = (id: string) => pling.registry.snapshot().records.find((record) => record.id === `northstar/${id}`)?.fields?.note;
+    const neighbor = field("SO-2041");
+    expect(neighbor).toBe(locale === "zh" ? "合同条款需要法务复核。" : "Legal is reviewing the contract terms.");
+    await row("SO-2042").findAll(".actions button")[0]!.trigger("click");
+    await nextTick();
+    const executor = executorFor(pling, true);
+    const setNote = (note?: string) => executor.execute(
+      "northstar/orders.set_note",
+      JSON.stringify({ record: "SO-2042", ...(note === undefined ? {} : { note }) }),
+    );
+    const written = await setNote("  周五回电  ");
+    expect(written).toMatchObject({ result: { ok: true, data: { changed: true, order: "SO-2042", note: "周五回电" },
+      changed: { observed: true, records: { updated: [{ id: "northstar/SO-2042", fields: ["note"] }] } },
+    } });
+    expect(field("SO-2042")).toBe("周五回电");
+    expect(row("SO-2042").text()).toContain("周五回电");
+    expect((wrapper.get("textarea").element as HTMLTextAreaElement).value).toBe("周五回电");
+    expect(field("SO-2041")).toBe(neighbor);
+
+    const repeated = await setNote("周五回电");
+    expect(repeated).toMatchObject({ result: { ok: true, data: { changed: false, order: "SO-2042", note: "周五回电" },
+      changed: { observed: false },
+    } });
+    expect(field("SO-2042")).toBe("周五回电");
+    expect((wrapper.get("textarea").element as HTMLTextAreaElement).value).toBe("周五回电");
+
+    const refused = await executor.execute("northstar/orders.set_note", JSON.stringify({ record: "UNKNOWN", note: "do not write" }));
+    expect(refused).toHaveProperty("error");
+    expect(field("SO-2042")).toBe("周五回电");
+
+    const cleared = await setNote();
+    expect(cleared).toMatchObject({
+      result: {
+        ok: true,
+        data: { changed: true, order: "SO-2042", note: "" },
+        changed: { observed: true, records: { updated: [{ id: "northstar/SO-2042", fields: ["note"] }] } },
+      },
+    });
+    expect(field("SO-2042")).toBe("");
+    expect((wrapper.get("textarea").element as HTMLTextAreaElement).value).toBe("");
+    expect(field("SO-2041")).toBe(neighbor);
+    expect(row("SO-2042").text()).not.toContain("周五回电");
+  });
+
   it("fails closed for deletion and exposes a narrower external capability set", async () => {
     const { pling, wrapper } = setup("en");
 

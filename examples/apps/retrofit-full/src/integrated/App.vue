@@ -89,15 +89,19 @@ useAgentTool({
   run: ({ record, note }) => {
     const id = String(record);
     const order = orders.value.find((item) => item.id === id);
-    if (!order) return { changed: false, reason: `Unknown order ${id}` };
+    if (!order) throw new Error(`Unknown order ${id}`);
     const nextNote = note === undefined || note === null ? "" : String(note);
-    orders.value = setOrderNote(orders.value, id, nextNote);
+    const updated = setOrderNote(orders.value, id, nextNote);
+    const saved = updated.find((item) => item.id === id);
+    if (!saved) throw new Error(`Order ${id} was not saved`);
+    const changed = saved.note !== order.note;
+    if (changed) orders.value = updated;
     if (selectedId.value === id) {
-      noteDraft.value = nextNote.trim().slice(0, 240);
+      noteDraft.value = saved.note;
       noteSaved.value = true;
     }
     toast.value = copy.value.noteSaved;
-    return { changed: true, order: id, note: nextNote };
+    return { changed, order: id, note: saved.note };
   },
 });
 
