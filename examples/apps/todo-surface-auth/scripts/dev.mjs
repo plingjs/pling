@@ -22,8 +22,13 @@ if (!externalGateway) {
     SURFACE_PORT: "5219",
     SURFACE_PUBLIC_BASE_URL: gatewayUrl,
   });
-  await waitFor(`${gatewayUrl}/health`, "Surface Gateway");
 }
+// Probe the separately managed Gateway too: a configured token alone does not
+// make the page pairing path usable. Do not start or stop an external Gateway.
+await waitFor(
+  `${gatewayUrl.replace(/\/$/, "")}/health`,
+  externalGateway ? "External Surface Gateway (start it or unset SURFACE_GATEWAY_URL)" : "Surface Gateway",
+);
 
 start("todo-bff", process.execPath, ["examples/apps/todo-surface-auth/server/index.mjs"], {
   ...process.env,

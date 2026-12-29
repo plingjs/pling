@@ -440,6 +440,8 @@ interface SurfaceContext {
   challengeId。页面无法在签发后替换绑定或伪造 challenge；两个 token 都不进入 Surface / 桥 / MCP。
 - 协议内核已支持已验证 `SurfaceSession`：身份、显式 scope、过期与撤销在每次
   `describe / invoke` 前检查；最终能力取站点 `expose` 与 `session.scope` 的交集。
+  Gateway 对折叠 capability（如 `delete` + `input.record`）按具体记录动作 id 与 Agent scope 比对，
+  不扩展 scope、不改写请求；页面仍按当前投影解析具体记录并重新校验权限及确认。
   token / Cookie 不进入协议，跨会话或授权状态变化会重置增量能力缓存。
 - 协议内核已支持按会话滑动窗口限流、`invoke` 的 `request.id` 防重放与元数据审计：
   超限 / 重放在 executor 之前拒绝；审计事件不含输入参数、响应正文或凭证。审计写入失败
