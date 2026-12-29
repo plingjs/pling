@@ -418,7 +418,7 @@ export function createSurfaceGateway(options = {}) {
     if (!input || typeof input !== "object" || Array.isArray(input)) {
       throw new GatewayError("INVALID_REQUEST", "input must be an object.", 400);
     }
-    if (!scopeAllowsCapability(agent.scope, capabilityId)) {
+    if (!scopeAllowsInvocation(agent.scope, capabilityId, input)) {
       throw new GatewayError("SCOPE_NOT_ALLOWED", "Capability is outside this Agent session scope.", 403);
     }
     return requestPage(agent, { method: "invoke", capability: capabilityId, input });
@@ -834,6 +834,23 @@ function scopeSubset(requested, allowed) {
 function scopeAllowsCapability(allowed, capability) {
   if (allowed.includes("*")) return true;
   return allowed.some((entry) => scopeEntryAllows(entry, capability));
+}
+
+// Surface can publish a folded capability without its trailing @ or :.
+// Authorize the exact selected record against the existing action-id scope,
+// never the whole family. The page remains the projection/permission
+// authority and resolves the original capability and input independently.
+function scopeAllowsInvocation(allowed, capability, input) {
+  if (scopeAllowsCapability(allowed, capability)) return true;
+  const record = typeof input.record === "string" ? input.record.trim() : "";
+  // rowRefOf splits at the last @ or :; a folded record cannot contain either.
+  if (!record || /[:@]/.test(record)) return false;
+  const concreteIds = /[:@]$/.test(capability)
+    ? [`${capability}${record}`]
+    : [`${capability}@${record}`, `${capability}:${record}`];
+  return concreteIds.some(
+    (id) => id.length <= MAX_ID_LENGTH && scopeAllowsCapability(allowed, id),
+  );
 }
 
 /**

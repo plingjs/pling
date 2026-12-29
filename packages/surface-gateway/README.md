@@ -111,7 +111,11 @@ Pairing codes are single-use, expire after two minutes by default, and contain
 can cap either lifetime. These defaults are for the reference implementation,
 not a production security recommendation. Choose shorter expiries when the task
 and user experience allow it. Agent `invoke` calls are checked against both the
-page session scope and the narrowed Agent scope.
+page session scope and the narrowed Agent scope. For a folded record capability
+reported by `describe` (for example `delete` with `input.record`), the Gateway
+checks the selected concrete action id against the Agent scope and forwards the
+original call. It does not widen the scope or rewrite the action; the page
+still resolves the record, checks its current exposure, and enforces approval.
 
 ## HTTP routes
 

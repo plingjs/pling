@@ -294,6 +294,61 @@ test("Gateway scope matching follows Surface prefix semantics", async () => {
   );
 });
 
+test("folded capability aliases forward only when the concrete record is in scope", async () => {
+  const { gateway } = setup();
+  const page = connectedPage(gateway, ["delete@", "approve@order:SO-1", "toggle@"]);
+  const agent = await pairedAgent(gateway, page, ["delete@task", "approve@order:SO-1", "toggle@"]);
+
+  for (const [capability, input] of [
+    ["delete", {}],
+    ["delete", { record: "" }],
+    ["delete", { record: 1 }],
+    ["delete", { record: "other" }],
+    ["delete", { record: "task:child" }],
+    ["delete@", { record: "other" }],
+    ["approve@order", { record: "SO-2" }],
+    ["unrelated", { record: "task" }],
+  ]) {
+    await assert.rejects(gateway.invoke(agent.token, capability, input), (error) => error.code === "SCOPE_NOT_ALLOWED");
+  }
+  assert.equal(page.socket.messages.filter((message) => message.type === "request").length, 0);
+
+  for (const [capability, input] of [
+    ["delete", { record: "task" }],
+    ["delete@", { record: "task" }],
+    ["approve@order", { record: "SO-1" }],
+    ["approve@order:", { record: "SO-1" }],
+    ["toggle", { record: "another" }],
+  ]) {
+    const invocation = gateway.invoke(agent.token, capability, input);
+    // Attach a rejection handler before checking whether an envelope arrived.
+    // The awaited assertion below still fails if invocation is rejected.
+    void invocation.catch(() => {});
+    const envelope = takeRequest(page.socket);
+    // Forward the actual public capability, not a rewritten concrete action.
+    // The page still resolves the projection, then checks its own scope/policy.
+    assert.equal(envelope.request.capability, capability);
+    assert.deepEqual(envelope.request.input, input);
+    gateway.notePageMessage(page.session, {
+      type: "response",
+      requestId: envelope.requestId,
+      response: {
+        protocol: "pling.surface/0.1",
+        id: envelope.requestId,
+        ok: true,
+        result: { result: { ok: true } },
+      },
+    });
+    assert.equal((await invocation).state, "done");
+  }
+
+  // The record-aware invocation rule does not broaden pairing scope.
+  await assert.rejects(
+    pairedAgent(gateway, connectedPage(gateway, ["delete@"]), ["delete"]),
+    (error) => error.code === "SCOPE_NOT_ALLOWED",
+  );
+});
+
 test("pending approval results survive the ordinary result retention window", async () => {
   const { gateway, advance } = setup({ resultTtlMs: 5, approvalTimeoutMs: 1_000 });
   const page = connectedPage(gateway);

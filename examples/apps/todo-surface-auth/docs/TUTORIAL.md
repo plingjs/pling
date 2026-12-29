@@ -44,6 +44,11 @@ The default local topology is:
 | Todo BFF | `http://127.0.0.1:5221` |
 | Surface Gateway | `http://127.0.0.1:5219` |
 
+Keep `SURFACE_GATEWAY_URL` unset for this topology. The dev launcher starts the
+local Gateway using the admin token from `.env.local`. For a separately running
+Gateway, set its URL and matching admin token explicitly; the launcher checks
+its health and leaves its lifecycle to you.
+
 Register an account with an email and a password of at least eight characters.
 The demo stores passwords as scrypt hashes. The account, session, and Todo
 records are in memory and disappear on restart.
@@ -96,7 +101,9 @@ Claiming exchanges the code for an Agent session. The output contains:
 - the effective capability scope;
 - an MCP client configuration.
 
-The code is deleted on first successful claim. The page must stay open, because
+The `--agent codex` argument sets the session's Agent identifier, not the client
+configuration format. The printed JSON fragment is generic. The code is deleted
+on first successful claim. The page must stay open, because
 the page is the capability and approval authority; the Gateway is not a copy of
 the application.
 
@@ -116,7 +123,38 @@ records, region structure, exposed state, and current feedback. `invoke` calls
 one capability through the application's existing executor. `status` retrieves
 the final result of a request that previously returned `pending_approval`.
 
-The capability ids are stable because they are the same ids the page declares:
+### Local Codex CLI
+
+For the local Codex CLI's Streamable HTTP connection, add a server entry to its
+local `config.toml` (usually `~/.codex/config.toml`, or under your configured
+`CODEX_HOME`; choose an unused name if you already have this entry):
+
+```toml
+[mcp_servers.pling-todo]
+url = "<MCP URL printed by your claim>"
+bearer_token_env_var = "PLING_TODO_AGENT_TOKEN"
+```
+
+Replace the URL placeholder with the exact printed URL. Set the environment
+variable to the issued **Agent bearer token** before launching Codex in that
+terminal. For example, in Bash, enter the token without echoing it:
+
+```bash
+read -rs -p "Agent bearer token: " PLING_TODO_AGENT_TOKEN; echo
+export PLING_TODO_AGENT_TOKEN
+codex
+unset PLING_TODO_AGENT_TOKEN
+```
+
+Do not paste the token into TOML, commit it, share the claim output, or use the
+admin token, page token, or pairing code here. Keep the signed-in page connected.
+Use `/mcp` in Codex to check discovery of the three tools above; `codex mcp list`
+only lists configuration. If the Agent token expires or is revoked, pair again.
+`codex mcp login` starts OAuth; this example uses the separate one-time pairing
+flow and does not implement OAuth. See
+[Codex MCP documentation](https://developers.openai.com/codex/mcp).
+
+The business action ids that the page declares are:
 
 ```text
 add_task
@@ -125,8 +163,10 @@ delete@<record-id>
 clear_completed
 ```
 
-The `@` suffix is a folded record action. An Agent invokes the family name and
-passes the record separately:
+When several row actions are folded, `describe` reports a capability such as
+`delete`. Invoke exactly the capability id reported by `describe` and pass its
+record separately (a single visible row may instead be reported by its concrete
+action id):
 
 ```json
 {

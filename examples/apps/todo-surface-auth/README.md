@@ -54,6 +54,11 @@ cp examples/apps/todo-surface-auth/.env.example examples/apps/todo-surface-auth/
 pnpm --filter @plingjs/example-todo-surface-auth dev
 ```
 
+Leave `SURFACE_GATEWAY_URL` unset in `.env.local`: the dev command starts the
+local Gateway itself at port 5219 using the admin token you set. If you already
+run a separate Gateway, set its URL and matching admin token instead; the dev
+command checks its health but does not start or stop it.
+
 Open `http://127.0.0.1:5220/`, register an account, and sign in.
 
 The in-page assistant can use the page's declared actions. It needs a model
@@ -71,8 +76,11 @@ settings. The Surface path does not require a model key.
 pnpm --filter @plingjs/example-todo-surface-auth surface:claim <CODE> --agent codex
 ```
 
-The command prints an Agent bearer token and an MCP client fragment. Treat the
-token as a password. Configure the MCP endpoint with that bearer token, then call:
+The `--agent codex` flag labels the Agent session; it does not configure Codex.
+The command prints a short-lived Agent bearer token and a generic MCP client
+JSON fragment. Treat the token as a password. For local Codex CLI, follow the
+[Codex configuration steps](./docs/TUTORIAL.md#local-codex-cli). Other MCP clients
+can use the printed endpoint and bearer header. Then call:
 
 ```text
 pling_surface_describe
@@ -121,7 +129,7 @@ approves it in the page. Approving resumes the same request. Poll
 | `TODO_BFF_HOST` | BFF | Bind address, default `127.0.0.1` |
 | `TODO_DIST` | BFF | Built frontend directory, default `dist` in this example |
 | `TODO_ALLOWED_ORIGINS` | BFF | Comma-separated origins allowed to call the API |
-| `SURFACE_GATEWAY_URL` | BFF and claim script | Gateway origin or private service URL |
+| `SURFACE_GATEWAY_URL` | Dev launcher, BFF and claim script | Unset for built-in local Gateway; set with its matching admin token for a separately running Gateway |
 | `SURFACE_ADMIN_TOKEN` | BFF only | Creates page sessions; never sent to the browser |
 | `SURFACE_TENANT_ID` | BFF only | Gateway tenant used for this application |
 | `TODO_SURFACE_SCOPES` | BFF only | Comma-separated subset of `add_task,toggle@,delete@,clear_completed`; invalid values stop startup |
