@@ -13,7 +13,7 @@ This chapter installs Pling in a Vue 3 application, connects a model, and mounts
 
 ## Prerequisites
 
-You need a client-side Vue 3 application. Pling does not depend on Vite. The Vue adapter requires Vue 3 and a build setup that can import ES modules and CSS; this repository uses Vite for its examples and commands.
+You need a client-side Vue 3 application. Pling does not depend on Vite. The Vue adapter requires Vue 3.5.2 or later within 3.x and a build setup that can import ES modules and CSS; this repository uses Vite for its examples and commands.
 
 The environment-variable shortcut in this chapter is Vite-specific. With another build tool, pass the same model settings explicitly to `createPling`, as shown below.
 

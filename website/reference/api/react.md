@@ -4005,7 +4005,7 @@ card.current?.open("lesson.note", {}, {
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
 | `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.12` | — |

@@ -2511,7 +2511,7 @@ Canonical: https://plingjs.dev/zh/vue/installation-and-model-configuration
 
 ## 前置条件
 
-你需要一个客户端 Vue 3 应用。Pling 不依赖 Vite；Vue 适配器只要求 Vue 3，以及能够导入 ES modules 和 CSS 的构建环境。本仓库的示例与命令使用 Vite。
+你需要一个客户端 Vue 3 应用。Pling 不依赖 Vite；Vue 适配器要求 Vue 3.5.2 及以上的 3.x，以及能够导入 ES modules 和 CSS 的构建环境。本仓库的示例与命令使用 Vite。
 
 本章基于环境变量的快捷配置只适用于 Vite。使用其他构建工具时，请通过 `createPling` 显式传入模型配置，后文会给出写法。
 
@@ -2716,7 +2716,7 @@ Canonical: https://plingjs.dev/zh/vue/quick-start-add-pling-to-a-vue-app
 
 ## 这一章会得到什么
 
-起点是一个可以正常使用的 Vue 3 + Vite 项目。它已经有任务列表、新增表单、完成勾选、筛选和删除，模型连接也已在上一章配置完成。
+起点是一个可以正常使用的 Vue 3.5.2 及以上（3.x）+ Vite 项目。它已经有任务列表、新增表单、完成勾选、筛选和删除，模型连接也已在上一章配置完成。
 
 本章只增加下列接入代码：
 
@@ -19678,7 +19678,7 @@ const pling = createPling({
 createApp(App).use(pling.plugin).mount("#app");
 ```
 
-对等版本：Vue 3。适配器不依赖 Vue Router 或 Pinia。路由支持通过 `page: { router }` 显式开启。
+对等版本：`vue ^3.5.2`（Vue 3.5.2 及以上的 3.x）。适配器不依赖 Vue Router 或 Pinia。路由支持通过 `page: { router }` 显式开启。
 
 ## `createPling(options)`
 
@@ -19847,8 +19847,8 @@ const surface = computed(() => gateway.surface.value);
 | --- | --- |
 | 适用版本 | `@plingjs/vue` `0.1.0-alpha.12` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
-| 运行环境 | 支持 ES2022 模块的浏览器中的 Vue 3；SSR 与构建需 Node.js 20 或更高版本 |
-| Peer 依赖 | `vue ^3` |
+| 运行环境 | 支持 ES2022 模块的浏览器中的 Vue 3.5.2 及以上（3.x）；SSR 与构建需 Node.js 20 或更高版本 |
+| Peer 依赖 | `vue ^3.5.2`（当前源码；已发布的 alpha.12 元数据范围较宽） |
 | 稳定性 | 1.0 之前的 alpha；次版本可能改变 API |
 
 本适配器不支持 Vue 2；Vue 2 请使用独立的 2.7 适配器。本页列出的指令、组合式函数、组件名与 props 就是当前版本的公开接口。
@@ -22952,7 +22952,7 @@ Pling 实现的 Surface 接口为 `pling.surface/0.1`，包含 `describe` 与 `i
 
 | 环境 | 支持范围 | 实际边界 |
 | --- | --- | --- |
-| Vue 3 | peer 依赖 `^3`；文档面向 3.4+ | 示例使用对象形式 `v-bind` 与组合式 API |
+| Vue 3 | Vue 3.5.2 及以上（3.x）；当前源码 peer `^3.5.2` | 已发布 alpha.12 的元数据允许更低版本，但组件类型声明需要 3.5.2 及以上 |
 | React | peer 依赖 `>=16.3` | Hooks 入口要求 React 16.8+；React 16.3–16.7 使用 `@plingjs/react/legacy` |
 | Vue 2 | `@plingjs/vue2` 仅支持 `^2.7.0`；2.6 及更早可使用 `@plingjs/vanilla` 手动接入 | 2.6 及更早版本缺少状态辅助函数需要的组合式 API，没有指令与自动清理 |
 | 原生 JS | 无框架 peer 依赖 | 仍需要 DOM 与现代浏览器 API |
@@ -23117,7 +23117,7 @@ Canonical: https://plingjs.dev/zh/reference/api/
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
 | `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
@@ -27384,7 +27384,7 @@ interface GuideActionItem {
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
 | `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
@@ -31402,7 +31402,7 @@ card.current?.open("lesson.note", {}, {
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
 | `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
@@ -34689,7 +34689,7 @@ interface GuideActionItem {
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
 | `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
@@ -38943,7 +38943,7 @@ panel.destroy();
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
 | `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
@@ -43349,7 +43349,7 @@ const config = resolveAgentConfig({
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
 | `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.12` | — |

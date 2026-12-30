@@ -17,7 +17,7 @@ By the end, the assistant can add a task and complete an existing task by its co
 
 ## What this chapter builds
 
-The starting point is a working Vue 3 + Vite project. It already has a task list, an add form, completion checkboxes, filters, and deletion. The model connection was configured in the previous chapter.
+The starting point is a working Vue 3.5.2+ (3.x) + Vite project. It already has a task list, an add form, completion checkboxes, filters, and deletion. The model connection was configured in the previous chapter.
 
 The integration in this chapter consists of five pieces:
 

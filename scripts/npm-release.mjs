@@ -161,6 +161,7 @@ if (mode === "plan") {
     try {
       for (const [label, adapters] of [
         ["modern", ["@plingjs/vue", "@plingjs/react", "@plingjs/vanilla"]],
+        ["vue-floor", ["@plingjs/vue"]],
         ["vue2", ["@plingjs/vue2"]],
         ["backend", ["@plingjs/server", "@plingjs/surface-gateway", "@plingjs/continuity-http", "@plingjs/delegation"]],
       ]) {
@@ -168,8 +169,13 @@ if (mode === "plan") {
         await mkdir(cwd);
         await writeFile(join(cwd, "package.json"), JSON.stringify({ private: true, type: "module" }));
         run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", "--save-exact",
-          "--registry", registry, ...adapters.map((name) => `${name}@${config.version}`)], { cwd });
+          "--registry", registry, ...(label === "vue-floor" ? ["--strict-peer-deps", "vue@3.5.2"] : []),
+          ...adapters.map((name) => `${name}@${config.version}`)], { cwd });
         const lock = JSON.parse(await readFile(join(cwd, "package-lock.json"), "utf8"));
+        if (label === "vue-floor") {
+          if (lock.packages?.["node_modules/vue"]?.version !== "3.5.2") throw new Error("Wrong Vue floor version");
+          run("npm", ["ls", "--all"], { cwd });
+        }
         for (const name of adapters) {
           if (lock.packages?.[""]?.dependencies?.[name] !== config.version ||
               lock.packages?.[`node_modules/${name}`]?.version !== config.version) {
