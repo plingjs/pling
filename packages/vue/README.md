@@ -1,6 +1,6 @@
 # @plingjs/vue
 
-The Vue 3 adapter for Pling. Declare page capabilities with `v-tool`, `v-scope`,
+The Vue 3 adapter for Pling (Vue 3.5.2 or later in the 3.x series). Declare page capabilities with `v-tool`, `v-scope`,
 and `v-record`; expose bounded read-only state; and mount the shared assistant UI.
 
 ```bash

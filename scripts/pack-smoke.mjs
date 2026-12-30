@@ -3,6 +3,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { ALL_PACKAGES, buildAndPackPackages, run } from "./lib/pack-packages.mjs";
+import { checkVueConsumer } from "./lib/vue-consumer-smoke.mjs";
 
 const repo = resolve(import.meta.dirname, "..");
 const temp = await mkdtemp(join(tmpdir(), "pling-pack-smoke-"));
@@ -34,7 +35,7 @@ await writeFile(
         "@plingjs/vue": `file:${tarballs["@plingjs/vue"]}`,
         react: "^19.0.0",
         "react-dom": "^19.0.0",
-        vue: "^3.5.0",
+        vue: "^3.5.2",
       },
       devDependencies: {
         "@vitejs/plugin-vue": "^5",
@@ -585,6 +586,8 @@ console.log("✓ React 16.3 legacy runtime smoke passed");
 );
 run("node", ["runtime-smoke.mjs"], { cwd: react16App });
 console.log("✓ React 16.3 legacy 发布包冒烟通过：install / typecheck / Vite build / runtime");
+await checkVueConsumer({ root: repo, temp, tarballs });
+
 // Release automation retains the exact tarballs that passed every smoke.
 const releasePackDir = process.env.PLING_RELEASE_PACK_DIR;
 if (releasePackDir) {

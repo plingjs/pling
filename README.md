@@ -14,7 +14,7 @@ authorization, and the final outcome.
 
 - [Live Todo example](https://plingjs.dev/examples/quickstart): add a task and
   mark an existing one complete. The hosted demo uses the site’s model gateway.
-- [Vue 3 quick start](https://plingjs.dev/vue/quick-start-add-pling-to-a-vue-app)
+- [Vue 3 quick start (3.5.2+)](https://plingjs.dev/vue/quick-start-add-pling-to-a-vue-app)
 - [React quick start](https://plingjs.dev/react/quick-start-add-pling-to-a-react-app)
 - [Vanilla JavaScript and jQuery](https://plingjs.dev/vanilla/)
 
@@ -57,7 +57,7 @@ authorization. Declaring a capability does not grant permission to execute it.
 | `@plingjs/delegation` | Delegation contracts and web-standard handlers |
 | `@plingjs/continuity-http` | HTTP integration for cross-device task continuity |
 | `@plingjs/server` | Node model gateway for credentials, authentication, limits, and audit |
-| `@plingjs/vue` | Vue 3 adapter and assistant UI |
+| `@plingjs/vue` | Vue 3.5.2+ (3.x) adapter and assistant UI |
 | `@plingjs/react` | React provider, hooks, and assistant UI |
 | `@plingjs/vanilla` | DOM adapter for plain JavaScript and jQuery pages |
 | `@plingjs/vue2` | Vue 2.7 adapter with a documented subset |

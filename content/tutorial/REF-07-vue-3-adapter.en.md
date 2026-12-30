@@ -32,7 +32,7 @@ const pling = createPling({
 createApp(App).use(pling.plugin).mount("#app");
 ```
 
-Peer range: Vue 3. The adapter does not depend on Vue Router or Pinia. Router support is opt-in through `page: { router }`.
+Peer range: `vue ^3.5.2` (Vue 3.5.2 or later within 3.x). The adapter does not depend on Vue Router or Pinia. Router support is opt-in through `page: { router }`.
 
 ## `createPling(options)`
 
@@ -205,8 +205,8 @@ Two rules do not move into the wrapper:
 | --- | --- |
 | Applies to | `@plingjs/vue` `0.1.0-alpha.12` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
-| Runtime | Vue 3 in browsers with ES2022 modules; Node.js 20 or later for SSR and builds |
-| Peer dependencies | `vue ^3` |
+| Runtime | Vue 3.5.2+ (3.x) in browsers with ES2022 modules; Node.js 20 or later for SSR and builds |
+| Peer dependencies | `vue ^3.5.2` (current source; alpha.12 was published with a broader range) |
 | Stability | Pre-1.0 alpha; a minor release may change the API |
 
 This adapter does not support Vue 2; use the separate Vue 2.7 adapter. The directives, composables, component names, and props on this page are the public surface at this version.

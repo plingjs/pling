@@ -11,7 +11,7 @@ Pling（页灵）为已有 Web 应用接入 AI 助手。开发者声明希望助
 ## 立即体验
 
 - [在线待办案例](https://plingjs.dev/zh/examples/quickstart)：新增待办、完成已有任务，线上案例使用站点的模型网关。
-- [Vue 3 快速上手](https://plingjs.dev/zh/vue/quick-start-add-pling-to-a-vue-app)
+- [Vue 3 快速上手（3.5.2+）](https://plingjs.dev/zh/vue/quick-start-add-pling-to-a-vue-app)
 - [React 快速上手](https://plingjs.dev/zh/react/quick-start-add-pling-to-a-react-app)
 - [原生 JavaScript 与 jQuery](https://plingjs.dev/zh/vanilla/)
 
@@ -50,7 +50,7 @@ npm install @plingjs/vue
 | `@plingjs/delegation` | 委托凭证契约与 Web 标准处理器 |
 | `@plingjs/continuity-http` | 跨设备任务连续性的 HTTP 集成 |
 | `@plingjs/server` | Node 模型网关：凭据、鉴权、限额与审计 |
-| `@plingjs/vue` | Vue 3 适配器与助手界面 |
+| `@plingjs/vue` | Vue 3.5.2 及以上（3.x）适配器与助手界面 |
 | `@plingjs/react` | React Provider、Hooks 与助手界面 |
 | `@plingjs/vanilla` | 原生 JavaScript / jQuery 页面适配器 |
 | `@plingjs/vue2` | Vue 2.7 适配器，能力子集有明确说明 |

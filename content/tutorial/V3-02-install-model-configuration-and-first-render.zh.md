@@ -13,7 +13,7 @@ status: drafted
 
 ## 前置条件
 
-你需要一个客户端 Vue 3 应用。Pling 不依赖 Vite；Vue 适配器只要求 Vue 3，以及能够导入 ES modules 和 CSS 的构建环境。本仓库的示例与命令使用 Vite。
+你需要一个客户端 Vue 3 应用。Pling 不依赖 Vite；Vue 适配器要求 Vue 3.5.2 及以上的 3.x，以及能够导入 ES modules 和 CSS 的构建环境。本仓库的示例与命令使用 Vite。
 
 本章基于环境变量的快捷配置只适用于 Vite。使用其他构建工具时，请通过 `createPling` 显式传入模型配置，后文会给出写法。
 

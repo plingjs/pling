@@ -2569,7 +2569,7 @@ This chapter installs Pling in a Vue 3 application, connects a model, and mounts
 
 ## Prerequisites
 
-You need a client-side Vue 3 application. Pling does not depend on Vite. The Vue adapter requires Vue 3 and a build setup that can import ES modules and CSS; this repository uses Vite for its examples and commands.
+You need a client-side Vue 3 application. Pling does not depend on Vite. The Vue adapter requires Vue 3.5.2 or later within 3.x and a build setup that can import ES modules and CSS; this repository uses Vite for its examples and commands.
 
 The environment-variable shortcut in this chapter is Vite-specific. With another build tool, pass the same model settings explicitly to `createPling`, as shown below.
 
@@ -2774,7 +2774,7 @@ By the end, the assistant can add a task and complete an existing task by its co
 
 ## What this chapter builds
 
-The starting point is a working Vue 3 + Vite project. It already has a task list, an add form, completion checkboxes, filters, and deletion. The model connection was configured in the previous chapter.
+The starting point is a working Vue 3.5.2+ (3.x) + Vite project. It already has a task list, an add form, completion checkboxes, filters, and deletion. The model connection was configured in the previous chapter.
 
 The integration in this chapter consists of five pieces:
 
@@ -19741,7 +19741,7 @@ const pling = createPling({
 createApp(App).use(pling.plugin).mount("#app");
 ```
 
-Peer range: Vue 3. The adapter does not depend on Vue Router or Pinia. Router support is opt-in through `page: { router }`.
+Peer range: `vue ^3.5.2` (Vue 3.5.2 or later within 3.x). The adapter does not depend on Vue Router or Pinia. Router support is opt-in through `page: { router }`.
 
 ## `createPling(options)`
 
@@ -19914,8 +19914,8 @@ Two rules do not move into the wrapper:
 | --- | --- |
 | Applies to | `@plingjs/vue` `0.1.0-alpha.12` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
-| Runtime | Vue 3 in browsers with ES2022 modules; Node.js 20 or later for SSR and builds |
-| Peer dependencies | `vue ^3` |
+| Runtime | Vue 3.5.2+ (3.x) in browsers with ES2022 modules; Node.js 20 or later for SSR and builds |
+| Peer dependencies | `vue ^3.5.2` (current source; alpha.12 was published with a broader range) |
 | Stability | Pre-1.0 alpha; a minor release may change the API |
 
 This adapter does not support Vue 2; use the separate Vue 2.7 adapter. The directives, composables, component names, and props on this page are the public surface at this version.
@@ -23005,7 +23005,7 @@ The Surface interface implemented by Pling is `pling.surface/0.1`: `describe` an
 
 | Environment | Supported range | Practical boundary |
 | --- | --- | --- |
-| Vue 3 | peer dependency `^3`; documentation targets 3.4+ | Examples use object-form `v-bind` and the Composition API |
+| Vue 3 | Vue 3.5.2+ within 3.x; current source peer `^3.5.2` | Published alpha.12 metadata allowed older versions, but its emitted component types require 3.5.2 or later |
 | React | peer dependency `>=16.3` | The Hooks entry requires React 16.8+; React 16.3–16.7 use `@plingjs/react/legacy` |
 | Vue 2 | `@plingjs/vue2` supports only `^2.7.0`; 2.6 and earlier can integrate manually through `@plingjs/vanilla` | 2.6 and earlier lack the Composition API needed by state helpers, directives, and automatic cleanup |
 | Vanilla JavaScript | No framework peer dependency | DOM and modern browser APIs are still required |
@@ -23170,7 +23170,7 @@ Runtime, page continuity, testing, and diagnostic APIs share one implementation:
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
 | `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
@@ -27437,7 +27437,7 @@ interface GuideActionItem {
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
 | `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
@@ -31455,7 +31455,7 @@ card.current?.open("lesson.note", {}, {
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
 | `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
@@ -34742,7 +34742,7 @@ interface GuideActionItem {
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
 | `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
@@ -38996,7 +38996,7 @@ panel.destroy();
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
 | `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
@@ -43402,7 +43402,7 @@ const config = resolveAgentConfig({
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3` |
+| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
 | `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
 | `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
 | `@plingjs/vanilla` | `0.1.0-alpha.12` | — |

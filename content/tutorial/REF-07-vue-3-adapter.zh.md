@@ -32,7 +32,7 @@ const pling = createPling({
 createApp(App).use(pling.plugin).mount("#app");
 ```
 
-对等版本：Vue 3。适配器不依赖 Vue Router 或 Pinia。路由支持通过 `page: { router }` 显式开启。
+对等版本：`vue ^3.5.2`（Vue 3.5.2 及以上的 3.x）。适配器不依赖 Vue Router 或 Pinia。路由支持通过 `page: { router }` 显式开启。
 
 ## `createPling(options)`
 
@@ -201,8 +201,8 @@ const surface = computed(() => gateway.surface.value);
 | --- | --- |
 | 适用版本 | `@plingjs/vue` `0.1.0-alpha.12` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
-| 运行环境 | 支持 ES2022 模块的浏览器中的 Vue 3；SSR 与构建需 Node.js 20 或更高版本 |
-| Peer 依赖 | `vue ^3` |
+| 运行环境 | 支持 ES2022 模块的浏览器中的 Vue 3.5.2 及以上（3.x）；SSR 与构建需 Node.js 20 或更高版本 |
+| Peer 依赖 | `vue ^3.5.2`（当前源码；已发布的 alpha.12 元数据范围较宽） |
 | 稳定性 | 1.0 之前的 alpha；次版本可能改变 API |
 
 本适配器不支持 Vue 2；Vue 2 请使用独立的 2.7 适配器。本页列出的指令、组合式函数、组件名与 props 就是当前版本的公开接口。
