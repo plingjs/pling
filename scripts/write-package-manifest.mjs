@@ -96,6 +96,16 @@ if (!existsSync(rootLicense)) throw new Error(`${pkg.name} 找不到仓库根 LI
 await copyFile(rootLicense, join(distDir, "LICENSE"));
 const rootNotice = resolve(packageDir, "../..", "NOTICE");
 if (existsSync(rootNotice)) await copyFile(rootNotice, join(distDir, "NOTICE"));
+if (pkg.name === "@plingjs/react") {
+  // This exact build dependency is inlined into the Hooks entry. Keep its
+  // original copyright and MIT permission text in every distributed archive.
+  const shimDirectory = join(packageDir, "node_modules", "use-sync-external-store");
+  const shim = JSON.parse(await readFile(join(shimDirectory, "package.json"), "utf8"));
+  if (shim.version !== pkg.devDependencies["use-sync-external-store"] || shim.license !== "MIT") {
+    throw new Error("Unexpected bundled React shim version or license");
+  }
+  await copyFile(join(shimDirectory, "LICENSE"), join(distDir, "LICENSE-use-sync-external-store"));
+}
 
 for (const [key, value] of Object.entries(exports)) {
   if (key === "./package.json" || typeof value === "string") continue;

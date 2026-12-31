@@ -41,7 +41,7 @@ Pling 实现的 Surface 接口为 `pling.surface/0.1`，包含 `describe` 与 `i
 | 环境 | 支持范围 | 实际边界 |
 | --- | --- | --- |
 | Vue 3 | Vue 3.5.2 及以上（3.x）；当前源码 peer `^3.5.2` | 已发布 alpha.12 的元数据允许更低版本，但组件类型声明需要 3.5.2 及以上 |
-| React | peer 依赖 `>=16.3` | Hooks 入口要求 React 16.8+；React 16.3–16.7 使用 `@plingjs/react/legacy` |
+| React | peer 依赖 `>=16.3` | Hooks 入口要求 React 16.8+；React 16.3–16.7 使用 `@plingjs/react/legacy`；当前源码已消除 Hooks shim 的依赖冲突，已发布的 alpha.12 仍存在此问题 |
 | Vue 2 | `@plingjs/vue2` 仅支持 `^2.7.0`；2.6 及更早可使用 `@plingjs/vanilla` 手动接入 | 2.6 及更早版本缺少状态辅助函数需要的组合式 API，没有指令与自动清理 |
 | 原生 JS | 无框架 peer 依赖 | 仍需要 DOM 与现代浏览器 API |
 | Node | 仓库开发与网关示例要求 20+ | 这不是对无关应用服务端的限制 |

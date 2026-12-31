@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { ALL_PACKAGES, buildAndPackPackages, run } from "./lib/pack-packages.mjs";
 import { checkVueConsumer } from "./lib/vue-consumer-smoke.mjs";
+import { installReactConsumer, checkReactHooksConsumer } from "./lib/react-consumer-smoke.mjs";
 
 const repo = resolve(import.meta.dirname, "..");
 const temp = await mkdtemp(join(tmpdir(), "pling-pack-smoke-"));
@@ -378,10 +379,6 @@ await writeFile(
   )}\n`,
 );
 await writeFile(
-  join(react16App, "pnpm-workspace.yaml"),
-  `overrides:\n  "@plingjs/core": "file:${tarballs["@plingjs/core"]}"\n  "@plingjs/ui": "file:${tarballs["@plingjs/ui"]}"\n  "@plingjs/dom": "file:${tarballs["@plingjs/dom"]}"\n  "@plingjs/surface": "file:${tarballs["@plingjs/surface"]}"\n  "@plingjs/surface-browser": "file:${tarballs["@plingjs/surface-browser"]}"\n  "@plingjs/agent": "file:${tarballs["@plingjs/agent"]}"\n  "@plingjs/vanilla": "file:${tarballs["@plingjs/vanilla"]}"\n`,
-);
-await writeFile(
   join(react16App, "vite.config.mjs"),
   `import { defineConfig } from "vite";
 
@@ -476,7 +473,7 @@ await writeFile(
         jsx: "react",
         strict: true,
         noEmit: true,
-        skipLibCheck: true,
+        skipLibCheck: false,
         esModuleInterop: true,
       },
       include: ["src/**/*.ts", "src/**/*.tsx"],
@@ -485,9 +482,9 @@ await writeFile(
     2,
   )}\n`,
 );
-run("pnpm", ["install", "--ignore-scripts"], { cwd: react16App });
-run("pnpm", ["exec", "tsc", "--noEmit", "-p", "tsconfig.json"], { cwd: react16App });
-run("pnpm", ["exec", "vite", "build"], { cwd: react16App });
+await installReactConsumer({ cwd: react16App, root: repo, tarballs, reactVersion: "16.3.0" });
+run("node", ["node_modules/typescript/bin/tsc", "--noEmit", "-p", "tsconfig.json"], { cwd: react16App });
+run("node", ["node_modules/vite/bin/vite.js", "build"], { cwd: react16App });
 
 const react16Built = await readFile(join(react16App, "dist/index.html"), "utf8");
 if (!react16Built.includes('id="app"')) throw new Error("React 16.3 Vite 产物缺少挂载点");
@@ -586,6 +583,8 @@ console.log("✓ React 16.3 legacy runtime smoke passed");
 );
 run("node", ["runtime-smoke.mjs"], { cwd: react16App });
 console.log("✓ React 16.3 legacy 发布包冒烟通过：install / typecheck / Vite build / runtime");
+await checkReactHooksConsumer({ root: repo, temp, tarballs, reactVersion: "16.8.0" });
+await checkReactHooksConsumer({ root: repo, temp, tarballs, reactVersion: "19.3.1" });
 await checkVueConsumer({ root: repo, temp, tarballs });
 
 // Release automation retains the exact tarballs that passed every smoke.

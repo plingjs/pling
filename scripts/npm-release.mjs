@@ -162,18 +162,33 @@ if (mode === "plan") {
       for (const [label, adapters] of [
         ["modern", ["@plingjs/vue", "@plingjs/react", "@plingjs/vanilla"]],
         ["vue-floor", ["@plingjs/vue"]],
+        ["react-legacy", ["@plingjs/react"]],
+        ["react-hooks-floor", ["@plingjs/react"]],
         ["vue2", ["@plingjs/vue2"]],
         ["backend", ["@plingjs/server", "@plingjs/surface-gateway", "@plingjs/continuity-http", "@plingjs/delegation"]],
       ]) {
         const cwd = join(scratch, label);
         await mkdir(cwd);
         await writeFile(join(cwd, "package.json"), JSON.stringify({ private: true, type: "module" }));
+        const reactVersion = label === "react-legacy" ? "16.3.0" : label === "react-hooks-floor" ? "16.8.0" : undefined;
+        const compatibility = reactVersion
+          ? ["--strict-peer-deps", `react@${reactVersion}`, `react-dom@${reactVersion}`]
+          : label === "vue-floor" ? ["--strict-peer-deps", "vue@3.5.2"] : [];
         run("npm", ["install", "--ignore-scripts", "--no-audit", "--no-fund", "--save-exact",
-          "--registry", registry, ...(label === "vue-floor" ? ["--strict-peer-deps", "vue@3.5.2"] : []),
+          "--registry", registry, ...compatibility,
           ...adapters.map((name) => `${name}@${config.version}`)], { cwd });
         const lock = JSON.parse(await readFile(join(cwd, "package-lock.json"), "utf8"));
         if (label === "vue-floor") {
           if (lock.packages?.["node_modules/vue"]?.version !== "3.5.2") throw new Error("Wrong Vue floor version");
+          run("npm", ["ls", "--all"], { cwd });
+        }
+        if (reactVersion) {
+          for (const name of ["react", "react-dom"]) {
+            if (lock.packages?.[`node_modules/${name}`]?.version !== reactVersion) throw new Error(`Wrong consumer ${name} version`);
+          }
+          if (Object.keys(lock.packages ?? {}).some(path => path.endsWith("node_modules/use-sync-external-store"))) {
+            throw new Error("Unexpected installed React shim");
+          }
           run("npm", ["ls", "--all"], { cwd });
         }
         for (const name of adapters) {
@@ -184,6 +199,12 @@ if (mode === "plan") {
         }
         for (const [path, pkg] of Object.entries(lock.packages ?? {})) {
           if (path.includes("node_modules/@plingjs/") && pkg.version !== config.version) throw new Error(`Wrong Pling dependency: ${path}`);
+        }
+        // Old React CommonJS packages may not expose ESM named exports under
+        // Node. Their exact artifact browser mount is checked by pack:check.
+        if (reactVersion) {
+          console.log(`Verified strict registry install for React ${reactVersion}`);
+          continue;
         }
         const factories = label === "backend" ? {
           "@plingjs/server": "createPlingGateway",

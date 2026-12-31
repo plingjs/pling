@@ -25,7 +25,7 @@ status: drafted
 
 `@plingjs/react` 支持 React 16.3 及更新版本。默认入口使用 Hooks，因此要求 React 16.8+；React 16.3–16.7 的应用改用 `@plingjs/react/legacy`。安装包会同时带入适配器、Agent 运行时、DOM 执行层和助手所需的样式。React 的 Dock 会自行注入组件样式，因此不需要像 Vue 3 那样额外引入 `style.css`。
 
-本章按 Hooks 入口和 `createRoot` 展开，所以配置适用于 React 16.8+。legacy 入口使用另一套 render-prop 接口来覆盖 Hooks 出现之前的版本，详见 [React 适配器](/zh/reference/react-adapter#react-163-167-legacy-entry)。
+本章按 Hooks 入口与 React 18+ 的 `createRoot` 展开；React 16.8–17 应用沿用现有的 `ReactDOM.render(element, container)` 挂载方式。旧 React 包应通过浏览器打包工具使用，而不是直接通过 Node ESM 导入。legacy 入口使用另一套 render-prop 接口来覆盖 Hooks 出现之前的版本，详见 [React 适配器](/zh/reference/react-adapter#react-163-167-legacy-entry)。
 
 需要直接看运行结果时，可以打开 [React 16.3 兼容 Todo](/zh/examples/react16-legacy-todo)；它使用真实的 `react@16.3.0`，包含完整源码与本地运行命令。若要继续看 legacy 入口如何承载业务任务，可以打开 [React 16.3 课程管理后台](/zh/examples/course-workspace-react16)。
 
