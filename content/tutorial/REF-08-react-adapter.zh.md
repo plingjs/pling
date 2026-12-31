@@ -11,9 +11,13 @@ status: drafted
 
 `@plingjs/react` 把 React 的 ref、effect 与 context 接到 Vue 适配器共用的页面运行时上。它不另带执行器，也不另写一套 agent 循环。
 
-对等版本：React 16.3 及以上。Hooks 入口要求 React 16.8+；React 16.3–16.7 使用下面的 legacy 入口。两者都是客户端适配器；Next.js 等 SSR 宿主必须在 DOM 就绪后再创建实例。
+对等版本：React 16.3 及以上。Hooks 入口要求 React 16.8+；React 16.3–16.7 使用下面的 legacy 入口。两者都是客户端适配器；Next.js 等 SSR 宿主必须在 DOM 就绪后再创建实例。示例使用浏览器打包工具，旧 React CommonJS 包可能无法直接通过 Node ESM 导入。新应用建议使用仍在维护的 React 版本。
+
+当前源码将上游 Hooks shim 打包进默认入口，不再让其 React 16.8+ 的依赖约束影响 legacy 入口。已发布的 alpha.12 仍使用旧元数据，React 16.3–16.7 的严格 npm 安装可能失败。
 
 ## 安装与 Provider
+
+下方示例使用 React 18+ 的 `createRoot`；React 16.8–17 保留既有的 `ReactDOM.render(element, container)` 挂载方式。
 
 ```tsx
 import { createRoot } from "react-dom/client";

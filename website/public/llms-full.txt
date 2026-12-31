@@ -6303,7 +6303,7 @@ Install `@plingjs/react` with the package manager already used by the applicatio
 
 `@plingjs/react` supports React 16.3 and newer. The default entry uses Hooks and therefore requires React 16.8+; applications on React 16.3–16.7 import `@plingjs/react/legacy` instead. The installer brings in the adapter, agent runtime, DOM execution layer, and the styles used by the assistant. The React dock injects its own component styles; unlike the Vue 3 adapter, there is no separate `style.css` import to add.
 
-This chapter follows the Hooks entry and uses `createRoot`, so its setup applies to React 16.8+. The legacy entry has a different, render-prop API for the pre-Hooks years; it is documented in [React adapter](/reference/react-adapter#react-163-167-legacy-entry).
+This chapter follows the Hooks entry and uses React 18+ `createRoot`. React 16.8–17 apps keep their existing `ReactDOM.render(element, container)` mount; older React packages should be consumed through a browser bundler, not a direct Node ESM import. The legacy entry has a different, render-prop API for the pre-Hooks years; it is documented in [React adapter](/reference/react-adapter#react-163-167-legacy-entry).
 
 To see the result immediately, open the [React 16.3 legacy Todo](/examples/react16-legacy-todo). It runs on real `react@16.3.0` and includes the complete source and local run command. For a business-task example on the same entry, open the [React 16.3 course management back office](/examples/course-workspace-react16).
 
@@ -19928,9 +19928,13 @@ Canonical: https://plingjs.dev/reference/react-adapter
 
 `@plingjs/react` connects React refs, effects, and context to the same page runtime used by the Vue adapters. It does not ship a second executor or a second agent loop.
 
-Peer range: React 16.3 and later. The Hooks entry requires React 16.8+; React 16.3–16.7 use the legacy entry described below. Both are client-side adapters; Next.js and other SSR hosts must create the instance after the DOM exists.
+Peer range: React 16.3 and later. The Hooks entry requires React 16.8+; React 16.3–16.7 use the legacy entry described below. Both are client-side adapters; Next.js and other SSR hosts must create the instance after the DOM exists. The examples use a browser bundler: older React CommonJS packages may fail direct Node ESM imports. Prefer a maintained React version for new applications.
+
+The current source bundles the upstream Hooks shim without imposing its React 16.8+ peer on the legacy entry. The already-published alpha.12 still has the old dependency metadata and can fail strict npm installation on React 16.3–16.7.
 
 ## Installation and provider
+
+The snippet uses React 18+ `createRoot`; for React 16.8–17, keep the existing `ReactDOM.render(element, container)` mount.
 
 ```tsx
 import { createRoot } from "react-dom/client";
@@ -23006,7 +23010,7 @@ The Surface interface implemented by Pling is `pling.surface/0.1`: `describe` an
 | Environment | Supported range | Practical boundary |
 | --- | --- | --- |
 | Vue 3 | Vue 3.5.2+ within 3.x; current source peer `^3.5.2` | Published alpha.12 metadata allowed older versions, but its emitted component types require 3.5.2 or later |
-| React | peer dependency `>=16.3` | The Hooks entry requires React 16.8+; React 16.3–16.7 use `@plingjs/react/legacy` |
+| React | peer dependency `>=16.3` | The Hooks entry requires React 16.8+; React 16.3–16.7 use `@plingjs/react/legacy`; current source removes the Hooks shim peer conflict, but published alpha.12 retains it |
 | Vue 2 | `@plingjs/vue2` supports only `^2.7.0`; 2.6 and earlier can integrate manually through `@plingjs/vanilla` | 2.6 and earlier lack the Composition API needed by state helpers, directives, and automatic cleanup |
 | Vanilla JavaScript | No framework peer dependency | DOM and modern browser APIs are still required |
 | Node | Repository development and gateway examples require 20+ | This is not a restriction on unrelated application servers |

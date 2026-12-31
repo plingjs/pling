@@ -41,7 +41,7 @@ The Surface interface implemented by Pling is `pling.surface/0.1`: `describe` an
 | Environment | Supported range | Practical boundary |
 | --- | --- | --- |
 | Vue 3 | Vue 3.5.2+ within 3.x; current source peer `^3.5.2` | Published alpha.12 metadata allowed older versions, but its emitted component types require 3.5.2 or later |
-| React | peer dependency `>=16.3` | The Hooks entry requires React 16.8+; React 16.3–16.7 use `@plingjs/react/legacy` |
+| React | peer dependency `>=16.3` | The Hooks entry requires React 16.8+; React 16.3–16.7 use `@plingjs/react/legacy`; current source removes the Hooks shim peer conflict, but published alpha.12 retains it |
 | Vue 2 | `@plingjs/vue2` supports only `^2.7.0`; 2.6 and earlier can integrate manually through `@plingjs/vanilla` | 2.6 and earlier lack the Composition API needed by state helpers, directives, and automatic cleanup |
 | Vanilla JavaScript | No framework peer dependency | DOM and modern browser APIs are still required |
 | Node | Repository development and gateway examples require 20+ | This is not a restriction on unrelated application servers |

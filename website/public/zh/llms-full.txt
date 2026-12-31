@@ -6247,7 +6247,7 @@ Canonical: https://plingjs.dev/zh/react/install-provider-and-mount
 
 `@plingjs/react` 支持 React 16.3 及更新版本。默认入口使用 Hooks，因此要求 React 16.8+；React 16.3–16.7 的应用改用 `@plingjs/react/legacy`。安装包会同时带入适配器、Agent 运行时、DOM 执行层和助手所需的样式。React 的 Dock 会自行注入组件样式，因此不需要像 Vue 3 那样额外引入 `style.css`。
 
-本章按 Hooks 入口和 `createRoot` 展开，所以配置适用于 React 16.8+。legacy 入口使用另一套 render-prop 接口来覆盖 Hooks 出现之前的版本，详见 [React 适配器](/zh/reference/react-adapter#react-163-167-legacy-entry)。
+本章按 Hooks 入口与 React 18+ 的 `createRoot` 展开；React 16.8–17 应用沿用现有的 `ReactDOM.render(element, container)` 挂载方式。旧 React 包应通过浏览器打包工具使用，而不是直接通过 Node ESM 导入。legacy 入口使用另一套 render-prop 接口来覆盖 Hooks 出现之前的版本，详见 [React 适配器](/zh/reference/react-adapter#react-163-167-legacy-entry)。
 
 需要直接看运行结果时，可以打开 [React 16.3 兼容 Todo](/zh/examples/react16-legacy-todo)；它使用真实的 `react@16.3.0`，包含完整源码与本地运行命令。若要继续看 legacy 入口如何承载业务任务，可以打开 [React 16.3 课程管理后台](/zh/examples/course-workspace-react16)。
 
@@ -19861,9 +19861,13 @@ Canonical: https://plingjs.dev/zh/reference/react-adapter
 
 `@plingjs/react` 把 React 的 ref、effect 与 context 接到 Vue 适配器共用的页面运行时上。它不另带执行器，也不另写一套 agent 循环。
 
-对等版本：React 16.3 及以上。Hooks 入口要求 React 16.8+；React 16.3–16.7 使用下面的 legacy 入口。两者都是客户端适配器；Next.js 等 SSR 宿主必须在 DOM 就绪后再创建实例。
+对等版本：React 16.3 及以上。Hooks 入口要求 React 16.8+；React 16.3–16.7 使用下面的 legacy 入口。两者都是客户端适配器；Next.js 等 SSR 宿主必须在 DOM 就绪后再创建实例。示例使用浏览器打包工具，旧 React CommonJS 包可能无法直接通过 Node ESM 导入。新应用建议使用仍在维护的 React 版本。
+
+当前源码将上游 Hooks shim 打包进默认入口，不再让其 React 16.8+ 的依赖约束影响 legacy 入口。已发布的 alpha.12 仍使用旧元数据，React 16.3–16.7 的严格 npm 安装可能失败。
 
 ## 安装与 Provider
+
+下方示例使用 React 18+ 的 `createRoot`；React 16.8–17 保留既有的 `ReactDOM.render(element, container)` 挂载方式。
 
 ```tsx
 import { createRoot } from "react-dom/client";
@@ -22953,7 +22957,7 @@ Pling 实现的 Surface 接口为 `pling.surface/0.1`，包含 `describe` 与 `i
 | 环境 | 支持范围 | 实际边界 |
 | --- | --- | --- |
 | Vue 3 | Vue 3.5.2 及以上（3.x）；当前源码 peer `^3.5.2` | 已发布 alpha.12 的元数据允许更低版本，但组件类型声明需要 3.5.2 及以上 |
-| React | peer 依赖 `>=16.3` | Hooks 入口要求 React 16.8+；React 16.3–16.7 使用 `@plingjs/react/legacy` |
+| React | peer 依赖 `>=16.3` | Hooks 入口要求 React 16.8+；React 16.3–16.7 使用 `@plingjs/react/legacy`；当前源码已消除 Hooks shim 的依赖冲突，已发布的 alpha.12 仍存在此问题 |
 | Vue 2 | `@plingjs/vue2` 仅支持 `^2.7.0`；2.6 及更早可使用 `@plingjs/vanilla` 手动接入 | 2.6 及更早版本缺少状态辅助函数需要的组合式 API，没有指令与自动清理 |
 | 原生 JS | 无框架 peer 依赖 | 仍需要 DOM 与现代浏览器 API |
 | Node | 仓库开发与网关示例要求 20+ | 这不是对无关应用服务端的限制 |

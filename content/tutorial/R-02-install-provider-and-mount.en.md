@@ -25,7 +25,7 @@ Install `@plingjs/react` with the package manager already used by the applicatio
 
 `@plingjs/react` supports React 16.3 and newer. The default entry uses Hooks and therefore requires React 16.8+; applications on React 16.3–16.7 import `@plingjs/react/legacy` instead. The installer brings in the adapter, agent runtime, DOM execution layer, and the styles used by the assistant. The React dock injects its own component styles; unlike the Vue 3 adapter, there is no separate `style.css` import to add.
 
-This chapter follows the Hooks entry and uses `createRoot`, so its setup applies to React 16.8+. The legacy entry has a different, render-prop API for the pre-Hooks years; it is documented in [React adapter](/reference/react-adapter#react-163-167-legacy-entry).
+This chapter follows the Hooks entry and uses React 18+ `createRoot`. React 16.8–17 apps keep their existing `ReactDOM.render(element, container)` mount; older React packages should be consumed through a browser bundler, not a direct Node ESM import. The legacy entry has a different, render-prop API for the pre-Hooks years; it is documented in [React adapter](/reference/react-adapter#react-163-167-legacy-entry).
 
 To see the result immediately, open the [React 16.3 legacy Todo](/examples/react16-legacy-todo). It runs on real `react@16.3.0` and includes the complete source and local run command. For a business-task example on the same entry, open the [React 16.3 course management back office](/examples/course-workspace-react16).
 

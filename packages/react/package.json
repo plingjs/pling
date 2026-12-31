@@ -38,7 +38,6 @@
     "@plingjs/dom": "workspace:*",
     "@plingjs/ui": "workspace:*",
     "@plingjs/vanilla": "workspace:*",
-    "use-sync-external-store": "^1.5.0",
     "markdown-it": "^15.0.3"
   },
   "peerDependencies": {
@@ -53,6 +52,7 @@
     "react-dom": "^19",
     "tsup": "^9.0.0",
     "typescript": "^5",
+    "use-sync-external-store": "1.7.0",
     "vitest": "^2"
   }
 }

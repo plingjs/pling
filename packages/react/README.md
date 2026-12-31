@@ -4,7 +4,18 @@ The React adapter for Pling: a provider, typed declaration hooks, read-only stat
 views, records, regions, and the shared assistant UI.
 
 The default entry uses Hooks and requires React 16.8+. React 16.3–16.7 can use
-the class/render-prop entry at `@plingjs/react/legacy`.
+the class/render-prop entry at `@plingjs/react/legacy`. These are client-side
+adapters. The example below uses React 18+ `createRoot`; React 16.8–17 apps
+keep their existing `ReactDOM.render` entry point. Build with the application's
+browser bundler rather than directly importing older React CommonJS packages
+through Node ESM. Prefer a maintained React version for new applications.
+
+The current source bundles the pinned MIT-licensed
+`use-sync-external-store` production shim in the Hooks entry only; the legacy
+entry does not install it. Its original license is included as
+`LICENSE-use-sync-external-store` in the package. Published alpha.12 still
+has the older dependency metadata, which can fail strict npm installation on
+React 16.3–16.7.
 
 ```bash
 npm install @plingjs/react

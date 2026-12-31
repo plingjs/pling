@@ -11,9 +11,13 @@ status: drafted
 
 `@plingjs/react` connects React refs, effects, and context to the same page runtime used by the Vue adapters. It does not ship a second executor or a second agent loop.
 
-Peer range: React 16.3 and later. The Hooks entry requires React 16.8+; React 16.3–16.7 use the legacy entry described below. Both are client-side adapters; Next.js and other SSR hosts must create the instance after the DOM exists.
+Peer range: React 16.3 and later. The Hooks entry requires React 16.8+; React 16.3–16.7 use the legacy entry described below. Both are client-side adapters; Next.js and other SSR hosts must create the instance after the DOM exists. The examples use a browser bundler: older React CommonJS packages may fail direct Node ESM imports. Prefer a maintained React version for new applications.
+
+The current source bundles the upstream Hooks shim without imposing its React 16.8+ peer on the legacy entry. The already-published alpha.12 still has the old dependency metadata and can fail strict npm installation on React 16.3–16.7.
 
 ## Installation and provider
+
+The snippet uses React 18+ `createRoot`; for React 16.8–17, keep the existing `ReactDOM.render(element, container)` mount.
 
 ```tsx
 import { createRoot } from "react-dom/client";

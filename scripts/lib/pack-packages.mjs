@@ -84,6 +84,9 @@ async function packPackage({ root, temp, name }) {
   if (!contents.includes("package/README.md")) throw new Error(`${name} 的 tarball 缺少 README.md`);
   if (!contents.includes("package/LICENSE")) throw new Error(`${name} 的 tarball 缺少 LICENSE`);
   if (!contents.includes("package/NOTICE")) throw new Error(`${name} 的 tarball 缺少 NOTICE`);
+  if (name === "@plingjs/react" && !contents.includes("package/LICENSE-use-sync-external-store")) {
+    throw new Error("@plingjs/react tarball is missing the bundled shim license");
+  }
   if (name === "@plingjs/vue" && !contents.includes("package/style.css")) {
     throw new Error("@plingjs/vue 的 tarball 缺少 style.css");
   }
