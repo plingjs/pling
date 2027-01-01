@@ -46,7 +46,7 @@ jobs:
           name: verified-release-tarballs
           path: ${{ runner.temp }}/pling-release/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
 
   gate:
     needs: prepare
@@ -82,6 +82,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -96,11 +97,44 @@ jobs:
         with:
           name: verified-release-tarballs
           path: ${{ runner.temp }}/pling-release
-      - run: node scripts/npm-release.mjs publish "${{ runner.temp }}/pling-release"
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+      - name: Prepare checkpoint directory
+        run: mkdir -p "${{ runner.temp }}/pling-publish-history"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-publish-*
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+          path: ${{ runner.temp }}/pling-publish-history
+          merge-multiple: false
+      # Upload intent BEFORE the first possible npm mutation. Even if the runner
+      # is lost, a missing final journal cannot be mistaken for no writes.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-publish-start-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pling-release/release-bundle.json
+          if-no-files-found: error
+          retention-days: 30
+      - id: mutate
+        run: node scripts/npm-release.mjs publish "${{ runner.temp }}/pling-release"
+        env:
+          PLING_RELEASE_HISTORY_DIR: ${{ runner.temp }}/pling-publish-history
+          PLING_RELEASE_JOURNAL_DIR: ${{ runner.temp }}/pling-publish-journal
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.mutate.outcome != 'skipped'
+        with:
+          name: release-publish-journal-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pling-publish-journal/journal.json
+          if-no-files-found: warn
+          retention-days: 30
 
   verify:
     needs: [prepare, publish]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -113,6 +147,8 @@ jobs:
         with:
           name: verified-release-tarballs
           path: ${{ runner.temp }}/pling-release
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
       - run: node scripts/npm-release.mjs verify "${{ runner.temp }}/pling-release"
 
   promote:
@@ -121,6 +157,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -135,4 +172,34 @@ jobs:
         with:
           name: verified-release-tarballs
           path: ${{ runner.temp }}/pling-release
-      - run: node scripts/npm-release.mjs promote "${{ runner.temp }}/pling-release"
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+      - name: Prepare checkpoint directory
+        run: mkdir -p "${{ runner.temp }}/pling-promote-history"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-promote-*
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+          path: ${{ runner.temp }}/pling-promote-history
+          merge-multiple: false
+      # Upload intent BEFORE the first possible npm mutation. Even if the runner
+      # is lost, a missing final journal cannot be mistaken for no writes.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-promote-start-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pling-release/release-bundle.json
+          if-no-files-found: error
+          retention-days: 30
+      - id: mutate
+        run: node scripts/npm-release.mjs promote "${{ runner.temp }}/pling-release"
+        env:
+          PLING_RELEASE_HISTORY_DIR: ${{ runner.temp }}/pling-promote-history
+          PLING_RELEASE_JOURNAL_DIR: ${{ runner.temp }}/pling-promote-journal
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.mutate.outcome != 'skipped'
+        with:
+          name: release-promote-journal-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pling-promote-journal/journal.json
+          if-no-files-found: warn
+          retention-days: 30
