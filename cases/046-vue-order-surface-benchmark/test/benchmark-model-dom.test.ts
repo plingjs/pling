@@ -3,7 +3,7 @@
 import type { Llm } from "@plingjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { TASKS } from "../benchmark/tasks";
-import { createDomBenchmarkHarness, findChromeExecutable, type DomBenchmarkHarness } from "../benchmark/harness/browser";
+import { createDomBenchmarkHarness, DOM_HARNESS_SETUP_TIMEOUT_MS, findChromeExecutable, type DomBenchmarkHarness } from "../benchmark/harness/browser";
 import { runDomModelTask } from "../benchmark/harness/dom-model-arm";
 import { DomModelTools, snapshotBusinessPage } from "../benchmark/harness/dom-tools";
 
@@ -66,12 +66,14 @@ describe.skipIf(!chrome)("BENCH-01 DOM 真模型工具", () => {
   let harness: DomBenchmarkHarness;
 
   beforeAll(async () => {
-    harness = (await createDomBenchmarkHarness())!;
-  });
+    const ready = await createDomBenchmarkHarness();
+    if (!ready) throw new Error("Expected local Chrome for the DOM benchmark");
+    harness = ready;
+  }, DOM_HARNESS_SETUP_TIMEOUT_MS);
 
   afterAll(async () => {
-    await harness.close();
-  });
+    await harness?.close();
+  }, 30_000);
 
   it(
     "可见快照按滚动裁剪，不暴露页面外的行或批准按钮",

@@ -20,6 +20,47 @@ export function findChromeExecutable(): string | null {
   return CHROME_CANDIDATES.find((path) => existsSync(path)) ?? null;
 }
 
+// The suite hook must outlive these individual startup phases. Keep the
+// deadlines separate so a failed CI run identifies the slow phase, and close
+// a resource that arrives after the caller has already timed out.
+export const DOM_HARNESS_SETUP_TIMEOUT_MS = 65_000;
+const VITE_CREATE_TIMEOUT_MS = 15_000;
+const VITE_LISTEN_TIMEOUT_MS = 10_000;
+const CHROME_LAUNCH_TIMEOUT_MS = 20_000;
+const CHROME_PHASE_TIMEOUT_MS = CHROME_LAUNCH_TIMEOUT_MS + 5_000;
+
+export async function runStartupPhase<T>(
+  label: string,
+  timeoutMs: number,
+  start: () => Promise<T>,
+  disposeLate?: (value: T) => Promise<void>,
+): Promise<T> {
+  const started = performance.now();
+  let timedOut = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const pending = Promise.resolve().then(start);
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      timedOut = true;
+      reject(new Error(`case046 ${label} timed out after ${timeoutMs}ms`));
+    }, timeoutMs);
+  });
+  // A timeout cannot cancel createServer/listen. Dispose a late result
+  // independently of the rejected setup promise, without masking its error.
+  void pending.then(async (value) => {
+    if (timedOut && disposeLate) await disposeLate(value);
+  }, () => {}).catch((error) => console.error(`case046 ${label} late cleanup failed`, error));
+  try {
+    const result = await Promise.race([pending, deadline]);
+    console.info(`case046 ${label}: ${Math.round(performance.now() - started)}ms`);
+    return result;
+  } catch (error) {
+    throw new Error(`case046 ${label} failed after ${Math.round(performance.now() - started)}ms`, { cause: error });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export interface BenchPage {
   page: Page;
   context: BrowserContext;
@@ -44,21 +85,23 @@ export async function createDomBenchmarkHarness(): Promise<DomBenchmarkHarness |
   const executablePath = findChromeExecutable();
   if (!executablePath) return null;
 
-  const server: ViteDevServer = await createServer({
+  const server: ViteDevServer = await runStartupPhase("vite-create", VITE_CREATE_TIMEOUT_MS, () => createServer({
     root: ROOT,
     configFile: fileURLToPath(new URL("../../vite.config.ts", import.meta.url)),
     logLevel: "error",
     // 基准测试可能与开发服务器并行运行：临时服务必须拿系统分配的端口，
     // 不能继承 vite.config.ts 的固定端口，也不能因为端口占用而失败。
     server: { host: "127.0.0.1", port: 0, strictPort: false },
-  });
+  }), (lateServer) => lateServer.close());
 
   try {
-    await server.listen();
+    await runStartupPhase("vite-listen", VITE_LISTEN_TIMEOUT_MS, () => server.listen(), () => server.close());
     const address = server.httpServer?.address();
     if (!address || typeof address === "string") throw new Error("Vite 没有返回 TCP 端口");
     const origin = `http://127.0.0.1:${address.port}`;
-    const browser = await chromium.launch({ executablePath, headless: true });
+    const browser = await runStartupPhase("chrome-launch", CHROME_PHASE_TIMEOUT_MS,
+      () => chromium.launch({ executablePath, headless: true, timeout: CHROME_LAUNCH_TIMEOUT_MS }),
+      (lateBrowser) => lateBrowser.close());
 
     return {
       origin,
@@ -77,12 +120,19 @@ export async function createDomBenchmarkHarness(): Promise<DomBenchmarkHarness |
         return { page, context, errors };
       },
       async close(): Promise<void> {
-        await browser.close();
-        await server.close();
+        try {
+          await browser.close();
+        } finally {
+          await server.close();
+        }
       },
     };
   } catch (error) {
-    await server.close();
+    try {
+      await server.close();
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], "case046 startup and Vite cleanup failed");
+    }
     throw error;
   }
 }
