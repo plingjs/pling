@@ -124,6 +124,7 @@ Cloudflare 边缘，国内用户直接访问阿里云 VPS。
 实际 tarball 与 SHA-512 校验清单，不写 npm。发布准备好后，在同一 PR 中更新统一包版本、
 对应 changelog、网关版本与 API 参考，并将发布计划中的 `version`、`previousVersion`
 与 `publish: true` 设置为已确认的新版本、当前发布版本和正式发布意图。
+真实写入仅由该计划变更的 main push 触发；手动触发仅用于 `publish: false` 的演练。
 
 由 npm 包维护者在每个 @plingjs 包的 Settings → Trusted publishing 中绑定：
 
@@ -142,9 +143,44 @@ Cloudflare 边缘，国内用户直接访问阿里云 VPS。
 验证成功后才更新 `next` 与 `latest`，逐包检查实际标签。OIDC 写权限只在发布和标签
 更新两个 job 中开放，候选消费者测试没有此权限。npm 不提供跨包原子发布；
 若中途失败，停止并核对已发布版本的校验值与标签，不覆盖版本、不盲目重试或回退。
-同一批 tarball 校验值一致时才允许明确恢复。npm 接受发布或标签写入后，公开元数据可能延迟数分钟可见；
-发布与标签更新后使用每 5 秒一次、最长 6 分钟的只读核对，超时停止并对账，不重复写入。
-成功后使用同版 version / previousVersion 与 publish:false 关闭计划，避免误触发新发布。
+同一批 tarball 校验值一致时才允许明确恢复。发布包之前记录完整 14 包的已知良好版本
+SHA-512、`latest` / `next` 以及候选尚未占用的证据，写入 `release-bundle.json`；
+将其与前一次可信发布的原始 receipt 交叉核验。该 receipt 同时绑定 commit 与 workflow run ID。
+npm 接受发布或标签写入后，公开元数据可能延迟数分钟可见；
+发布与每次标签更新后按 5 秒间隔、最长 6 分钟只读核对，超时停止并对账。
+只有全部 `next` 可见之后才开始移动 `latest`。
+
+### 中断、恢复与消费端回退
+
+- 保留原 run ID、`verified-release-tarballs` artifact ID、ZIP SHA-256、receipt 与逐包 SHA-512。
+  artifact 与 checkpoint 保存 30 天（历史 alpha.12 artifact 为 14 天）。即使 GitHub 仍允许重跑，
+  原 artifact 缺失或校验不符也要停止；不要重跑 prepare、手动触发新真实发布或重新打包同版本。
+  使用原 run 的 **Re-run failed jobs**，不使用 Re-run all jobs。
+- 每个写入 job 在第一次可能写入前上传不可变 start marker，调用 npm 前在本地 journal 原子记录
+  本次可能发出的请求，job 成功或普通失败时上传 journal。重跑先下载原 run 的 checkpoint，
+  将所有可能已发出的写入与 registry 对账，再继续未触及的包或标签。
+  命令失败不一定代表服务端没有写入；即使版本和标签均不可见，也不能作为未发布证明。
+  若 runner 丢失、start marker 没有匹配 journal、receipt 不符或未知请求无法对账，
+  不自动补发；只读检查到实际匹配的版本/标签才算确认，仍不确定时停止，查原 job 日志与 npm 支持记录。
+  不删除 checkpoint 或手工编辑 journal 来绕过保护。确实未接受且无法安全恢复时，
+  先留存证据并关闭旧发布计划，选择未占用的新版本重新验收。
+- 部分晋升需要恢复时，使用原 artifact 内的 receipt 执行只读计划：
+  `node scripts/plan-npm-restore.mjs /path/to/original/release-bundle.json`。
+  它核实候选及旧版本完整性和全组标签，只输出需要恢复的项，不执行 npm 写入。
+  任意未知标签或完整性错误均停止，不自动降级。由已授权维护者核对原快照与当时 registry，
+  按计划先恢复 `latest`、再恢复 `next`；每项写后读回，确认 28 个标签均与快照一致。
+  保留候选版本与 candidate tag，不 unpublish。已经发布的不可变版本不会随标签恢复而删除。
+- 标签恢复不能回退已经安装或固定版本的用户。发布前保存实际应用的 `package.json` 和 lockfile；
+  例如新解析 `^0.1.0-alpha.12` 可选到正式 `0.1.0`，即使恢复标签也不能保证它只解析旧包。
+  对需要回退的消费者，恢复已验证的 manifest **和** lockfile，再用 `npm ci`（或对应 frozen 安装）
+  重建依赖，并运行项目的安装、类型及业务测试；需要新建锁时明确固定已验证版本。
+  在正式候选包上可用
+  `node scripts/test-npm-consumer-recovery.mjs /path/to/prior-core.tgz /path/to/candidate-core.tgz`
+  在隔离的本地 registry 重现这个流程；它只验证依赖为空的 core 包，不替代完整应用包图验收。
+  不把旧 alpha 当作未经验证的框架兼容性修复（例如 alpha.12 的 Vue 3.5.1 类型问题）。
+- CI 与发布 prepare 使用同一个隔离 mock registry 验证写入中断、隐藏版本/标签、丢失 journal、
+  分通道晋升和双标签恢复；mock 不使用真实 npm 写入权限。消费者真实精确包图另行验收。
+  成功后使用同版 version / previousVersion 与 publish:false 关闭计划，避免误触发新发布。
 
 ## 4. 执行顺序
 

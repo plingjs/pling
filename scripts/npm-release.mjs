@@ -4,7 +4,7 @@
  */
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { ALL_PACKAGES, expandWorkspacePackages } from "./lib/pack-packages.mjs";
@@ -25,11 +25,20 @@ for (const name of names) {
 }
 
 const [mode, artifactDir] = process.argv.slice(2);
+const attempt = Number(process.env.GITHUB_RUN_ATTEMPT);
+const runId = process.env.GITHUB_RUN_ID;
+const requireOriginalRun = () => {
+  if (process.env.GITHUB_EVENT_NAME !== "push" || !/^\d+$/.test(runId ?? "") ||
+      !Number.isSafeInteger(attempt) || attempt < 1) {
+    throw new Error("Live releases require the original main push workflow; do not dispatch a new run");
+  }
+};
 const requirePublish = () => {
   if (!config.publish || process.env.GITHUB_ACTIONS !== "true" ||
       process.env.GITHUB_REPOSITORY !== "plingjs/pling" || process.env.GITHUB_REF !== "refs/heads/main") {
     throw new Error("Registry operations require an explicit publish plan on the canonical main-branch workflow");
   }
+  requireOriginalRun();
 };
 function run(command, args, options = {}) {
   const r = spawnSync(command, args, { encoding: "utf8", cwd: options.cwd, stdio: options.capture ? "pipe" : "inherit" });
@@ -62,11 +71,16 @@ async function bundle() {
   return result;
 }
 
+let priorSnapshot;
 async function registryInfo(name) {
   const res = await fetch(`${registry}/${encodeURIComponent(name)}`, { cache: "no-store", signal: AbortSignal.timeout(20000) });
   if (!res.ok) throw new Error(`${name}: registry metadata HTTP ${res.status}`);
   const data = await res.json();
-  return { version: data.versions?.[config.version], tags: data["dist-tags"] ?? {} };
+  const previousIntegrity = data.versions?.[config.previousVersion]?.dist?.integrity;
+  if (priorSnapshot && previousIntegrity !== priorSnapshot.get(name)?.integrity) {
+    throw new Error(`${name}: previous release integrity differs from the original snapshot`);
+  }
+  return { version: data.versions?.[config.version], tags: data["dist-tags"] ?? {}, previousIntegrity };
 }
 function assertBaseline(name, tags) {
   for (const key of ["latest", "next"]) {
@@ -106,9 +120,14 @@ async function waitForRegistry(entry, ready, pending) {
     await new Promise((done) => setTimeout(done, Math.min(registryPollMs, remaining)));
   }
 }
+const published = (info) => Boolean(info.version) && [info.tags[tag], info.tags.latest, info.tags.next].includes(config.version);
 async function waitPublished(entry) {
-  await waitForRegistry(entry, (info) => Boolean(info.version) && info.tags[tag] === config.version,
+  await waitForRegistry(entry, published,
     "published version or candidate tag not visible");
+}
+async function waitChannel(entry, channel) {
+  await waitForRegistry(entry, (info) => Boolean(info.version) && info.tags[channel] === config.version,
+    `${channel} tag not visible`);
 }
 async function waitPromoted(entry) {
   await waitForRegistry(entry, (info) => Boolean(info.version) &&
@@ -116,38 +135,124 @@ async function waitPromoted(entry) {
     "default tags not visible");
 }
 
+// The workflow uploads the immutable start marker before this process may
+// mutate anything. It uploads the local write-ahead journal even on failure.
+// If the runner dies before uploading its journal, a start marker without its
+// matching journal is deliberately inconclusive: it grants no new writes.
+async function mutationJournal(receiptText, validKeys) {
+  const historyDir = process.env.PLING_RELEASE_HISTORY_DIR;
+  const journalDir = process.env.PLING_RELEASE_JOURNAL_DIR;
+  if (!historyDir || !journalDir) throw new Error("Release mutation requires checkpoint directories");
+  const identity = { runId, mode, receiptSha256: createHash("sha256").update(receiptText).digest("hex") };
+  const dirs = await readdir(historyDir);
+  const starts = dirs.filter(d => d.startsWith(`release-${mode}-start-`))
+    .map(d => Number(d.slice(`release-${mode}-start-`.length)));
+  if (starts.some(n => !Number.isSafeInteger(n) || n < 1 || n >= attempt)) throw new Error("Invalid release start checkpoint");
+  const previous = Math.max(0, ...starts);
+  let unknown = false;
+  let issued = new Set();
+  if (previous) {
+    const marker = await readFile(join(historyDir, `release-${mode}-start-${previous}`, "release-bundle.json"), "utf8");
+    if (marker !== receiptText) throw new Error("Release start checkpoint artifact mismatch");
+    const name = `release-${mode}-journal-${previous}`;
+    if (dirs.includes(name)) {
+      const record = JSON.parse(await readFile(join(historyDir, name, "journal.json"), "utf8"));
+      if (record.runId !== runId || record.mode !== mode || record.receiptSha256 !== identity.receiptSha256 ||
+          record.attempt !== previous || !Array.isArray(record.issued) ||
+          record.issued.some(key => !validKeys.includes(key)) || typeof record.unknown !== "boolean") {
+        throw new Error("Release mutation checkpoint mismatch");
+      }
+      issued = new Set(record.issued);
+      unknown = record.unknown;
+    } else {
+      unknown = true;
+    }
+  }
+  // A journal without its start marker is not proof that no write took place.
+  for (const dir of dirs.filter(d => d.startsWith(`release-${mode}-journal-`))) {
+    const n = Number(dir.slice(`release-${mode}-journal-`.length));
+    if (!starts.includes(n)) throw new Error("Release mutation journal without matching start checkpoint");
+  }
+  await mkdir(journalDir, { recursive: true });
+  const save = async () => {
+    const path = join(journalDir, "journal.json");
+    await writeFile(path + ".tmp", JSON.stringify({ ...identity, attempt, issued: [...issued], unknown }, null, 2) + "\n");
+    await rename(path + ".tmp", path);
+  };
+  await save();
+  return {
+    possiblyIssued: key => unknown || issued.has(key),
+    async beforeWrite(key) {
+      if (unknown || issued.has(key) || !validKeys.includes(key)) throw new Error("Uncertain release mutation; stop and reconcile before retry");
+      issued.add(key);
+      await save(); // persist intent BEFORE invoking npm, not after its response
+    },
+  };
+}
+
 if (mode === "plan") {
+  if (config.publish && process.env.GITHUB_ACTIONS === "true") {
+    requireOriginalRun();
+    if (attempt !== 1) throw new Error("Do not rerun prepare for a live release; rerun failed jobs using the original artifact");
+  }
   const text = `publish=${config.publish}\nversion=${config.version}\n`;
   if (process.env.GITHUB_OUTPUT) await writeFile(process.env.GITHUB_OUTPUT, text, { flag: "a" });
   console.log(text.trim());
 } else if (mode === "bundle") {
   const entries = await bundle();
-  const receipt = { version: config.version, tag, commit: process.env.GITHUB_SHA ?? run("git", ["rev-parse", "HEAD"], { cwd: root, capture: true }).trim(),
+  const receipt = { version: config.version, tag, runId: runId ?? null, commit: process.env.GITHUB_SHA ?? run("git", ["rev-parse", "HEAD"], { cwd: root, capture: true }).trim(),
     packages: entries.map(({ name, file, integrity }) => ({ name, file, integrity })) };
+  if (config.version !== config.previousVersion) {
+    if (config.publish) {
+      requireOriginalRun();
+      if (attempt !== 1) throw new Error("Do not regenerate the original live release bundle");
+    }
+    const packages = [];
+    for (const entry of entries) {
+      const info = await registryInfo(entry.name);
+      if (info.version || info.tags[tag] || !info.previousIntegrity?.startsWith("sha512-") ||
+          ["latest", "next"].some(channel => info.tags[channel] !== config.previousVersion)) {
+        throw new Error(`${entry.name}: candidate occupied or previous release snapshot invalid`);
+      }
+      packages.push({ name: entry.name, integrity: info.previousIntegrity,
+        tags: { latest: info.tags.latest, next: info.tags.next } });
+    }
+    receipt.baseline = { previousVersion: config.previousVersion, checkedAt: new Date().toISOString(), packages };
+  }
   await writeFile(join(resolve(artifactDir), "release-bundle.json"), JSON.stringify(receipt, null, 2) + "\n", { flag: "wx" });
   console.log(`Verified ${entries.length} tarballs for ${config.version}`);
 } else if (["publish", "verify", "promote"].includes(mode)) {
   requirePublish();
   const entries = await bundle();
-  const receipt = JSON.parse(await readFile(join(resolve(artifactDir), "release-bundle.json"), "utf8"));
+  const receiptText = await readFile(join(resolve(artifactDir), "release-bundle.json"), "utf8");
+  const receipt = JSON.parse(receiptText);
   const expected = entries.map(({ name, file, integrity }) => ({ name, file, integrity }));
-  if (receipt.version !== config.version || receipt.tag !== tag || receipt.commit !== process.env.GITHUB_SHA ||
+  if (receipt.version !== config.version || receipt.tag !== tag || receipt.commit !== process.env.GITHUB_SHA || receipt.runId !== runId ||
       JSON.stringify(receipt.packages) !== JSON.stringify(expected)) throw new Error("Release bundle receipt mismatch");
+  if (receipt.baseline?.previousVersion !== config.previousVersion || receipt.baseline.packages?.length !== names.length ||
+      receipt.baseline.packages.some((p, i) => p.name !== names[i] || !p.integrity?.startsWith("sha512-") ||
+        ["latest", "next"].some(channel => p.tags?.[channel] !== config.previousVersion))) {
+    throw new Error("Invalid previous release snapshot");
+  }
+  priorSnapshot = new Map(receipt.baseline.packages.map(p => [p.name, p]));
 
   if (mode === "publish") {
-    // Check the whole group first. A partial previous run may resume only when the artifact integrity matches.
+    // Reconcile every possible prior write before any new mutation.
+    const journal = await mutationJournal(receiptText, names);
     const state = [];
     for (const entry of entries) {
       const info = await registryInfo(entry.name);
       assertBaseline(entry.name, info.tags);
       if (info.version) assertIntegrity(entry, info);
       const advertised = [info.tags[tag], info.tags.latest, info.tags.next].includes(config.version);
-      if (!info.version && advertised) await waitPublished(entry);
-      state.push({ entry, exists: Boolean(info.version) || advertised });
+      const exists = Boolean(info.version) || advertised || journal.possiblyIssued(entry.name);
+      if (exists && !published(info)) await waitPublished(entry);
+      state.push({ entry, exists });
     }
     for (const { entry, exists } of state) {
       if (!exists) {
-        run("npm", ["publish", entry.path, "--access", "public", "--tag", tag, "--ignore-scripts", "--registry", registry]);
+        await journal.beforeWrite(entry.name);
+        run("npm", ["publish", entry.path, "--access", "public", "--tag", tag, "--ignore-scripts", "--fetch-retries=0", "--registry", registry]);
         await waitPublished(entry);
       } else {
         console.log(`Already published with matching integrity: ${entry.name}@${config.version}`);
@@ -220,15 +325,28 @@ if (mode === "plan") {
   } else {
     // All exact package versions and public consumer tests must pass before this job is eligible.
     await inspectPublished(entries);
-    for (const channel of ["next", "latest"]) {
+    const channels = ["next", "latest"];
+    const journal = await mutationJournal(receiptText, channels.flatMap(channel => names.map(name => `${channel}:${name}`)));
+    // Reconcile prior uncertain writes across BOTH channels before issuing new
+    // ones. A stale packument cannot authorize an extra dist-tag request.
+    for (const channel of channels) {
+      for (const entry of entries) {
+        if (journal.possiblyIssued(`${channel}:${entry.name}`)) await waitChannel(entry, channel);
+      }
+    }
+    for (const channel of channels) {
       for (const entry of entries) {
         const info = await registryInfo(entry.name);
         assertBaseline(entry.name, info.tags);
         assertIntegrity(entry, info);
         if (info.tags[channel] !== config.version) {
-          run("npm", ["dist-tag", "add", `${entry.name}@${config.version}`, channel, "--registry", registry]);
+          await journal.beforeWrite(`${channel}:${entry.name}`);
+          run("npm", ["dist-tag", "add", `${entry.name}@${config.version}`, channel, "--fetch-retries=0", "--registry", registry]);
+          await waitChannel(entry, channel);
         }
       }
+      // Every package must be visible on next before touching latest.
+      for (const entry of entries) await waitChannel(entry, channel);
     }
     for (const entry of entries) await waitPromoted(entry);
     console.log(`Confirmed ${entries.length} packages: latest and next = ${config.version}`);
