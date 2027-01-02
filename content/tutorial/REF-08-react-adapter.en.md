@@ -223,10 +223,10 @@ The legacy entry exposes feedback, guide targets, and task entrances through its
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/react` `0.1.0-alpha.12` |
+| Applies to | `@plingjs/react` `0.1.0` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | React 16.8+ for the Hooks entry; React 16.3+ for the legacy entry; browsers with ES2022 modules; Node.js 20 or later for SSR and builds |
 | Peer dependencies | `react >=16.3` |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | Pre-1.0 release line; a minor release may change the API |
 
 The adapter does not depend on Vue or on a particular router. The provider, hooks, component names, and props on this page are the public surface at this version.

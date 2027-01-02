@@ -178,11 +178,11 @@ const response = await surface.handle({
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/surface` `0.1.0-alpha.12` |
-| 协议 | `pling.surface/0.1`（Draft） |
+| 适用版本 | `@plingjs/surface` `0.1.0` |
+| 协议 | `pling.surface/0.1`（已实现接口） |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；Node 侧使用需 Node.js 20 或更高版本 |
 | Peer 依赖 | 无 |
-| 稳定性 | 1.0 之前的 alpha；包版本与协议版本独立演进 |
+| 稳定性 | 1.0 之前的版本；包版本与协议版本独立演进 |
 
 包版本与线上版本相互独立。本参考覆盖 `pling.surface/0.1`，不承诺兼容其他线上版本。

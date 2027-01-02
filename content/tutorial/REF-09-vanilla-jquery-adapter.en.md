@@ -257,8 +257,8 @@ Attach Pling after the element exists. If a plugin replaces the DOM node afterwa
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/vanilla` `0.1.0-alpha.12` |
+| Applies to | `@plingjs/vanilla` `0.1.0` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for builds |
 | Peer dependencies | None; jQuery is optional |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | Pre-1.0 release line; a minor release may change the API |

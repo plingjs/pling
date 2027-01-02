@@ -166,10 +166,10 @@ Relevant examples cover MPA continuity, Shadow DOM projection, same-origin ifram
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/continuity-http` `0.1.0-alpha.12` |
+| Applies to | `@plingjs/continuity-http` `0.1.0` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for the HTTP backend |
 | Peer dependencies | None |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | Pre-1.0 release line; a minor release may change the API |
 
 Continuity backends implement the ports in this package; the memory backend is only a test fixture. Compatibility therefore includes both the package version and the backend's conformance result.

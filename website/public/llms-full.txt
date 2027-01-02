@@ -18680,11 +18680,11 @@ This is the difference between “the model can click a button” and “the mod
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/core` `0.1.0-alpha.12` |
+| Applies to | `@plingjs/core` `0.1.0` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
 | Peer dependencies | None |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | Pre-1.0 release line; a minor release may change the API |
 
 All four declarations are present in each adapter at this version. The adapter table below is the compatibility boundary; a change to a declaration's meaning would be a breaking change, not a documentation adjustment.
 
@@ -19005,11 +19005,11 @@ Traces are opt-in and bounded. They are diagnostic data, not an audit log, and t
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/agent` `0.1.0-alpha.12` |
+| Applies to | `@plingjs/agent` `0.1.0` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
 | Peer dependencies | None |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | Pre-1.0 release line; a minor release may change the API |
 
 The limits and defaults on this page come from `packages/agent/src/config.ts` at this version. Session, context, compaction, and limit fields are pre-1.0; after a minor upgrade, re-read this page instead of assuming the earlier defaults still apply.
 
@@ -19191,11 +19191,11 @@ Do not send the whole application translation catalog into the model context. Th
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/ui` `0.1.0-alpha.12` |
+| Applies to | `@plingjs/ui` `0.1.0` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
 | Peer dependencies | None |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | Pre-1.0 release line; a minor release may change the API |
 
 The theme tokens and locale catalogues on this page belong to `@plingjs/ui` at this version. Adding a catalog key is compatible; renaming or removing a public key is a breaking change for applications that use it.
 
@@ -19374,12 +19374,12 @@ The adapter around this call still owns authentication, HTTP, SSE, CORS, body li
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/surface` `0.1.0-alpha.12` |
-| Protocol | `pling.surface/0.1` (Draft) |
+| Applies to | `@plingjs/surface` `0.1.0` |
+| Protocol | `pling.surface/0.1` (implemented interface) |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
 | Peer dependencies | None |
-| Stability | Pre-1.0 alpha; package and protocol versions move independently |
+| Stability | Pre-1.0 release line; package and protocol versions move independently |
 
 The package version and the wire version are independent. This reference covers `pling.surface/0.1` and does not promise compatibility with other wire versions.
 
@@ -19536,11 +19536,11 @@ Reference implementations cover credentials, revocation, multi-instance invalida
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/delegation` `0.1.0-alpha.12` |
+| Applies to | `@plingjs/delegation` `0.1.0` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later on the server |
 | Peer dependencies | None; the application supplies the store, event bus, and identity adapter |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | Pre-1.0 release line; a minor release may change the API |
 
 Compatibility includes both this package and the implementations behind its ports. The conformance suites describe the behaviour expected at this version; they do not certify a deployment's storage, delivery, or identity provider.
 
@@ -19704,11 +19704,11 @@ The gateway is not a policy engine, secret vault, cost-accounting service, or pr
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/server` `0.1.0-alpha.12` |
+| Applies to | `@plingjs/server` `0.1.0` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Node.js 20 or later |
 | Peer dependencies | None |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | Pre-1.0 release line; a minor release may change the API |
 
 The compatibility boundary is the Node.js runtime and the HTTP contract on this page. Provider-specific request and response behaviour remains the provider's contract, and this package does not depend on any UI framework.
 
@@ -19912,11 +19912,11 @@ Two rules do not move into the wrapper:
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/vue` `0.1.0-alpha.12` |
+| Applies to | `@plingjs/vue` `0.1.0` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Vue 3.5.2+ (3.x) in browsers with ES2022 modules; Node.js 20 or later for SSR and builds |
 | Peer dependencies | `vue ^3.5.2` (current source; alpha.12 was published with a broader range) |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | Pre-1.0 release line; a minor release may change the API |
 
 This adapter does not support Vue 2; use the separate Vue 2.7 adapter. The directives, composables, component names, and props on this page are the public surface at this version.
 
@@ -20140,11 +20140,11 @@ The legacy entry exposes feedback, guide targets, and task entrances through its
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/react` `0.1.0-alpha.12` |
+| Applies to | `@plingjs/react` `0.1.0` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | React 16.8+ for the Hooks entry; React 16.3+ for the legacy entry; browsers with ES2022 modules; Node.js 20 or later for SSR and builds |
 | Peer dependencies | `react >=16.3` |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | Pre-1.0 release line; a minor release may change the API |
 
 The adapter does not depend on Vue or on a particular router. The provider, hooks, component names, and props on this page are the public surface at this version.
 
@@ -20402,11 +20402,11 @@ Attach Pling after the element exists. If a plugin replaces the DOM node afterwa
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/vanilla` `0.1.0-alpha.12` |
+| Applies to | `@plingjs/vanilla` `0.1.0` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for builds |
 | Peer dependencies | None; jQuery is optional |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | Pre-1.0 release line; a minor release may change the API |
 
 ---
 
@@ -20593,11 +20593,11 @@ Do not infer Vue 3 parity from the shared directive names. Compare the [Vue 3 ad
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/vue2` `0.1.0-alpha.12` |
+| Applies to | `@plingjs/vue2` `0.1.0` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Vue 2.7 in browsers with ES2022 modules; Node.js 20 or later for builds |
 | Peer dependencies | `vue ^2.7.0` |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | Pre-1.0 release line; a minor release may change the API |
 
 This adapter requires Vue 2.7 and does not support Vue 3. Vue 2.6 and earlier can use `@plingjs/vanilla` manually; that is a separate integration path, not a capability of this adapter. The supported subset is the compatibility boundary; an API absent from this page is not available through this adapter at this version.
 
@@ -20713,11 +20713,11 @@ Do not map codes to adapter-specific strings in business code. Use `describePlin
 
 | Item | Value |
 | --- | --- |
-| Applies to | Runtime and adapter error surfaces in `@plingjs/*` `0.1.0-alpha.12` |
+| Applies to | Runtime and adapter error surfaces in `@plingjs/*` `0.1.0` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
 | Peer dependencies | Those of the adapter being used |
-| Stability | Pre-1.0 alpha; codes may be added, and an existing code's meaning is not silently changed |
+| Stability | Pre-1.0 release line; codes may be added, and an existing code's meaning is not silently changed |
 
 The code strings and diagnostic fields on this page are the public contract for this version. A new code is an additive change; changing an existing code's category or meaning requires a documented breaking change.
 
@@ -20884,11 +20884,11 @@ Relevant examples cover MPA continuity, Shadow DOM projection, same-origin ifram
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/continuity-http` `0.1.0-alpha.12` |
+| Applies to | `@plingjs/continuity-http` `0.1.0` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for the HTTP backend |
 | Peer dependencies | None |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | Pre-1.0 release line; a minor release may change the API |
 
 Continuity backends implement the ports in this package; the memory backend is only a test fixture. Compatibility therefore includes both the package version and the backend's conformance result.
 
@@ -21029,12 +21029,12 @@ A future public conformance kit may exist, but until it is versioned, published,
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/surface` `0.1.0-alpha.12` |
-| Protocol | `pling.surface/0.1` (Draft) |
+| Applies to | `@plingjs/surface` `0.1.0` |
+| Protocol | `pling.surface/0.1` (implemented interface) |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
 | Peer dependencies | None |
-| Stability | Draft protocol; no public certification claim |
+| Stability | Implemented interface; no public certification claim |
 
 A passing repository fixture is evidence about that fixture, not a compatibility claim for every transport, identity provider, or MCP client. Record the package version, protocol version, transport, and fixture with every result.
 
@@ -21170,12 +21170,12 @@ If these artifacts are added later, they must be generated from the same types a
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/surface` `0.1.0-alpha.12` |
-| Protocol | `pling.surface/0.1` (Draft) |
+| Applies to | `@plingjs/surface` `0.1.0` |
+| Protocol | `pling.surface/0.1` (implemented interface) |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
 | Peer dependencies | None |
-| Stability | Draft protocol; package and protocol versions are independent |
+| Stability | Implemented interface; package and protocol versions are independent |
 
 The wire types and registries are versioned with `pling.surface/0.1`; the npm package version is separate. No schema artifact is published at this version, so the types and conformance fixtures remain the reference.
 
@@ -21869,7 +21869,7 @@ Unknown task ids, unknown fields, duplicate definitions, a missing bound record,
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/agent`, `@plingjs/vanilla`, `@plingjs/surface` `0.1.0-alpha.12` |
+| Applies to | `@plingjs/agent`, `@plingjs/vanilla`, `@plingjs/surface` `0.1.0` |
 | Introduced | `0.1.0-alpha.6` |
 | `goal()` introduced | `0.1.0-alpha.9` |
 | Runtime | Browsers with ES2022 modules; the task controller runs in Node.js 20 or later |
@@ -22984,24 +22984,24 @@ An upgrade starts by separating those two version lines and then deciding what h
 
 ## Current release line
 
-All public packages are at `0.1.0-alpha.12`. This is an alpha line: APIs may change, and security fixes are provided only for the latest published alpha. A package being published or a demo running does not mean it is production-ready.
+All 14 source packages are aligned at `0.1.0`, the first release without a prerelease suffix. The npm publication is pending validation; the last verified published version is `0.1.0-alpha.12`. Use the local packed tutorial path to try the candidate. The 0.x API can evolve, and applications must validate their own production environment.
 
 | Package | Responsibility | Current line |
 | --- | --- | --- |
-| `@plingjs/core` | Registry, execution, policy, and result primitives | `0.1.0-alpha.12` |
-| `@plingjs/dom` | DOM targeting, projection, scrolling, and browser primitives | `0.1.0-alpha.12` |
-| `@plingjs/agent` | Loop, context, tools, and continuity contracts | `0.1.0-alpha.12` |
-| `@plingjs/surface` | Agent Surface projection and `describe` / `invoke` | `0.1.0-alpha.12` |
-| `@plingjs/surface-browser` | Page-side Surface sessions, WebSocket transport, bridge, and reconnect lifecycle | `0.1.0-alpha.12` |
-| `@plingjs/surface-gateway` | Node transport and control plane for page sessions, pairing, MCP, scope, revocation, and audit | `0.1.0-alpha.12` |
-| `@plingjs/delegation` | Optional delegation credential lifecycle | `0.1.0-alpha.12` |
-| `@plingjs/continuity-http` | Optional remote continuity over HTTP | `0.1.0-alpha.12` |
-| `@plingjs/server` | OpenAI-compatible model gateway | `0.1.0-alpha.12` |
-| `@plingjs/ui` | Shared interface components and styles for adapters | `0.1.0-alpha.12` |
-| `@plingjs/vue` | Vue 3 adapter | `0.1.0-alpha.12` |
-| `@plingjs/react` | React adapter | `0.1.0-alpha.12` |
-| `@plingjs/vanilla` | Framework-free DOM adapter | `0.1.0-alpha.12` |
-| `@plingjs/vue2` | Vue 2.7 adapter | `0.1.0-alpha.12` |
+| `@plingjs/core` | Registry, execution, policy, and result primitives | `0.1.0` |
+| `@plingjs/dom` | DOM targeting, projection, scrolling, and browser primitives | `0.1.0` |
+| `@plingjs/agent` | Loop, context, tools, and continuity contracts | `0.1.0` |
+| `@plingjs/surface` | Agent Surface projection and `describe` / `invoke` | `0.1.0` |
+| `@plingjs/surface-browser` | Page-side Surface sessions, WebSocket transport, bridge, and reconnect lifecycle | `0.1.0` |
+| `@plingjs/surface-gateway` | Node transport and control plane for page sessions, pairing, MCP, scope, revocation, and audit | `0.1.0` |
+| `@plingjs/delegation` | Optional delegation credential lifecycle | `0.1.0` |
+| `@plingjs/continuity-http` | Optional remote continuity over HTTP | `0.1.0` |
+| `@plingjs/server` | OpenAI-compatible model gateway | `0.1.0` |
+| `@plingjs/ui` | Shared interface components and styles for adapters | `0.1.0` |
+| `@plingjs/vue` | Vue 3 adapter | `0.1.0` |
+| `@plingjs/react` | React adapter | `0.1.0` |
+| `@plingjs/vanilla` | Framework-free DOM adapter | `0.1.0` |
+| `@plingjs/vue2` | Vue 2.7 adapter | `0.1.0` |
 
 The Surface interface implemented by Pling is `pling.surface/0.1`: `describe` and `invoke`. No other methods or mandatory transport are implied.
 
@@ -23009,13 +23009,13 @@ The Surface interface implemented by Pling is `pling.surface/0.1`: `describe` an
 
 | Environment | Supported range | Practical boundary |
 | --- | --- | --- |
-| Vue 3 | Vue 3.5.2+ within 3.x; current source peer `^3.5.2` | Published alpha.12 metadata allowed older versions, but its emitted component types require 3.5.2 or later |
+| Vue 3 | Vue 3.5.2+ within 3.x; current source peer `^3.5.2` | Prior alpha.12 metadata allowed older versions, but its emitted component types require 3.5.2 or later |
 | React | peer dependency `>=16.3` | The Hooks entry requires React 16.8+; React 16.3–16.7 use `@plingjs/react/legacy`; current source removes the Hooks shim peer conflict, but published alpha.12 retains it |
 | Vue 2 | `@plingjs/vue2` supports only `^2.7.0`; 2.6 and earlier can integrate manually through `@plingjs/vanilla` | 2.6 and earlier lack the Composition API needed by state helpers, directives, and automatic cleanup |
 | Vanilla JavaScript | No framework peer dependency | DOM and modern browser APIs are still required |
 | Node | Repository development and gateway examples require 20+ | This is not a restriction on unrelated application servers |
 
-Browser support is not a certification list. Repository tests run in `jsdom`; examples target current evergreen browsers. Capabilities that depend on Shadow DOM, iframe access, Web Crypto, `EventSource`, or Web Locks inherit platform limits. Test the real browser matrix before launch, especially embedded webviews and older enterprise clients.
+Browser support is not a certification list. Repository tests include `jsdom`, strict installed-package checks and a real Chromium+MCP Todo workflow; examples target current evergreen browsers. Capabilities that depend on Shadow DOM, iframe access, Web Crypto, `EventSource`, or Web Locks inherit platform limits. Test the real browser matrix before launch, especially embedded webviews and older enterprise clients.
 
 ## Version and compatibility policy
 
@@ -23024,7 +23024,7 @@ Browser support is not a certification list. Repository tests run in `jsdom`; ex
 - During `0.x`, a minor release may contain a documented breaking change when a known security or correctness defect requires it.
 - A breaking protocol change must use a new protocol version and include migration guidance. It cannot be hidden in patch notes.
 - A deprecated API remains for at least one minor release unless it is causing active risk.
-- Security fixes may be backported only to the latest alpha. Version 0.1 has no long-term support commitment.
+- Security fixes target the latest published release. Version 0.1 has no long-term support commitment.
 
 ## Upgrade procedure
 
@@ -23052,9 +23052,15 @@ For a gradual release, run the new build under the old capability scope with rea
 
 Every release note should state package versions, protocol version, commit or artefact identifier, test commands, migration impact, and known limits. Benchmark or evaluation claims must point to a frozen task set and recorded model; they do not generalize to every site or provider.
 
+### 0.1.0 · publication pending
+
+- First unsuffixed source release: Vue 3.5.2+ floor, React legacy installation correction, authenticated Todo record-scope correction, and matching tutorial manifests.
+- Package version changes; the implemented Surface interface remains `pling.surface/0.1`.
+- Acceptance requires exact package hashes, fresh installations, a mounted Chromium + independent MCP client and BFF readback, explicit approval/denial/revocation and scoped writes, and a no-write publication recovery rehearsal. Publication and site deployment are separately recorded.
+
 ### 0.1.0-alpha.12 · 2026-12-27 (UTC+8)
 
-- All 14 public packages are published at `0.1.0-alpha.12`; both `latest` and `next` point to this version. The implemented Surface interface remains `pling.surface/0.1`.
+- All 14 public packages were published at `0.1.0-alpha.12`; at publication both `latest` and `next` pointed to this version. The implemented Surface interface remains `pling.surface/0.1`.
 - [Source commit `0655abf`](https://github.com/plingjs/pling/commit/0655abfcf28dbfd24811fef4902f4656a36656d0), [npm package](https://www.npmjs.com/package/@plingjs/core/v/0.1.0-alpha.12), and [successful release workflow](https://github.com/plingjs/pling/actions/runs/51962283282).
 - The bilingual README, homepage and integration docs prioritise the existing implementation. The React tutorial matches its task capacity; a Node 24 SSE test fixture compatibility issue is fixed.
 - Migration: no new framework APIs or migration steps.
@@ -23153,7 +23159,7 @@ Choose the framework you are integrating. Each page contains only that framework
 
 The parameter tables are the main contract here. Look up a field's type, required status, default, and applicable scenario on the current framework page; follow the linked reference only when you need field-level semantics or error codes.
 
-There are **5** API pages covering **10** capability groups; the current version is `0.1.0-alpha.12` with **preview** stability.
+There are **5** API pages covering **10** capability groups; the current version is `0.1.0` in the 0.x release line.
 
 ## Choose by framework
 
@@ -23174,16 +23180,16 @@ Runtime, page continuity, testing, and diagnostic APIs share one implementation:
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
-| `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
+| `@plingjs/vue` | `0.1.0` | `vue ^3.5.2` |
+| `@plingjs/react` | `0.1.0` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0` | — |
 
 | Item | Value |
 | --- | --- |
 | Introduced | `0.1.0-alpha.2` |
 | Runtime | ES modules for Vue 3, React 16.3+ (Hooks entry 16.8+), Vue 2.7, or a browser |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | 0.x; documented API changes may occur in minor releases |
 
 ## Machine-readable copies
 
@@ -23214,9 +23220,9 @@ This page lists only `@plingjs/vue` entry points, plus the shared-package types 
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/vue` | vue ^3 | `0.1.0-alpha.12` |
+| `@plingjs/vue` | vue ^3.5.2 | `0.1.0` |
 
-The current package version is `0.1.0-alpha.12`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0`. Documented API changes may occur in the 0.x release line.
 
 ## Minimal example
 
@@ -27441,15 +27447,15 @@ interface GuideActionItem {
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
-| `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
+| `@plingjs/vue` | `0.1.0` | `vue ^3.5.2` |
+| `@plingjs/react` | `0.1.0` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0` | — |
 
 | Item | Value |
 | --- | --- |
 | Introduced | `0.1.0-alpha.2` |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | 0.x; documented API changes may occur in minor releases |
 
 ## Machine-readable copy
 
@@ -27470,11 +27476,11 @@ This page lists only `@plingjs/react` entry points, plus the shared-package type
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/react` | react >=16.3 | `0.1.0-alpha.12` |
+| `@plingjs/react` | react >=16.3 | `0.1.0` |
 
 The Hooks API on this page requires React 16.8+. React 16.3–16.7 use `@plingjs/react/legacy`, a class/render-prop entry documented in the [React adapter reference](/reference/react-adapter#react-163-167-legacy-entry).
 
-The current package version is `0.1.0-alpha.12`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0`. Documented API changes may occur in the 0.x release line.
 
 ## Minimal example
 
@@ -31459,15 +31465,15 @@ card.current?.open("lesson.note", {}, {
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
-| `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
+| `@plingjs/vue` | `0.1.0` | `vue ^3.5.2` |
+| `@plingjs/react` | `0.1.0` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0` | — |
 
 | Item | Value |
 | --- | --- |
 | Introduced | `0.1.0-alpha.2` |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | 0.x; documented API changes may occur in minor releases |
 
 ## Machine-readable copy
 
@@ -31488,9 +31494,9 @@ This page lists only `@plingjs/vue2` entry points, plus the shared-package types
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/vue2` | vue ^2.7.0 | `0.1.0-alpha.12` |
+| `@plingjs/vue2` | vue ^2.7.0 | `0.1.0` |
 
-The current package version is `0.1.0-alpha.12`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0`. Documented API changes may occur in the 0.x release line.
 
 ## Minimal example
 
@@ -34746,15 +34752,15 @@ interface GuideActionItem {
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
-| `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
+| `@plingjs/vue` | `0.1.0` | `vue ^3.5.2` |
+| `@plingjs/react` | `0.1.0` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0` | — |
 
 | Item | Value |
 | --- | --- |
 | Introduced | `0.1.0-alpha.2` |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | 0.x; documented API changes may occur in minor releases |
 
 ## Machine-readable copy
 
@@ -34775,9 +34781,9 @@ This page lists only `@plingjs/vanilla` entry points, plus the shared-package ty
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/vanilla` | — | `0.1.0-alpha.12` |
+| `@plingjs/vanilla` | — | `0.1.0` |
 
-The current package version is `0.1.0-alpha.12`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0`. Documented API changes may occur in the 0.x release line.
 
 ## Minimal example
 
@@ -39000,15 +39006,15 @@ panel.destroy();
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
-| `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
+| `@plingjs/vue` | `0.1.0` | `vue ^3.5.2` |
+| `@plingjs/react` | `0.1.0` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0` | — |
 
 | Item | Value |
 | --- | --- |
 | Introduced | `0.1.0-alpha.2` |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | 0.x; documented API changes may occur in minor releases |
 
 ## Machine-readable copy
 
@@ -39029,9 +39035,9 @@ This page covers public APIs in `@plingjs/core`, `@plingjs/agent`, `@plingjs/dom
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/core` | — | `0.1.0-alpha.12` |
+| `@plingjs/core` | — | `0.1.0` |
 
-The current package version is `0.1.0-alpha.12`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0`. Documented API changes may occur in the 0.x release line.
 
 ## Minimal example
 
@@ -43406,15 +43412,15 @@ const config = resolveAgentConfig({
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
-| `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
+| `@plingjs/vue` | `0.1.0` | `vue ^3.5.2` |
+| `@plingjs/react` | `0.1.0` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0` | — |
 
 | Item | Value |
 | --- | --- |
 | Introduced | `0.1.0-alpha.2` |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | 0.x; documented API changes may occur in minor releases |
 
 ## Machine-readable copy
 

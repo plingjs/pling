@@ -163,10 +163,10 @@ The gateway is not a policy engine, secret vault, cost-accounting service, or pr
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/server` `0.1.0-alpha.12` |
+| Applies to | `@plingjs/server` `0.1.0` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Node.js 20 or later |
 | Peer dependencies | None |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | Pre-1.0 release line; a minor release may change the API |
 
 The compatibility boundary is the Node.js runtime and the HTTP contract on this page. Provider-specific request and response behaviour remains the provider's contract, and this package does not depend on any UI framework.

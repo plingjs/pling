@@ -115,10 +115,10 @@ Do not map codes to adapter-specific strings in business code. Use `describePlin
 
 | Item | Value |
 | --- | --- |
-| Applies to | Runtime and adapter error surfaces in `@plingjs/*` `0.1.0-alpha.12` |
+| Applies to | Runtime and adapter error surfaces in `@plingjs/*` `0.1.0` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
 | Peer dependencies | Those of the adapter being used |
-| Stability | Pre-1.0 alpha; codes may be added, and an existing code's meaning is not silently changed |
+| Stability | Pre-1.0 release line; codes may be added, and an existing code's meaning is not silently changed |
 
 The code strings and diagnostic fields on this page are the public contract for this version. A new code is an additive change; changing an existing code's category or meaning requires a documented breaking change.

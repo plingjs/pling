@@ -26,7 +26,10 @@ jobs:
       - run: pnpm pack:check
         env:
           PLING_RELEASE_PACK_DIR: ${{ runner.temp }}/pling-tested-packs
+      - run: node scripts/npm-release.mjs ci-bundle "${{ runner.temp }}/pling-tested-packs"
+      - run: node scripts/test-release-browser.mjs "${{ runner.temp }}/pling-tested-packs"
       - run: node scripts/test-npm-release.cjs "${{ runner.temp }}/pling-tested-packs"
+      - run: pnpm --filter @plingjs/examples surface:smoke
       - run: pnpm tutorial:check v3-03
       - run: pnpm tutorial:check v3-04
       - run: pnpm tutorial:check v3-05

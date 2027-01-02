@@ -107,7 +107,7 @@ Cloudflare 边缘，国内用户直接访问阿里云 VPS。
    兼容入口、助手布局模式与教程一致性修复，并同步到两个通道。
 3. `0.1.0-alpha.10` 加入冰草商家工作流经典案例；14 个包已发布，`next` 与 `latest` 均指向该版本。
 4. `0.1.0-alpha.11` 加入浏览器本地记忆、自定义 Skill 与四种适配器的个人设置；发布后同步更新 `next` 与 `latest`。
-5. 稳定版 `0.1.0` 后续发布。
+5. 无预发布后缀的 `0.1.0` 源码候选已准备；仅在同一实际发布产物的所有验收完成后发布。
 
 执行原则：
 
@@ -178,6 +178,15 @@ npm 接受发布或标签写入后，公开元数据可能延迟数分钟可见�
   `node scripts/test-npm-consumer-recovery.mjs /path/to/prior-core.tgz /path/to/candidate-core.tgz`
   在隔离的本地 registry 重现这个流程；它只验证依赖为空的 core 包，不替代完整应用包图验收。
   不把旧 alpha 当作未经验证的框架兼容性修复（例如 alpha.12 的 Vue 3.5.1 类型问题）。
+- 同一批 tarball 还必须通过真实浏览器验收：`node scripts/test-release-browser.mjs <bundle-dir>`
+  在独立 npm 消费端严格安装完整 Todo 所需包图，核对 lockfile 的 SHA-512，不链接仓库 workspace，
+  启动真实 BFF/网关/Chromium，用 MCP SDK 验证新增、切换、待确认、拒绝、撤销、缩小记录范围和允许删除，
+  并独立核对完整 DOM 与 BFF 状态；禁止外部模型调用，Chrome 不可用时失败而非跳过。
+  CI 的 `ci-bundle` receipt 仅用于测试、绝不可发布；真实 prepare 生成原始 receipt，
+  执行浏览器验收与 `test-release-consumer-recovery.mjs`（读取旧 core 的官方 registry tarball 并校验，
+  与同一实际候选 core 验证 manifest + lockfile 回退），之后才上传原始制品。
+  浏览器验收还保留 browser-package-lock.json，绑定 SHA-256 并复核全部 Pling 精确依赖。
+  两份验收 receipt 绑定 release-bundle SHA-256、版本及包完整性；实际发布/验证/晋升缺失或不符即停止。
 - CI 与发布 prepare 使用同一个隔离 mock registry 验证写入中断、隐藏版本/标签、丢失 journal、
   分通道晋升和双标签恢复；mock 不使用真实 npm 写入权限。消费者真实精确包图另行验收。
   成功后使用同版 version / previousVersion 与 publish:false 关闭计划，避免误触发新发布。

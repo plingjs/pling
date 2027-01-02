@@ -1,9 +1,9 @@
 {
   "title": "Pling API reference",
   "locale": "en",
-  "version": "0.1.0-alpha.12",
+  "version": "0.1.0",
   "since": "0.1.0-alpha.2",
-  "stability": "preview",
+  "stability": "pre-1.0",
   "pages": [
     {
       "id": "vue3",

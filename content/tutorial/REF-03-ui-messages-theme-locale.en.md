@@ -181,11 +181,11 @@ Do not send the whole application translation catalog into the model context. Th
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/ui` `0.1.0-alpha.12` |
+| Applies to | `@plingjs/ui` `0.1.0` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
 | Peer dependencies | None |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | Pre-1.0 release line; a minor release may change the API |
 
 The theme tokens and locale catalogues on this page belong to `@plingjs/ui` at this version. Adding a catalog key is compatible; renaming or removing a public key is a breaking change for applications that use it.
 

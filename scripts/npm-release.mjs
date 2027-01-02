@@ -8,6 +8,7 @@ import { mkdtemp, mkdir, readFile, readdir, rename, rm, writeFile } from "node:f
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { ALL_PACKAGES, expandWorkspacePackages } from "./lib/pack-packages.mjs";
+import { assertBrowserProof, assertConsumerRecoveryProof, browserPackageNames } from "./lib/release-browser-proof.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const config = JSON.parse(await readFile(join(root, ".github/npm-release.json"), "utf8"));
@@ -198,11 +199,12 @@ if (mode === "plan") {
   const text = `publish=${config.publish}\nversion=${config.version}\n`;
   if (process.env.GITHUB_OUTPUT) await writeFile(process.env.GITHUB_OUTPUT, text, { flag: "a" });
   console.log(text.trim());
-} else if (mode === "bundle") {
+} else if (mode === "bundle" || mode === "ci-bundle") {
   const entries = await bundle();
   const receipt = { version: config.version, tag, runId: runId ?? null, commit: process.env.GITHUB_SHA ?? run("git", ["rev-parse", "HEAD"], { cwd: root, capture: true }).trim(),
     packages: entries.map(({ name, file, integrity }) => ({ name, file, integrity })) };
-  if (config.version !== config.previousVersion) {
+  if (mode === "ci-bundle") receipt.testOnly = true;
+  if (mode === "bundle" && config.version !== config.previousVersion) {
     if (config.publish) {
       requireOriginalRun();
       if (attempt !== 1) throw new Error("Do not regenerate the original live release bundle");
@@ -227,7 +229,7 @@ if (mode === "plan") {
   const receiptText = await readFile(join(resolve(artifactDir), "release-bundle.json"), "utf8");
   const receipt = JSON.parse(receiptText);
   const expected = entries.map(({ name, file, integrity }) => ({ name, file, integrity }));
-  if (receipt.version !== config.version || receipt.tag !== tag || receipt.commit !== process.env.GITHUB_SHA || receipt.runId !== runId ||
+  if (receipt.testOnly || receipt.version !== config.version || receipt.tag !== tag || receipt.commit !== process.env.GITHUB_SHA || receipt.runId !== runId ||
       JSON.stringify(receipt.packages) !== JSON.stringify(expected)) throw new Error("Release bundle receipt mismatch");
   if (receipt.baseline?.previousVersion !== config.previousVersion || receipt.baseline.packages?.length !== names.length ||
       receipt.baseline.packages.some((p, i) => p.name !== names[i] || !p.integrity?.startsWith("sha512-") ||
@@ -235,6 +237,8 @@ if (mode === "plan") {
     throw new Error("Invalid previous release snapshot");
   }
   priorSnapshot = new Map(receipt.baseline.packages.map(p => [p.name, p]));
+  await assertBrowserProof(resolve(artifactDir), receiptText, await browserPackageNames(root));
+  await assertConsumerRecoveryProof(resolve(artifactDir), receiptText);
 
   if (mode === "publish") {
     // Reconcile every possible prior write before any new mutation.
@@ -352,5 +356,5 @@ if (mode === "plan") {
     console.log(`Confirmed ${entries.length} packages: latest and next = ${config.version}`);
   }
 } else {
-  throw new Error("Usage: node scripts/npm-release.mjs <plan|bundle|publish|verify|promote> [artifact-directory]");
+  throw new Error("Usage: node scripts/npm-release.mjs <plan|bundle|ci-bundle|publish|verify|promote> [artifact-directory]");
 }

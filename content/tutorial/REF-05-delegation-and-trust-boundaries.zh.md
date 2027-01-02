@@ -156,10 +156,10 @@ await assertDelegationEventBusConformance(productionEvents);
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/delegation` `0.1.0-alpha.12` |
+| 适用版本 | `@plingjs/delegation` `0.1.0` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；服务端需 Node.js 20 或更高版本 |
 | Peer 依赖 | 无；存储、事件总线和身份适配器由应用提供 |
-| 稳定性 | 1.0 之前的 alpha；次版本可能改变 API |
+| 稳定性 | 1.0 之前的版本；次版本可能改变 API |
 
 兼容性同时取决于本包与端口背后的实现。一致性套件描述当前版本期望的行为，不构成对某个部署的存储、投递或身份提供方的认证。

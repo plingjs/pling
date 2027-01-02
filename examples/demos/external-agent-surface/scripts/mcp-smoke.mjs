@@ -4,12 +4,24 @@
  * MCP stdio client -> mcp-server.mjs -> loopback bridge -> simulated Todo page.
  */
 import { spawn } from "node:child_process";
+import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { WebSocket } from "ws";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const ORIGIN = "http://localhost:5191";
 const TOKEN = "pling-todo-local";
+
+// Simulated page state, distinct from the mounted browser acceptance.
+const seed = [
+  { id: "t1", text: "Review the release checklist", priority: "today", done: false },
+  { id: "t2", text: "Follow up on the external agent", priority: "soon", done: false },
+  { id: "t3", text: "Book the design review", priority: "later", done: false },
+  { id: "t4", text: "Summarize customer feedback", priority: "soon", done: true },
+];
+let records = seed.map(row => ({ ...row }));
+const projected = rows => rows.map(({ id, text, priority, done }) => ({ id, fields: { text, priority, status: done ? "completed" : "open" } }));
+
 
 const child = spawn(process.execPath, ["mcp-server.mjs"], {
   cwd: ROOT,
@@ -61,7 +73,14 @@ child.stdout.on("data", (chunk) => {
 function rpc(method, params = {}) {
   const id = ++seq;
   return new Promise((resolve, reject) => {
-    responses.set(id, { resolve, reject });
+    const timer = setTimeout(() => {
+      responses.delete(id);
+      reject(new Error(`MCP RPC ${method} timed out`));
+    }, 5000);
+    responses.set(id, {
+      resolve: value => { clearTimeout(timer); resolve(value); },
+      reject: error => { clearTimeout(timer); reject(error); },
+    });
     child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, params })}\n`);
   });
 }
@@ -112,11 +131,21 @@ function onPageMessage(socket, message) {
                 source: "declared",
               },
             ],
-            context: { records: [{ id: "t1", fields: { text: "Prepare demo", status: "open" } }] },
+            context: { records: projected(records) },
           },
         },
       }),
     );
+    return;
+  }
+  if (message.request.method === "invoke" && message.request.capability === "todo.toggle") {
+    assert.equal(message.request.input?.taskId, "t1");
+    records = records.map(row => row.id === "t1" ? { ...row, done: !row.done } : row);
+    socket.send(JSON.stringify({
+      type: "response", requestId: message.requestId,
+      response: { protocol: "pling.surface/0.1", id: message.requestId, ok: true,
+        result: { result: { ok: true } } },
+    }));
     return;
   }
   if (message.request.method === "invoke" && message.request.capability === "todo.delete") {
@@ -124,7 +153,7 @@ function onPageMessage(socket, message) {
       JSON.stringify({
         type: "approval_pending",
         requestId: message.requestId,
-        approval: { description: "Delete Prepare demo", args: message.request.input, kind: "danger", expiresAt: Date.now() + 60_000 },
+        approval: { description: "Delete Review the release checklist", args: message.request.input, kind: "danger", expiresAt: Date.now() + 60_000 },
       }),
     );
     setTimeout(() => {
@@ -154,6 +183,24 @@ try {
 
   const description = await rpc("tools/call", { name: "pling_surface_describe", arguments: {} });
   if (!description.content[0].text.includes("todo.toggle")) throw new Error("describe did not return Todo capabilities");
+  const describeRows = async () => {
+    const response = await rpc("tools/call", { name: "pling_surface_describe", arguments: {} });
+    assert.notEqual(response.isError, true);
+    return JSON.parse(response.content[0].text).context.records;
+  };
+  assert.deepEqual(await describeRows(), projected(seed));
+  const toggled = await rpc("tools/call", {
+    name: "pling_surface_invoke", arguments: { capability: "todo.toggle", input: { taskId: "t1" } },
+  });
+  assert.notEqual(toggled.isError, true);
+  const toggleResult = JSON.parse(toggled.content[0].text);
+  assert.equal(toggleResult.ok, true);
+  assert.equal(toggleResult.result.result.ok, true);
+  assert.deepEqual(await describeRows(), projected(seed.map(row => row.id === "t1" ? { ...row, done: true } : row)));
+  // The denial branch starts with a fresh simulated seed, not the toggle's output.
+  records = seed.map(row => ({ ...row }));
+  assert.deepEqual(await describeRows(), projected(seed));
+
 
   const invocation = await rpc("tools/call", {
     name: "pling_surface_invoke",
@@ -166,9 +213,13 @@ try {
   const status = await rpc("tools/call", { name: "pling_surface_approval_status", arguments: { requestId } });
   const final = JSON.parse(status.content[0].text);
   if (final.state !== "done") throw new Error(`Expected done after page decision, received ${final.state}`);
+  assert.equal(final.response?.result?.result?.ok, false);
+  assert.equal(final.response?.result?.result?.error?.code, "PERMISSION_DENIED");
+  assert.deepEqual(await describeRows(), projected(seed), "denial must leave every simulated record unchanged");
+
   page.close();
   console.log("tools:", names.join(", "));
-  console.log("✓ MCP stdio → loopback bridge → Todo surface passed");
+  console.log("✓ MCP stdio → loopback bridge: simulated toggle/explicit denial and full state passed");
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   if (stderr) console.error(stderr.trim());

@@ -5,8 +5,8 @@
 Pling（页灵）为已有 Web 应用接入 AI 助手。开发者声明希望助手使用的动作、记录和状态，
 助手沿用应用现有控件与业务逻辑完成操作。校验、授权和最终结果仍由应用决定。
 
-> 源码版本：`0.1.0-alpha.12`（预览版）。接口可能变化，生产使用前请查看
-> [版本与支持矩阵](https://plingjs.dev/zh/releases/)。
+> 源码版本：`0.1.0`。请查看[版本与支持矩阵](content/tutorial/SITE-06-releases-support-matrix-and-upgrades.zh.md)，
+> 了解支持环境、升级方法和 npm 发布状态。
 
 ## 立即体验
 
@@ -58,6 +58,7 @@ npm install @plingjs/vue
 ## 文档
 
 - [文档首页](https://plingjs.dev/zh/start/)
+- [实时页面协作（需保持已连接页面打开）](examples/apps/todo-surface-auth/README.md)
 - [Agent Surface](https://plingjs.dev/zh/surface/)
 - [Surface 接入参考](https://plingjs.dev/zh/reference/surface-protocol)
 

@@ -135,11 +135,11 @@ If these artifacts are added later, they must be generated from the same types a
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/surface` `0.1.0-alpha.12` |
-| Protocol | `pling.surface/0.1` (Draft) |
+| Applies to | `@plingjs/surface` `0.1.0` |
+| Protocol | `pling.surface/0.1` (implemented interface) |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
 | Peer dependencies | None |
-| Stability | Draft protocol; package and protocol versions are independent |
+| Stability | Implemented interface; package and protocol versions are independent |
 
 The wire types and registries are versioned with `pling.surface/0.1`; the npm package version is separate. No schema artifact is published at this version, so the types and conformance fixtures remain the reference.

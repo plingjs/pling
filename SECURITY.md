@@ -2,7 +2,10 @@
 
 ## Supported versions
 
-当前处于 `0.1.0-alpha` 阶段，只为最新发布的 alpha 版本提供安全修复。
+安全修复面向最新已发布版本；0.1 系列不提供长期支持（LTS）承诺。
+源码版本与实际 npm 发布状态见[版本与支持矩阵](content/tutorial/SITE-06-releases-support-matrix-and-upgrades.en.md)。
+
+Security fixes target the latest published release. The 0.1 line does not promise long-term support.
 
 ## Reporting a vulnerability
 

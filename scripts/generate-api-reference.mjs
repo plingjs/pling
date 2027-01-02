@@ -55,7 +55,7 @@ const ADAPTER_PAGES = [
       "The complete Vue 3 surface: application setup, directives, composables, components, and the shared option types they use. Every signature below is the Vue 3 form.",
     introZh:
       "Vue 3 的完整 API：应用初始化、指令、组合式函数、组件，以及它们使用的共享选项类型。下面出现的签名都按 Vue 3 的写法给出。",
-    peer: { vue: "^3" },
+    peer: { vue: "^3.5.2" },
     example: `import { createPling, AgentDock } from "@plingjs/vue";\n\nconst pling = createPling({ namespace: "todo" });\napp.use(pling.plugin);`,
   },
   {
@@ -623,8 +623,8 @@ function versionTable(info, locale) {
 
 function stabilityBlock(manifest, locale) {
   return locale === "zh"
-    ? `当前包版本为 \`${manifest.version}\`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。`
-    : `The current package version is \`${manifest.version}\`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.`;
+    ? `当前包版本为 \`${manifest.version}\`。0.x 版本可能包含有记录的 API 调整。`
+    : `The current package version is \`${manifest.version}\`. Documented API changes may occur in the 0.x release line.`;
 }
 
 function pageBody(manifest, info, page, locale, categories) {
@@ -649,10 +649,10 @@ function pageBody(manifest, info, page, locale, categories) {
       return `## ${heading}\n\n${summary}\n\n${quickTable(category, page, locale)}\n\n${entries}`;
     })
     .join("\n\n");
-  const peer = Object.entries(page.peer).map(([name, range]) => `${name} ${range}`).join(", ") || "—";
+  const peer = Object.entries(info.adapters.find(adapter => adapter.name === page.package)?.peer ?? page.peer).map(([name, range]) => `${name} ${range}`).join(", ") || "—";
   const compatibility = page.compat ? `\n${isZh ? page.compatZh : page.compat}\n` : "";
 
-  return `---\ntitle: ${JSON.stringify(title)}\nstatus: navigation\nrelease: 0.1\nlocale: ${locale}\n---\n<!-- generated:api-index -->\n\n# ${title}\n\n${intro}\n\n${packageLine}\n\n${nav}\n\n| ${isZh ? "包" : "Package"} | ${isZh ? "对等依赖" : "Peer dependencies"} | ${isZh ? "版本" : "Version"} |\n| --- | --- | --- |\n| \`${page.package}\` | ${peer} | \`${info.version}\` |\n${compatibility}\n${stabilityBlock(manifest, locale)}\n\n## ${isZh ? "最小示例" : "Minimal example"}\n\n\`\`\`ts\n${page.example}\n\`\`\`\n\n${categorySections}\n\n## ${isZh ? "版本与兼容性" : "Version and compatibility"}\n\n${versionTable(info, locale)}\n\n| ${isZh ? "项目" : "Item"} | ${isZh ? "值" : "Value"} |\n| --- | --- |\n| ${isZh ? "引入版本" : "Introduced"} | \`${manifest.since}\` |\n| ${isZh ? "稳定性" : "Stability"} | ${isZh ? "pre-1.0 alpha；次要版本可能改变 API" : "Pre-1.0 alpha; a minor release may change the API"} |\n\n## ${isZh ? "机器可读副本" : "Machine-readable copy"}\n\n- [${isZh ? "本页 JSON" : "JSON for this page"}](${pageJsonRoute(page, locale)})\n- [${isZh ? "API 总览 JSON" : "API overview JSON"}](${overviewJsonRoute(locale)})\n`;
+  return `---\ntitle: ${JSON.stringify(title)}\nstatus: navigation\nrelease: 0.1\nlocale: ${locale}\n---\n<!-- generated:api-index -->\n\n# ${title}\n\n${intro}\n\n${packageLine}\n\n${nav}\n\n| ${isZh ? "包" : "Package"} | ${isZh ? "对等依赖" : "Peer dependencies"} | ${isZh ? "版本" : "Version"} |\n| --- | --- | --- |\n| \`${page.package}\` | ${peer} | \`${info.version}\` |\n${compatibility}\n${stabilityBlock(manifest, locale)}\n\n## ${isZh ? "最小示例" : "Minimal example"}\n\n\`\`\`ts\n${page.example}\n\`\`\`\n\n${categorySections}\n\n## ${isZh ? "版本与兼容性" : "Version and compatibility"}\n\n${versionTable(info, locale)}\n\n| ${isZh ? "项目" : "Item"} | ${isZh ? "值" : "Value"} |\n| --- | --- |\n| ${isZh ? "引入版本" : "Introduced"} | \`${manifest.since}\` |\n| ${isZh ? "稳定性" : "Stability"} | ${isZh ? "0.x；次版本可能有记录的 API 调整" : "0.x; documented API changes may occur in minor releases"} |\n\n## ${isZh ? "机器可读副本" : "Machine-readable copy"}\n\n- [${isZh ? "本页 JSON" : "JSON for this page"}](${pageJsonRoute(page, locale)})\n- [${isZh ? "API 总览 JSON" : "API overview JSON"}](${overviewJsonRoute(locale)})\n`;
 }
 
 function overviewPage(manifest, info, locale) {
@@ -676,7 +676,7 @@ function overviewPage(manifest, info, locale) {
   const runtime = isZh
     ? "ES 模块；Vue 3、React 16.3+（Hooks 入口 16.8+）、Vue 2.7 或原生浏览器环境"
     : "ES modules for Vue 3, React 16.3+ (Hooks entry 16.8+), Vue 2.7, or a browser";
-  const stability = isZh ? "pre-1.0 alpha；次要版本可能改变 API" : "Pre-1.0 alpha; a minor release may change the API";
+  const stability = isZh ? "0.x；次版本可能有记录的 API 调整" : "0.x; documented API changes may occur in minor releases";
   return [
     "---",
     `title: ${JSON.stringify(title)}`,
@@ -693,8 +693,8 @@ function overviewPage(manifest, info, locale) {
     reading,
     "",
     isZh
-      ? `共 **${PAGES.length}** 个 API 页面，覆盖 **${categoryCount}** 类能力；当前版本 \`${info.version}\`，稳定性为 **preview**。`
-      : `There are **${PAGES.length}** API pages covering **${categoryCount}** capability groups; the current version is \`${info.version}\` with **preview** stability.`,
+      ? `共 **${PAGES.length}** 个 API 页面，覆盖 **${categoryCount}** 类能力；当前版本 \`${info.version}\`，兼容策略为 0.x。`
+      : `There are **${PAGES.length}** API pages covering **${categoryCount}** capability groups; the current version is \`${info.version}\` in the 0.x release line.`,
     "",
     `## ${isZh ? "按框架查阅" : "Choose by framework"}`,
     "",

@@ -4,9 +4,9 @@
   "page": "vanilla",
   "route": "/reference/api/vanilla",
   "package": "@plingjs/vanilla",
-  "version": "0.1.0-alpha.12",
+  "version": "0.1.0",
   "since": "0.1.0-alpha.2",
-  "stability": "preview",
+  "stability": "pre-1.0",
   "compatibility": null,
   "categories": [
     {
