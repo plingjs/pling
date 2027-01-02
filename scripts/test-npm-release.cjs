@@ -6,6 +6,7 @@ const { spawnSync } = require("node:child_process");
 const { createHash } = require("node:crypto");
 const { planTagRestore } = require("./lib/release-recovery.mjs");
 const { ALL_PACKAGES } = require("./lib/pack-packages.mjs");
+const { BROWSER_GATE, BROWSER_CHECKS, receiptDigest } = require("./lib/release-browser-proof.mjs");
 
 // Isolated fake registry and fake npm binary. No credentials or network.
 const repo = path.resolve(__dirname, "..");
@@ -28,11 +29,15 @@ const mockRepo = path.join(tmp, "repo"), scripts = path.join(mockRepo, "scripts"
 fs.mkdirSync(path.join(scripts, "lib"), { recursive: true });
 fs.mkdirSync(path.join(mockRepo, ".github"), { recursive: true });
 fs.mkdirSync(bin);
-for (const file of ["scripts/npm-release.mjs", "scripts/lib/pack-packages.mjs"]) {
+for (const file of ["scripts/npm-release.mjs", "scripts/lib/pack-packages.mjs", "scripts/lib/release-browser-proof.mjs"]) {
   fs.copyFileSync(path.join(repo, file), path.join(mockRepo, file));
 }
 for (const entry of receipt.packages) {
   const file = path.join("packages", entry.name.slice("@plingjs/".length), "package.json");
+  fs.mkdirSync(path.dirname(path.join(mockRepo, file)), { recursive: true });
+  fs.copyFileSync(path.join(repo, file), path.join(mockRepo, file));
+}
+for (const file of ["examples/apps/todo-surface-auth/package.json", "services/surface-gateway/package.json"]) {
   fs.mkdirSync(path.dirname(path.join(mockRepo, file)), { recursive: true });
   fs.copyFileSync(path.join(repo, file), path.join(mockRepo, file));
 }
@@ -46,10 +51,32 @@ fs.mkdirSync(mockArtifacts);
 for (const entry of receipt.packages) fs.copyFileSync(path.join(artifacts, entry.file), path.join(mockArtifacts, entry.file));
 const mockReceipt = path.join(mockArtifacts, "release-bundle.json");
 const priorIntegrity = name => "sha512-" + createHash("sha512").update("fake-prior:" + name).digest("base64");
-const mockBundle = { ...receipt, runId, baseline: { previousVersion: prev, packages: receipt.packages.map(e => ({
+const mockBundle = { ...receipt, testOnly: false, runId, baseline: { previousVersion: prev, packages: receipt.packages.map(e => ({
   name: e.name, integrity: priorIntegrity(e.name), tags: { latest: prev, next: prev },
 })) } };
 fs.writeFileSync(mockReceipt, JSON.stringify(mockBundle) + "\n");
+// Synthetic attestation is only for the isolated fake registry. The real
+// prepare workflow produces its own gate proof after actual browser execution.
+const browserNames = JSON.parse(spawnSync(process.execPath, ["--input-type=module", "-e",
+  "import {browserPackageNames} from './scripts/lib/release-browser-proof.mjs'; console.log(JSON.stringify(await browserPackageNames(process.cwd())))"],
+  { cwd: mockRepo, encoding: "utf8" }).stdout);
+const proofPath = path.join(mockArtifacts, "browser-acceptance.json");
+const browserLockPath = path.join(mockArtifacts, "browser-package-lock.json");
+const browserLockText = JSON.stringify({ packages: Object.fromEntries(receipt.packages.filter(p => browserNames.includes(p.name))
+  .map(p => [`node_modules/${p.name}`, { version, integrity: p.integrity, resolved: `file:packs/${p.file}` }])) });
+fs.writeFileSync(browserLockPath, browserLockText);
+
+const proof = { gate: BROWSER_GATE, receiptSha256: receiptDigest(fs.readFileSync(mockReceipt, "utf8")),
+  version, commit: receipt.commit, runId, browserVersion: "mock-only", modelRequests: 0, lockSha256: receiptDigest(browserLockText),
+  checks: BROWSER_CHECKS, packages: receipt.packages.filter(p => browserNames.includes(p.name)).map(({ name, integrity }) => ({ name, integrity })) };
+fs.writeFileSync(proofPath, JSON.stringify(proof));
+const recoveryPath = path.join(mockArtifacts, "consumer-recovery.json");
+const core = receipt.packages.find(p => p.name === "@plingjs/core");
+const recoveryProof = { gate: "exact-core-lock-recovery-v1", receiptSha256: receiptDigest(fs.readFileSync(mockReceipt, "utf8")),
+  priorVersion: prev, priorIntegrity: priorIntegrity(core.name), candidateVersion: version, candidateIntegrity: core.integrity };
+fs.writeFileSync(recoveryPath, JSON.stringify(recoveryProof));
+
+
 fs.writeFileSync(path.join(mockRepo, ".github/npm-release.json"), JSON.stringify({ version, previousVersion: prev, publish: true }));
 fs.writeFileSync(path.join(tmp, "fetch.mjs"), `
 import fs from "node:fs";
@@ -176,6 +203,40 @@ try {
   failure(execute("plan", 1, { extraEnv: { GITHUB_EVENT_NAME: "workflow_dispatch" } }), /original main push workflow/);
   assert.equal(requests().length, 0);
   console.log("Integrity/tag collisions and fresh live dispatch or prepare retry stop before mutations");
+
+  reset(blank());
+  fs.writeFileSync(proofPath, JSON.stringify({ ...proof, receiptSha256: "bad" }));
+  failure(execute("publish"), /browser acceptance proof mismatch/);
+  assert.equal(requests().length, 0);
+  fs.rmSync(proofPath);
+  reset(blank());
+  failure(execute("publish"), /browser-acceptance.json/);
+  assert.equal(requests().length, 0);
+  fs.writeFileSync(proofPath, JSON.stringify(proof));
+  console.log("Missing or mismatched browser proof prevents registry mutation");
+  reset(blank());
+  fs.writeFileSync(browserLockPath, browserLockText + " ");
+  failure(execute("publish"), /browser lock digest mismatch/);
+  assert.equal(requests().length, 0);
+  fs.writeFileSync(browserLockPath, browserLockText);
+  console.log("Modified browser lock receipt prevents registry mutation");
+
+  reset(blank());
+  fs.writeFileSync(recoveryPath, JSON.stringify({ ...recoveryProof, priorIntegrity: "bad" }));
+  failure(execute("publish"), /consumer recovery proof mismatch/);
+  assert.equal(requests().length, 0);
+  fs.writeFileSync(recoveryPath, JSON.stringify(recoveryProof));
+  console.log("Mismatched consumer recovery proof prevents registry mutation");
+  reset(blank());
+  const originalReceipt = fs.readFileSync(mockReceipt, "utf8");
+  fs.writeFileSync(mockReceipt, JSON.stringify({ ...mockBundle, testOnly: true }));
+  failure(execute("publish"), /Release bundle receipt mismatch/);
+  assert.equal(requests().length, 0);
+  fs.writeFileSync(mockReceipt, originalReceipt);
+  console.log("CI-only bundle cannot authorize a registry mutation");
+
+
+
 
   // Exercise actual bundle creation, including the read-only 28-tag snapshot.
   reset(blank());

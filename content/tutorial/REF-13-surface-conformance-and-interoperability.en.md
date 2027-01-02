@@ -140,11 +140,11 @@ A future public conformance kit may exist, but until it is versioned, published,
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/surface` `0.1.0-alpha.12` |
-| Protocol | `pling.surface/0.1` (Draft) |
+| Applies to | `@plingjs/surface` `0.1.0` |
+| Protocol | `pling.surface/0.1` (implemented interface) |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
 | Peer dependencies | None |
-| Stability | Draft protocol; no public certification claim |
+| Stability | Implemented interface; no public certification claim |
 
 A passing repository fixture is evidence about that fixture, not a compatibility claim for every transport, identity provider, or MCP client. Record the package version, protocol version, transport, and fixture with every result.

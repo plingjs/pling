@@ -16,11 +16,11 @@ This page lists only `@plingjs/react` entry points, plus the shared-package type
 
 | Package | Peer dependencies | Version |
 | --- | --- | --- |
-| `@plingjs/react` | react >=16.3 | `0.1.0-alpha.12` |
+| `@plingjs/react` | react >=16.3 | `0.1.0` |
 
 The Hooks API on this page requires React 16.8+. React 16.3–16.7 use `@plingjs/react/legacy`, a class/render-prop entry documented in the [React adapter reference](/reference/react-adapter#react-163-167-legacy-entry).
 
-The current package version is `0.1.0-alpha.12`; stability is **preview**. This is a pre-1.0 alpha, so a minor release may still change the API.
+The current package version is `0.1.0`. Documented API changes may occur in the 0.x release line.
 
 ## Minimal example
 
@@ -4005,15 +4005,15 @@ card.current?.open("lesson.note", {}, {
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
-| `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
+| `@plingjs/vue` | `0.1.0` | `vue ^3.5.2` |
+| `@plingjs/react` | `0.1.0` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0` | — |
 
 | Item | Value |
 | --- | --- |
 | Introduced | `0.1.0-alpha.2` |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | 0.x; documented API changes may occur in minor releases |
 
 ## Machine-readable copy
 

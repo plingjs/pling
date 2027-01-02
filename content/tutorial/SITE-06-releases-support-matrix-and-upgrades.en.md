@@ -15,24 +15,24 @@ An upgrade starts by separating those two version lines and then deciding what h
 
 ## Current release line
 
-All public packages are at `0.1.0-alpha.12`. This is an alpha line: APIs may change, and security fixes are provided only for the latest published alpha. A package being published or a demo running does not mean it is production-ready.
+All 14 source packages are aligned at `0.1.0`, the first release without a prerelease suffix. The npm publication is pending validation; the last verified published version is `0.1.0-alpha.12`. Use the local packed tutorial path to try the candidate. The 0.x API can evolve, and applications must validate their own production environment.
 
 | Package | Responsibility | Current line |
 | --- | --- | --- |
-| `@plingjs/core` | Registry, execution, policy, and result primitives | `0.1.0-alpha.12` |
-| `@plingjs/dom` | DOM targeting, projection, scrolling, and browser primitives | `0.1.0-alpha.12` |
-| `@plingjs/agent` | Loop, context, tools, and continuity contracts | `0.1.0-alpha.12` |
-| `@plingjs/surface` | Agent Surface projection and `describe` / `invoke` | `0.1.0-alpha.12` |
-| `@plingjs/surface-browser` | Page-side Surface sessions, WebSocket transport, bridge, and reconnect lifecycle | `0.1.0-alpha.12` |
-| `@plingjs/surface-gateway` | Node transport and control plane for page sessions, pairing, MCP, scope, revocation, and audit | `0.1.0-alpha.12` |
-| `@plingjs/delegation` | Optional delegation credential lifecycle | `0.1.0-alpha.12` |
-| `@plingjs/continuity-http` | Optional remote continuity over HTTP | `0.1.0-alpha.12` |
-| `@plingjs/server` | OpenAI-compatible model gateway | `0.1.0-alpha.12` |
-| `@plingjs/ui` | Shared interface components and styles for adapters | `0.1.0-alpha.12` |
-| `@plingjs/vue` | Vue 3 adapter | `0.1.0-alpha.12` |
-| `@plingjs/react` | React adapter | `0.1.0-alpha.12` |
-| `@plingjs/vanilla` | Framework-free DOM adapter | `0.1.0-alpha.12` |
-| `@plingjs/vue2` | Vue 2.7 adapter | `0.1.0-alpha.12` |
+| `@plingjs/core` | Registry, execution, policy, and result primitives | `0.1.0` |
+| `@plingjs/dom` | DOM targeting, projection, scrolling, and browser primitives | `0.1.0` |
+| `@plingjs/agent` | Loop, context, tools, and continuity contracts | `0.1.0` |
+| `@plingjs/surface` | Agent Surface projection and `describe` / `invoke` | `0.1.0` |
+| `@plingjs/surface-browser` | Page-side Surface sessions, WebSocket transport, bridge, and reconnect lifecycle | `0.1.0` |
+| `@plingjs/surface-gateway` | Node transport and control plane for page sessions, pairing, MCP, scope, revocation, and audit | `0.1.0` |
+| `@plingjs/delegation` | Optional delegation credential lifecycle | `0.1.0` |
+| `@plingjs/continuity-http` | Optional remote continuity over HTTP | `0.1.0` |
+| `@plingjs/server` | OpenAI-compatible model gateway | `0.1.0` |
+| `@plingjs/ui` | Shared interface components and styles for adapters | `0.1.0` |
+| `@plingjs/vue` | Vue 3 adapter | `0.1.0` |
+| `@plingjs/react` | React adapter | `0.1.0` |
+| `@plingjs/vanilla` | Framework-free DOM adapter | `0.1.0` |
+| `@plingjs/vue2` | Vue 2.7 adapter | `0.1.0` |
 
 The Surface interface implemented by Pling is `pling.surface/0.1`: `describe` and `invoke`. No other methods or mandatory transport are implied.
 
@@ -40,13 +40,13 @@ The Surface interface implemented by Pling is `pling.surface/0.1`: `describe` an
 
 | Environment | Supported range | Practical boundary |
 | --- | --- | --- |
-| Vue 3 | Vue 3.5.2+ within 3.x; current source peer `^3.5.2` | Published alpha.12 metadata allowed older versions, but its emitted component types require 3.5.2 or later |
+| Vue 3 | Vue 3.5.2+ within 3.x; current source peer `^3.5.2` | Prior alpha.12 metadata allowed older versions, but its emitted component types require 3.5.2 or later |
 | React | peer dependency `>=16.3` | The Hooks entry requires React 16.8+; React 16.3–16.7 use `@plingjs/react/legacy`; current source removes the Hooks shim peer conflict, but published alpha.12 retains it |
 | Vue 2 | `@plingjs/vue2` supports only `^2.7.0`; 2.6 and earlier can integrate manually through `@plingjs/vanilla` | 2.6 and earlier lack the Composition API needed by state helpers, directives, and automatic cleanup |
 | Vanilla JavaScript | No framework peer dependency | DOM and modern browser APIs are still required |
 | Node | Repository development and gateway examples require 20+ | This is not a restriction on unrelated application servers |
 
-Browser support is not a certification list. Repository tests run in `jsdom`; examples target current evergreen browsers. Capabilities that depend on Shadow DOM, iframe access, Web Crypto, `EventSource`, or Web Locks inherit platform limits. Test the real browser matrix before launch, especially embedded webviews and older enterprise clients.
+Browser support is not a certification list. Repository tests include `jsdom`, strict installed-package checks and a real Chromium+MCP Todo workflow; examples target current evergreen browsers. Capabilities that depend on Shadow DOM, iframe access, Web Crypto, `EventSource`, or Web Locks inherit platform limits. Test the real browser matrix before launch, especially embedded webviews and older enterprise clients.
 
 ## Version and compatibility policy
 
@@ -55,7 +55,7 @@ Browser support is not a certification list. Repository tests run in `jsdom`; ex
 - During `0.x`, a minor release may contain a documented breaking change when a known security or correctness defect requires it.
 - A breaking protocol change must use a new protocol version and include migration guidance. It cannot be hidden in patch notes.
 - A deprecated API remains for at least one minor release unless it is causing active risk.
-- Security fixes may be backported only to the latest alpha. Version 0.1 has no long-term support commitment.
+- Security fixes target the latest published release. Version 0.1 has no long-term support commitment.
 
 ## Upgrade procedure
 
@@ -83,9 +83,15 @@ For a gradual release, run the new build under the old capability scope with rea
 
 Every release note should state package versions, protocol version, commit or artefact identifier, test commands, migration impact, and known limits. Benchmark or evaluation claims must point to a frozen task set and recorded model; they do not generalize to every site or provider.
 
+### 0.1.0 · publication pending
+
+- First unsuffixed source release: Vue 3.5.2+ floor, React legacy installation correction, authenticated Todo record-scope correction, and matching tutorial manifests.
+- Package version changes; the implemented Surface interface remains `pling.surface/0.1`.
+- Acceptance requires exact package hashes, fresh installations, a mounted Chromium + independent MCP client and BFF readback, explicit approval/denial/revocation and scoped writes, and a no-write publication recovery rehearsal. Publication and site deployment are separately recorded.
+
 ### 0.1.0-alpha.12 · 2026-12-27 (UTC+8)
 
-- All 14 public packages are published at `0.1.0-alpha.12`; both `latest` and `next` point to this version. The implemented Surface interface remains `pling.surface/0.1`.
+- All 14 public packages were published at `0.1.0-alpha.12`; at publication both `latest` and `next` pointed to this version. The implemented Surface interface remains `pling.surface/0.1`.
 - [Source commit `0655abf`](https://github.com/plingjs/pling/commit/0655abfcf28dbfd24811fef4902f4656a36656d0), [npm package](https://www.npmjs.com/package/@plingjs/core/v/0.1.0-alpha.12), and [successful release workflow](https://github.com/plingjs/pling/actions/runs/51962283282).
 - The bilingual README, homepage and integration docs prioritise the existing implementation. The React tutorial matches its task capacity; a Node 24 SSE test fixture compatibility issue is fixed.
 - Migration: no new framework APIs or migration steps.

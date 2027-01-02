@@ -16,11 +16,11 @@ React Hooks 的完整 API：Provider、声明 Hook、组件，以及它们使用
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/react` | react >=16.3 | `0.1.0-alpha.12` |
+| `@plingjs/react` | react >=16.3 | `0.1.0` |
 
 本页的 Hooks API 要求 React 16.8+。React 16.3–16.7 使用 `@plingjs/react/legacy`，这是一套 class/render-prop 入口，详见 [React 适配器参考](/zh/reference/react-adapter#react-163-167-legacy-entry)。
 
-当前包版本为 `0.1.0-alpha.12`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0`。0.x 版本可能包含有记录的 API 调整。
 
 ## 最小示例
 
@@ -4005,15 +4005,15 @@ card.current?.open("lesson.note", {}, {
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
-| `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
+| `@plingjs/vue` | `0.1.0` | `vue ^3.5.2` |
+| `@plingjs/react` | `0.1.0` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0` | — |
 
 | 项目 | 值 |
 | --- | --- |
 | 引入版本 | `0.1.0-alpha.2` |
-| 稳定性 | pre-1.0 alpha；次要版本可能改变 API |
+| 稳定性 | 0.x；次版本可能有记录的 API 调整 |
 
 ## 机器可读副本
 

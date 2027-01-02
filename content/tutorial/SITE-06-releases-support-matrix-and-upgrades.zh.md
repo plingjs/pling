@@ -15,24 +15,24 @@ Pling 的软件包使用语义化版本，已实现的 Surface 接口使用独�
 
 ## 当前发布线
 
-当前所有公开包处于 `0.1.0-alpha.12`。这是 alpha 线：API 可能变化，只为最新发布的 alpha 提供安全修复。包已发布或示例能运行，不代表已经适合生产。
+14 个源码包统一为 `0.1.0`，即首次无预发布后缀的版本。npm 发布尚待验收，最近一次已验证的发布为 `0.1.0-alpha.12`；可用本地打包教程体验候选版本。0.x API 仍可能演进，生产使用需验证应用自身环境。
 
 | 包 | 职责 | 当前版本线 |
 | --- | --- | --- |
-| `@plingjs/core` | 注册表、执行、策略与结果原语 | `0.1.0-alpha.12` |
-| `@plingjs/dom` | DOM 定位、投影、滚动与浏览器原语 | `0.1.0-alpha.12` |
-| `@plingjs/agent` | 循环、上下文、工具与连续性契约 | `0.1.0-alpha.12` |
-| `@plingjs/surface` | Agent Surface 投影与 `describe` / `invoke` | `0.1.0-alpha.12` |
-| `@plingjs/surface-browser` | 页面侧 Surface 会话、WebSocket、桥接与重连 | `0.1.0-alpha.12` |
-| `@plingjs/surface-gateway` | Surface 的 Node 传输与控制面：页面会话、配对、MCP、作用域、撤销与审计 | `0.1.0-alpha.12` |
-| `@plingjs/delegation` | 可选委托凭证生命周期 | `0.1.0-alpha.12` |
-| `@plingjs/continuity-http` | 可选远程连续性 HTTP 集成 | `0.1.0-alpha.12` |
-| `@plingjs/server` | OpenAI 兼容模型网关 | `0.1.0-alpha.12` |
-| `@plingjs/ui` | 适配器共享的界面组件与样式 | `0.1.0-alpha.12` |
-| `@plingjs/vue` | Vue 3 适配器 | `0.1.0-alpha.12` |
-| `@plingjs/react` | React 适配器 | `0.1.0-alpha.12` |
-| `@plingjs/vanilla` | 无框架 DOM 适配器 | `0.1.0-alpha.12` |
-| `@plingjs/vue2` | Vue 2.7 适配器 | `0.1.0-alpha.12` |
+| `@plingjs/core` | 注册表、执行、策略与结果原语 | `0.1.0` |
+| `@plingjs/dom` | DOM 定位、投影、滚动与浏览器原语 | `0.1.0` |
+| `@plingjs/agent` | 循环、上下文、工具与连续性契约 | `0.1.0` |
+| `@plingjs/surface` | Agent Surface 投影与 `describe` / `invoke` | `0.1.0` |
+| `@plingjs/surface-browser` | 页面侧 Surface 会话、WebSocket、桥接与重连 | `0.1.0` |
+| `@plingjs/surface-gateway` | Surface 的 Node 传输与控制面：页面会话、配对、MCP、作用域、撤销与审计 | `0.1.0` |
+| `@plingjs/delegation` | 可选委托凭证生命周期 | `0.1.0` |
+| `@plingjs/continuity-http` | 可选远程连续性 HTTP 集成 | `0.1.0` |
+| `@plingjs/server` | OpenAI 兼容模型网关 | `0.1.0` |
+| `@plingjs/ui` | 适配器共享的界面组件与样式 | `0.1.0` |
+| `@plingjs/vue` | Vue 3 适配器 | `0.1.0` |
+| `@plingjs/react` | React 适配器 | `0.1.0` |
+| `@plingjs/vanilla` | 无框架 DOM 适配器 | `0.1.0` |
+| `@plingjs/vue2` | Vue 2.7 适配器 | `0.1.0` |
 
 Pling 实现的 Surface 接口为 `pling.surface/0.1`，包含 `describe` 与 `invoke`，不隐含其他方法或强制传输。
 
@@ -46,7 +46,7 @@ Pling 实现的 Surface 接口为 `pling.surface/0.1`，包含 `describe` 与 `i
 | 原生 JS | 无框架 peer 依赖 | 仍需要 DOM 与现代浏览器 API |
 | Node | 仓库开发与网关示例要求 20+ | 这不是对无关应用服务端的限制 |
 
-浏览器支持不是认证清单。仓库测试运行在 `jsdom`，示例面向当前常青浏览器。依赖 Shadow DOM、iframe 访问、Web Crypto、`EventSource` 或 Web Locks 的能力会继承平台限制。上线前应在真实浏览器矩阵中测试，尤其是嵌入式 webview 与较旧的企业客户端。
+浏览器支持不是认证清单。仓库测试包含 `jsdom`、严格安装包验证和真实 Chromium + MCP 的 Todo 工作流，示例面向当前常青浏览器。依赖 Shadow DOM、iframe 访问、Web Crypto、`EventSource` 或 Web Locks 的能力会继承平台限制。上线前应在真实浏览器矩阵中测试，尤其是嵌入式 webview 与较旧的企业客户端。
 
 ## 版本与兼容策略
 
@@ -55,7 +55,7 @@ Pling 实现的 Surface 接口为 `pling.surface/0.1`，包含 `describe` 与 `i
 - `0.x` 阶段若保留已知的安全或正确性缺陷，次版本仍可能包含有记录的破坏性变更。
 - 破坏协议的变更必须使用新协议版本并提供迁移说明，不能藏在补丁说明里。
 - 弃用 API 至少保留一个次版本，除非它正在造成主动风险。
-- 安全修复可能只回移到最新 alpha；`0.1` 没有长期支持承诺。
+- 安全修复面向最新已发布版本；`0.1` 没有长期支持承诺。
 
 ## 升级步骤
 
@@ -83,9 +83,15 @@ Pling 实现的 Surface 接口为 `pling.surface/0.1`，包含 `describe` 与 `i
 
 每次发布说明应列明包版本、协议版本、commit 或制品标识、测试命令、迁移影响与已知限制。基准或评测声明必须指向冻结任务集与记录模型，不能推广到所有站点或服务商。
 
+### 0.1.0 · npm 发布待验收
+
+- 首次无后缀源码版本，明确 Vue 3.5.2+ 最低支持、React legacy 安装修复、登录 Todo 的记录 scope 修复，并同步教程清单。
+- 包版本变化，已实现的 Surface 接口仍为 `pling.surface/0.1`。
+- 验收要求精确包校验、全新安装、真实 Chromium + 独立 MCP 客户端与 BFF 回读、明确的允许/拒绝/撤销和记录范围，以及无写入发布恢复演练。npm 与网站部署状态分别记录。
+
 ### 0.1.0-alpha.12 · 2026-12-27（UTC+8）
 
-- 14 个公开包均已发布 `0.1.0-alpha.12`，`latest` 与 `next` 均指向本版。已实现的 Surface 接口仍为 `pling.surface/0.1`。
+- 14 个公开包均已发布 `0.1.0-alpha.12`，当次发布后 `latest` 与 `next` 均指向本版。已实现的 Surface 接口仍为 `pling.surface/0.1`。
 - [源码提交 `0655abf`](https://github.com/plingjs/pling/commit/0655abfcf28dbfd24811fef4902f4656a36656d0)、[npm 包](https://www.npmjs.com/package/@plingjs/core/v/0.1.0-alpha.12) 与[成功的正式发布工作流](https://github.com/plingjs/pling/actions/runs/51962283282)。
 - 中英文 README、首页与接入说明以现有实现为主；React 教程与待办容量规则对齐，修复 Node 24 下 SSE 测试夹具兼容性。
 - 迁移影响：不新增框架 API，无需增加迁移步骤。

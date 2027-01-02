@@ -188,10 +188,10 @@ Do not infer Vue 3 parity from the shared directive names. Compare the [Vue 3 ad
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/vue2` `0.1.0-alpha.12` |
+| Applies to | `@plingjs/vue2` `0.1.0` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Vue 2.7 in browsers with ES2022 modules; Node.js 20 or later for builds |
 | Peer dependencies | `vue ^2.7.0` |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | Pre-1.0 release line; a minor release may change the API |
 
 This adapter requires Vue 2.7 and does not support Vue 3. Vue 2.6 and earlier can use `@plingjs/vanilla` manually; that is a separate integration path, not a capability of this adapter. The supported subset is the compatibility boundary; an API absent from this page is not available through this adapter at this version.

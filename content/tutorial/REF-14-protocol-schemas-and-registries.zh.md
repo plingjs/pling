@@ -135,8 +135,8 @@ SESSION_REVOKED
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/surface` `0.1.0-alpha.12` |
-| 协议 | `pling.surface/0.1`（Draft） |
+| 适用版本 | `@plingjs/surface` `0.1.0` |
+| 协议 | `pling.surface/0.1`（已实现接口） |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；Node 侧使用需 Node.js 20 或更高版本 |
 | Peer 依赖 | 无 |

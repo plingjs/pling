@@ -111,6 +111,19 @@ if (releaseVersion && !changelog.includes(`## [${releaseVersion}]`)) {
   fail(`CHANGELOG.md 缺少当前版本 ${releaseVersion}`);
 }
 
+const tutorialRoot = join(root, "examples/tutorials");
+for (const dir of await readdir(tutorialRoot, { withFileTypes: true })) {
+  if (!dir.isDirectory()) continue;
+  const manifestPath = join(tutorialRoot, dir.name, "package.json");
+  if (!(await exists(manifestPath))) continue;
+  const pkg = await readJson(manifestPath);
+  for (const [name, range] of Object.entries(pkg.dependencies ?? {})) {
+    if (name.startsWith("@plingjs/") && (!names.has(name) || range !== releaseVersion)) {
+      fail(`${dir.name}: tutorial dependency ${name} must pin ${releaseVersion}, got ${range}`);
+    }
+  }
+}
+
 const ci = await readFile(join(root, ".github/workflows/ci.yml"), "utf8").catch(() => "");
 if (!ci.includes("pnpm release:check")) fail("CI 没有执行 pnpm release:check");
 if (!ci.includes("pnpm pack:check")) fail("CI 没有执行 pnpm pack:check");

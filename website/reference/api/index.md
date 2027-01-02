@@ -12,7 +12,7 @@ Choose the framework you are integrating. Each page contains only that framework
 
 The parameter tables are the main contract here. Look up a field's type, required status, default, and applicable scenario on the current framework page; follow the linked reference only when you need field-level semantics or error codes.
 
-There are **5** API pages covering **10** capability groups; the current version is `0.1.0-alpha.12` with **preview** stability.
+There are **5** API pages covering **10** capability groups; the current version is `0.1.0` in the 0.x release line.
 
 ## Choose by framework
 
@@ -33,16 +33,16 @@ Runtime, page continuity, testing, and diagnostic APIs share one implementation:
 
 | Package | Version | Peer dependencies |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
-| `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
+| `@plingjs/vue` | `0.1.0` | `vue ^3.5.2` |
+| `@plingjs/react` | `0.1.0` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0` | — |
 
 | Item | Value |
 | --- | --- |
 | Introduced | `0.1.0-alpha.2` |
 | Runtime | ES modules for Vue 3, React 16.3+ (Hooks entry 16.8+), Vue 2.7, or a browser |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | 0.x; documented API changes may occur in minor releases |
 
 ## Machine-readable copies
 

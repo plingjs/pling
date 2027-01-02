@@ -89,11 +89,23 @@ try {
   tags = { latest: next, next };
   const upgraded = await app("fresh");
   await npm("install", upgraded);
-  await check(upgraded, candidate);
+  const freshLock = JSON.parse(await readFile(join(upgraded, "package-lock.json")));
+  const selected = freshLock.packages["node_modules/" + name].version;
+  if (old.startsWith(next + "-")) assert.equal(selected, next, "Same-version prerelease range should admit the final release");
+  const selectedPack = [prior, candidate].find(pack => pack.manifest.version === selected);
+  assert.ok(selectedPack, "Fresh resolution chose an unknown artifact");
+  await check(upgraded, selectedPack);
   await npm("ci", original);
   await check(original, prior);
   assert.deepEqual(await readFile(join(original, "package-lock.json")), knownLock);
-  console.log(`Fresh ${range} resolves ${next}; original frozen lock stays ${old}`);
+  console.log(`Fresh ${range} resolves ${selected}; original frozen lock stays ${old}`);
+  // A future minor release may be outside the original caret range. Explicit
+  // pinning exercises the upgraded-lock and restore flow in either case.
+  if (selected !== next) {
+    await writeFile(join(upgraded, "package.json"), JSON.stringify({ private: true, type: "module", dependencies: { [name]: next } }));
+    await npm("install", upgraded);
+    await check(upgraded, candidate);
+  }
 
   tags = { latest: old, next: old };
   await npm("ci", upgraded);

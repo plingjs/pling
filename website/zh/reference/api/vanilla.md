@@ -16,9 +16,9 @@ locale: zh
 
 | 包 | 对等依赖 | 版本 |
 | --- | --- | --- |
-| `@plingjs/vanilla` | — | `0.1.0-alpha.12` |
+| `@plingjs/vanilla` | — | `0.1.0` |
 
-当前包版本为 `0.1.0-alpha.12`；稳定性为 **preview**。这是 pre-1.0 alpha，次要版本仍可能改变 API。
+当前包版本为 `0.1.0`。0.x 版本可能包含有记录的 API 调整。
 
 ## 最小示例
 
@@ -4241,15 +4241,15 @@ panel.destroy();
 
 | 包 | 版本 | 对等依赖 |
 | --- | --- | --- |
-| `@plingjs/vue` | `0.1.0-alpha.12` | `vue ^3.5.2` |
-| `@plingjs/react` | `0.1.0-alpha.12` | `react >=16.3` |
-| `@plingjs/vue2` | `0.1.0-alpha.12` | `vue ^2.7.0` |
-| `@plingjs/vanilla` | `0.1.0-alpha.12` | — |
+| `@plingjs/vue` | `0.1.0` | `vue ^3.5.2` |
+| `@plingjs/react` | `0.1.0` | `react >=16.3` |
+| `@plingjs/vue2` | `0.1.0` | `vue ^2.7.0` |
+| `@plingjs/vanilla` | `0.1.0` | — |
 
 | 项目 | 值 |
 | --- | --- |
 | 引入版本 | `0.1.0-alpha.2` |
-| 稳定性 | pre-1.0 alpha；次要版本可能改变 API |
+| 稳定性 | 0.x；次版本可能有记录的 API 调整 |
 
 ## 机器可读副本
 

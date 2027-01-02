@@ -197,11 +197,11 @@ This is the difference between “the model can click a button” and “the mod
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/core` `0.1.0-alpha.12` |
+| Applies to | `@plingjs/core` `0.1.0` |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
 | Peer dependencies | None |
-| Stability | Pre-1.0 alpha; a minor release may change the API |
+| Stability | Pre-1.0 release line; a minor release may change the API |
 
 All four declarations are present in each adapter at this version. The adapter table below is the compatibility boundary; a change to a declaration's meaning would be a breaking change, not a documentation adjustment.
 

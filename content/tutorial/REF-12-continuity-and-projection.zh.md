@@ -166,10 +166,10 @@ await assertContinuityBackendConformance(productionBackend, {
 
 | 项目 | 取值 |
 | --- | --- |
-| 适用版本 | `@plingjs/continuity-http` `0.1.0-alpha.12` |
+| 适用版本 | `@plingjs/continuity-http` `0.1.0` |
 | 引入版本 | `0.1.0-alpha.2`（首个发布的 alpha） |
 | 运行环境 | 支持 ES2022 模块的浏览器；HTTP 后端需 Node.js 20 或更高版本 |
 | Peer 依赖 | 无 |
-| 稳定性 | 1.0 之前的 alpha；次版本可能改变 API |
+| 稳定性 | 1.0 之前的版本；次版本可能改变 API |
 
 连续性后端实现的是本包定义的端口；内存后端只是测试夹具。因此兼容性同时取决于包版本与后端的一致性测试结果。

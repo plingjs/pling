@@ -178,11 +178,11 @@ The adapter around this call still owns authentication, HTTP, SSE, CORS, body li
 
 | Item | Value |
 | --- | --- |
-| Applies to | `@plingjs/surface` `0.1.0-alpha.12` |
-| Protocol | `pling.surface/0.1` (Draft) |
+| Applies to | `@plingjs/surface` `0.1.0` |
+| Protocol | `pling.surface/0.1` (implemented interface) |
 | Introduced | `0.1.0-alpha.2` (first published alpha) |
 | Runtime | Browsers with ES2022 modules; Node.js 20 or later for Node-side use |
 | Peer dependencies | None |
-| Stability | Pre-1.0 alpha; package and protocol versions move independently |
+| Stability | Pre-1.0 release line; package and protocol versions move independently |
 
 The package version and the wire version are independent. This reference covers `pling.surface/0.1` and does not promise compatibility with other wire versions.

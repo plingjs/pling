@@ -7,8 +7,8 @@ records, and state you want the assistant to use; it calls your application's
 own controls and business logic. Your application still owns validation,
 authorization, and the final outcome.
 
-> Source version: `0.1.0-alpha.12` (preview). APIs can change. Check the
-> [release notes and support matrix](https://plingjs.dev/releases/) before production use.
+> Source version: `0.1.0`. Read the [release notes and support matrix](content/tutorial/SITE-06-releases-support-matrix-and-upgrades.en.md)
+> for supported environments, upgrade guidance, and the current npm publication status.
 
 ## Try it
 
@@ -67,6 +67,7 @@ authorization. Declaring a capability does not grant permission to execute it.
 English is served from the root, Chinese from `/zh`:
 
 - [Documentation](https://plingjs.dev/start/)
+- [Live page collaboration (keep the connected page open)](examples/apps/todo-surface-auth/README.md)
 - [Agent Surface](https://plingjs.dev/surface/)
 - [Surface integration reference](https://plingjs.dev/reference/surface-protocol)
 

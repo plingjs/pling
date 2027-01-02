@@ -41,6 +41,8 @@ jobs:
           PLING_RELEASE_PACK_DIR: ${{ runner.temp }}/pling-release
       - run: node scripts/npm-release.mjs bundle "${{ runner.temp }}/pling-release"
       - run: node scripts/test-npm-release.cjs "${{ runner.temp }}/pling-release"
+      - run: node scripts/test-release-browser.mjs "${{ runner.temp }}/pling-release"
+      - run: node scripts/test-release-consumer-recovery.mjs "${{ runner.temp }}/pling-release"
       - uses: actions/upload-artifact@v4
         with:
           name: verified-release-tarballs
